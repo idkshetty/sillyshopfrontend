@@ -185,5 +185,6 @@ test('pilot commerce, 1-of-1 artwork pool, search, abandoned recovery, and syste
   assert.match(healthHtml, /99\.98%/);
   assert.match(healthHtml, /status\.html/);
 
-  assert.match(footerMarkup(DEFAULT_CONTENT), /href="status\.html"/);
+  assert.doesNotMatch(footerMarkup(DEFAULT_CONTENT), /href="status\.html"/);
+  assert.match(footerMarkup(DEFAULT_CONTENT, { showSystemStatus: true }), /href="status\.html"/);
 });

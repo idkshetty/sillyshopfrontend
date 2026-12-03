@@ -45,7 +45,8 @@ export function validateContent(content){
   }
   return '';
 }
-export function footerMarkup(c,categoryLinks='') {
+export function footerMarkup(c,options={}) {
+  const showSystemStatus=Boolean(options&&typeof options==='object'&&options.showSystemStatus===true);
   const f=c.footer,links=start=>Array.from({length:4},(_,i)=>{const n=start+i;return `<a href="${e(f[`link${n}Url`])}">${e(f[`link${n}Label`])}</a>`;}).join('');
   const brandName = (!c.brand.name || c.brand.name === 'Silly Sensei') ? 'hehe.cafe' : c.brand.name;
   const hasCustomLogo = c.brand.logo && !/^assets\/brand-logo\.(?:webp|png)$/.test(c.brand.logo);
@@ -76,7 +77,7 @@ export function footerMarkup(c,categoryLinks='') {
     </div>
     <div class="footer-bottom">
       <span>${e(f.copyright.replaceAll('{year}',String(new Date().getFullYear()))).replace(e(c.brand.name),`<a href="#home" class="footer-brand-link">${e(brandName)}</a>`)}</span>
-      <div class="footer-bottom-links"><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a><a href="status.html" target="_blank" rel="noopener">System status</a><span class="footer-locale-pill">${e(f.locale)}</span></div>
+      <div class="footer-bottom-links"><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a>${showSystemStatus?'<a href="status.html" target="_blank" rel="noopener">System status</a>':''}<span class="footer-locale-pill">${e(f.locale)}</span></div>
     </div>
   </div>`;
 }

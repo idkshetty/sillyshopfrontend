@@ -6,6 +6,8 @@ import {loadScript} from './browser-library.js';
 const PIN_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 1 1 13 0c0 5.3-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>';
 const SAT_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 7-3-3-6 6 3 3m4 4 3 3 6-6-3-3M9 15l6-6M4 19a3 3 0 0 1 3-3m0 4a6 6 0 0 1-6-6"/></svg>';
 const MAP_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20V6.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>';
+const MAP_PILL_ICON='<svg class="map-view-pill-icon" viewBox="0 0 576 512" aria-hidden="true"><path d="M384 476.1L192 421.2V35.9L384 90.8V476.1zm32-1.2V88.4L543.1 37.5c15.8-6.3 32.9 5.3 32.9 22.3V394.6c0 9.8-6 18.6-15.1 22.3L416 474.8zM15.1 95.1L160 37.2V423.6L32.9 474.5C17.1 480.8 0 469.2 0 452.2V117.4c0-9.8 6-18.6 15.1-22.3z"/></svg>';
+const LOADER_ICON='<svg class="map-loader-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
 const HOUSE_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>';
 const NAV_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-7-8-3Z"/></svg>';
 const SEARCH_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
@@ -51,23 +53,29 @@ export function mapPanel(location) {
       <div class="map-compact-left">
         <span class="map-floating-pin-dot" aria-hidden="true">${PIN_ICON}</span>
         <div class="map-compact-info">
-          <strong class="map-pin-state-title">${hasPin ? 'Location set ✓' : 'Set delivery pin'}</strong>
+          <strong class="map-pin-state-title">${hasPin ? 'Location set' : 'Set delivery pin'}</strong>
           <span id="map-floating-address-text" class="map-compact-addr">${e(pillText)}</span>
-          ${digi ? `<span class="map-digipin-pill" data-map-digipin-badge>DIGIPIN · ${e(digi)}</span>` : '<span class="map-digipin-pill" data-map-digipin-badge hidden></span>'}
-          <p id="map-status" class="map-status" role="status"${hasPin ? ' hidden' : ''}>${hasPin ? '✓ Delivery pin confirmed.' : 'Tap Locate Me or open the map to pin your roof / entrance.'}</p>
+          ${digi ? `<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge data-digipin="${e(digi)}" title="Click to copy DIGIPIN">DIGIPIN · ${e(digi)}</button>` : '<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge hidden></button>'}
+          <p id="map-status" class="map-status" role="status"${hasPin ? ' hidden' : ''}>${hasPin ? 'Delivery pin confirmed.' : 'Tap Locate Me or open the map to pin your roof / entrance.'}</p>
         </div>
       </div>
-      <button type="button" class="button outline map-pill-secondary" data-map="open">${hasPin ? 'Change' : 'Choose on map'}</button>
+      <button type="button" class="map-view-pill${hasPin ? ' is-confirmed' : ''}" data-map="open">
+        <span class="map-view-pill-bg" aria-hidden="true"></span>
+        <span class="map-view-pill-content">
+          ${MAP_PILL_ICON}
+          <span class="map-view-pill-label">${hasPin ? 'Change on Map' : 'View on Map'}</span>
+        </span>
+      </button>
     </div>
     <div class="map-actions map-primary-pills"${hasPin ? ' hidden' : ''}>
-      <button type="button" class="button map-pill-primary" data-map="device"${hasPin ? ' hidden' : ''}>⌖ Locate Me</button>
-      <button type="button" class="button map-pill-confirm" data-map="confirm" hidden>Confirm pin ✓</button>
+      <button type="button" class="button map-pill-primary" data-map="device"${hasPin ? ' hidden' : ''}>Locate Me</button>
+      <button type="button" class="button map-pill-confirm" data-map="confirm" hidden>Confirm pin</button>
     </div>
   </section>`;
 }
 
 export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
-  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,invalidateTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false;
+  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,invalidateTimer=0,mapReadyTimer=0,launchTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false;
   const cache=new Map();
   document.querySelectorAll('.map-picker-dialog').forEach(node=>node.remove());
   const sheet=document.createElement('dialog');
@@ -102,6 +110,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
     </div>
     <div class="map-sheet-stage">
       <div id="delivery-map" aria-label="Delivery location map. Pan or zoom until the center pin sits on your roof or gate."></div>
+      <div class="map-stage-loader" aria-hidden="true">${LOADER_ICON}</div>
       <div class="map-center-pin" aria-hidden="true">${CENTER_PIN_SVG}<span class="map-center-pin-dot"></span></div>
       <button type="button" class="map-stage-locate-btn" data-map="device" title="Use my current location" aria-label="Locate Me">${NAV_ICON}</button>
       <div id="mapped-address" class="map-floating-card">
@@ -111,13 +120,16 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
             <strong>Delivery pin</strong>
             <p id="mapped-address-text" class="map-floating-addr">Pan map to your gate, search a landmark, or paste a Google Maps link / DIGIPIN.</p>
             <div class="map-coords-line">
-              <span id="pin-coordinates" class="map-coords-note"></span>
+              <div id="pin-coordinates" class="map-coords-note">
+                <button type="button" id="pin-digipin-row" class="map-coords-digipin" data-map="copy-digipin" title="Click to copy DIGIPIN" hidden></button>
+                <span id="pin-gps-row" class="map-coords-gps"></span>
+              </div>
               <button type="button" class="map-copy-btn" data-map="copy-coords" aria-label="Copy DIGIPIN and coordinates" title="Copy DIGIPIN and coordinates" hidden>${COPY_ICON}</button>
             </div>
           </div>
         </div>
         <button type="button" class="map-card-action-btn" data-map="apply-address" hidden>${PIN_ICON}<span>Use address</span></button>
-        <button type="button" class="map-card-locate-btn" data-map="device">⌖ Locate Me</button>
+        <button type="button" class="map-card-locate-btn" data-map="device">Locate Me</button>
       </div>
     </div>
     <div class="map-sheet-footer">
@@ -153,9 +165,15 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
     const card=root.querySelector('.delivery-pin-card');
     if(card)card.classList.toggle('is-confirmed',isOk);
     const titleEl=root.querySelector('.map-pin-state-title');
-    if(titleEl)titleEl.textContent=isOk?'Location set ✓':pending?'Confirm pin below':'Set delivery pin';
+    if(titleEl)titleEl.textContent=isOk?'Location set':pending?'Confirm pin below':'Set delivery pin';
     const openBtn=root.querySelector('[data-map="open"]');
-    if(openBtn)openBtn.textContent=isOk?'Change':pending?'Adjust pin':'Choose on map';
+    if(openBtn){
+      openBtn.classList.toggle('is-confirmed',isOk);
+      const labelEl=openBtn.querySelector('.map-view-pill-label');
+      const nextText=isOk?'Change on Map':pending?'Adjust Pin':'View on Map';
+      if(labelEl)labelEl.textContent=nextText;
+      else openBtn.textContent=nextText;
+    }
     const actionsRow=root.querySelector('.map-primary-pills');
     const deviceBtn=root.querySelector('[data-map="device"]');
     const inlineConfirm=root.querySelector('.map-pill-confirm');
@@ -188,19 +206,27 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       btn.setAttribute('aria-pressed',String(selected));
     });
   }
+  const stageEl=sheet.querySelector('.map-sheet-stage');
+  const markMapReady=()=>{
+    if(disposed)return;
+    clearTimeout(mapReadyTimer);
+    stageEl?.classList.add('is-map-ready');
+  };
   async function ensureMap(){
-    if(map){map.invalidateSize();return;}
+    if(map){map.invalidateSize();markMapReady();return;}
     if(!mapPromise){
       mapPromise=(async()=>{
         await loadScript('assets/vendor/leaflet.js');
         if(disposed||map)return;
         map=window.L.map(sheet.querySelector('#delivery-map'),{scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true,keyboard:true,zoomControl:true,wheelPxPerZoomLevel:60,zoomSnap:0.5,maxZoom:20}).setView(pending?[pending.latitude,pending.longitude]:[22.5,79],pending?18:5);
-        const imagery=window.L.tileLayer(MAP_CONFIG.satelliteTiles,{attribution:MAP_CONFIG.satelliteAttribution,maxZoom:20,maxNativeZoom:18}).on('tileerror',()=>status('Some satellite tiles could not load. Switch to Street map or retry before confirming.'));
+        const imagery=window.L.tileLayer(MAP_CONFIG.satelliteTiles,{attribution:MAP_CONFIG.satelliteAttribution,maxZoom:20,maxNativeZoom:18}).on('tileerror',()=>status('Some satellite tiles could not load. Switch to Street map or retry before confirming.')).on('load',markMapReady);
         const roads=window.L.tileLayer(MAP_CONFIG.roadsTiles,{maxZoom:20,maxNativeZoom:18});
         const labels=window.L.tileLayer(MAP_CONFIG.labelsTiles,{maxZoom:20,maxNativeZoom:18});
         satelliteLayer=window.L.layerGroup([imagery,roads,labels]);
-        streetLayer=window.L.tileLayer(MAP_CONFIG.tiles,{attribution:MAP_CONFIG.attribution,maxZoom:20,maxNativeZoom:19}).on('tileerror',()=>status('Some map tiles could not load. Retry your connection before confirming.'));
+        streetLayer=window.L.tileLayer(MAP_CONFIG.tiles,{attribution:MAP_CONFIG.attribution,maxZoom:20,maxNativeZoom:19}).on('tileerror',()=>status('Some map tiles could not load. Retry your connection before confirming.')).on('load',markMapReady);
         satelliteLayer.addTo(map);
+        clearTimeout(mapReadyTimer);
+        mapReadyTimer=setTimeout(markMapReady,650);
         map.on('movestart',()=>{if(!suppressNextMoveEnd)stopWatch();centerPinEl?.classList.add('is-panning');});
         map.on('moveend',()=>{
           centerPinEl?.classList.remove('is-panning');
@@ -222,6 +248,12 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
   async function openSheet(){
     if(disposed)return;
     clearTimeout(sheet._closeTimer);
+    clearTimeout(launchTimer);
+    const pillBtn=root.querySelector('[data-map="open"]');
+    if(pillBtn){
+      pillBtn.classList.add('is-launching');
+      launchTimer=setTimeout(()=>pillBtn.classList.remove('is-launching'),340);
+    }
     sheet.classList.remove('is-closing','is-dragging');
     sheet.style.transform='';
     const searchInput=sheet.querySelector('#map-sheet-search');
@@ -246,6 +278,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
   }
   function closeSheet({immediate=false,fromDrag=false}={}){
     stopWatch();
+    clearTimeout(launchTimer);
+    root.querySelector('[data-map="open"]')?.classList.remove('is-launching');
     if(!sheet.open)return;
     clearTimeout(sheet._closeTimer);
     const reduced=matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -278,15 +312,24 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
   }
   function updatePointUI(){
     enabled();
-    const coordsEl=sheet.querySelector('#pin-coordinates');
+    const digiRow=sheet.querySelector('#pin-digipin-row');
+    const gpsRow=sheet.querySelector('#pin-gps-row');
     const copyBtn=sheet.querySelector('[data-map="copy-coords"]');
     const badgeEl=root.querySelector('[data-map-digipin-badge]');
     const digi=pending?(formatDigiPin(pending.digipin)||encodeDigiPin(pending.latitude,pending.longitude)):'';
-    if(coordsEl)coordsEl.textContent=pending?`${digi?`DIGIPIN ${digi} · `:''}${pending.latitude.toFixed(4)}, ${pending.longitude.toFixed(4)}${pending.accuracy?` · ±${Math.round(pending.accuracy)}m`:''}`:'';
+    if(digiRow){
+      digiRow.hidden=!pending||!digi;
+      digiRow.dataset.digipin=digi;
+      if(!digiRow.classList.contains('is-copied'))digiRow.textContent=digi?`DIGIPIN ${digi}`:'';
+    }
+    if(gpsRow){
+      gpsRow.textContent=pending?`${pending.latitude.toFixed(4)}, ${pending.longitude.toFixed(4)}${pending.accuracy?` · ±${Math.round(pending.accuracy)}m`:''}`:'';
+    }
     if(copyBtn)copyBtn.hidden=!pending;
     if(badgeEl){
       badgeEl.hidden=!digi||!validLocation(pending);
-      badgeEl.textContent=digi?`DIGIPIN · ${digi}`:'';
+      badgeEl.dataset.digipin=digi;
+      if(!badgeEl.classList.contains('is-copied'))badgeEl.textContent=digi?`DIGIPIN · ${digi}`:'';
     }
     const mappedText=sheet.querySelector('#mapped-address-text');
     const applyBtn=sheet.querySelector('[data-map="apply-address"]');
@@ -475,6 +518,37 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         if(input){input.value='';input.focus();}
         if(resultsEl)resultsEl.innerHTML='';
       }
+      else if(action==='copy-digipin'){
+        const code=target.dataset.digipin||(pending?(formatDigiPin(pending.digipin)||encodeDigiPin(pending.latitude,pending.longitude)):'');
+        if(code){
+          let copied=false;
+          if(navigator.clipboard?.writeText){
+            try{await navigator.clipboard.writeText(code);copied=true;}catch{}
+          }
+          if(!copied&&typeof document!=='undefined'){
+            const ta=document.createElement('textarea');
+            ta.value=code;
+            ta.setAttribute('readonly','');
+            ta.style.position='fixed';
+            ta.style.opacity='0';
+            document.body.appendChild(ta);
+            ta.select();
+            try{copied=document.execCommand('copy');}catch{}
+            ta.remove();
+          }
+          const origText=target.dataset.origLabel||target.textContent;
+          target.dataset.origLabel=origText;
+          clearTimeout(Number(target.dataset.copyTimer||0));
+          target.classList.add('is-copied');
+          target.textContent=`Copied · ${code}`;
+          target.dataset.copyTimer=String(setTimeout(()=>{
+            target.classList.remove('is-copied');
+            target.textContent=target.dataset.origLabel||`DIGIPIN · ${code}`;
+            delete target.dataset.origLabel;
+          },1800));
+          status(`Copied DIGIPIN ${code}.`);
+        }
+      }
       else if(action==='copy-coords'&&pending){
         const digi=formatDigiPin(pending.digipin)||encodeDigiPin(pending.latitude,pending.longitude);
         const text=`${digi?`DIGIPIN ${digi} (`:''}${pending.latitude.toFixed(6)}, ${pending.longitude.toFixed(6)}${digi?')':''}`;
@@ -495,7 +569,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         }
         onChange({...pending});
         updatePointUI();
-        status('✓ Delivery pin confirmed.');
+        status('Delivery pin confirmed.');
         closeSheet();
       }
       else if(action==='apply-address'&&suggestion&&pending){
@@ -505,7 +579,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         onChange({...pending});
         onAddress(featureAddress(suggestion));
         updatePointUI();
-        status('✓ Delivery pin confirmed and address copied.');
+        status('Delivery pin confirmed and address copied.');
         closeSheet();
       }
       else if(action==='clear'){
@@ -555,7 +629,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
   headerEl?.addEventListener('pointermove',onHeaderPointerMove);
   headerEl?.addEventListener('pointerup',onHeaderPointerUp);
   headerEl?.addEventListener('pointercancel',onHeaderPointerUp);
-  if(pending?.confirmed)status('✓ Delivery pin confirmed. Tap Change to adjust it.');
+  if(pending?.confirmed)status('Delivery pin confirmed. Tap Change to adjust it.');
   else if(pending&&!pending.confirmed)status('A pin is placed. Tap Confirm pin or Choose on map.');
   syncSummaryCard();
   return {
@@ -567,7 +641,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       onChange({...pending});
       if(map){moveMapSmooth(pending.latitude,pending.longitude,18);placeMarker();}
       updatePointUI();
-      status('✓ Saved delivery pin confirmed. Tap Change to adjust it.');
+      status('Saved delivery pin confirmed. Tap Change to adjust it.');
       return true;
     },
     setDigiPin(rawCode){
@@ -576,7 +650,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       if(!pos)return false;
       stopWatch();
       if(map)moveMapSmooth(pos.latitude,pos.longitude,19);
-      setPoint(pos.latitude,pos.longitude,'pin',0,null,{confirmed:true,message:`✓ DIGIPIN ${formatted} pinned on map.`});
+      setPoint(pos.latitude,pos.longitude,'pin',0,null,{confirmed:true,message:`DIGIPIN ${formatted} pinned on map.`});
       return true;
     },
     focusArea(query){
@@ -598,6 +672,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       controller?.abort();
       clearTimeout(timer);
       clearTimeout(invalidateTimer);
+      clearTimeout(mapReadyTimer);
+      clearTimeout(launchTimer);
       clearTimeout(sheet._closeTimer);
       root.removeEventListener('click',click);
       sheet.removeEventListener('click',click);

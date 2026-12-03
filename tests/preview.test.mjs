@@ -133,7 +133,11 @@ test('hamster loader, lanyard artist pass, inline edit normalizers and floating 
  const {mapPanel}=await import('../frontend/delivery-location.js');
  const mapDoc=new DOMParser().parseFromString(mapPanel(null),'text/html');
  assert(mapDoc.querySelector('[data-map="device"]'));
- assert(mapDoc.querySelector('[data-map="open"]'));
+ const openBtn=mapDoc.querySelector('[data-map="open"]');
+ assert(openBtn);
+ assert(openBtn.classList.contains('map-view-pill'));
+ assert(openBtn.querySelector('.map-view-pill-bg'));
+ assert.equal(openBtn.querySelector('.map-view-pill-label').textContent,'View on Map');
  assert(mapDoc.querySelector('#map-floating-address-text'));
  assert(!mapDoc.querySelector('#delivery-map'));
 });
@@ -144,6 +148,8 @@ test('closed dialogs and inactive overlays cannot intercept pointer touches',()=
  assert(!/#cart-dialog\.cart-drawer\{[^}]*display\s*:\s*flex\b/.test(css));
  assert.match(css,/#cart-dialog\.cart-drawer\[open\]\{display:flex\}/);
  assert.match(css,/\.cart-drawer:not\(\.is-open\),dialog\.map-picker-dialog:not\(\.is-open\),\.saving-overlay:not\(\.is-visible\)\{pointer-events:none\}/);
+ assert.match(css,/\.map-view-pill\{/);
+ assert.match(css,/\.map-stage-loader\{/);
  assert(!/\.customer-sidebar-bottom\{[^}]*grid-template-columns:\s*1fr auto/.test(css));
  assert.match(logoutCss,/min-width:\s*160px;/);
 });

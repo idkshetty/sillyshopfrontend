@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8f5">
-  <meta name="description" content="Live system health, component uptime, latency, and incident history for hehe.cafe storefront and commerce APIs.">
-  <title>System Status · hehe.cafe</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>hehe.cafe</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
       --surface-soft:#f4efe7;
       --ink:#171614;
       --muted:#676158;
-      --line:#e5ddd0;
+      --line:#e2ddd2;
       --ok:#16794f;
       --ok-bg:#e8f6ef;
       --warn:#a86200;
@@ -25,6 +25,9 @@
       --down:#b42318;
       --down-bg:#fdecec;
       --nodata:#e5ddd0;
+      --panel-pad:14px;
+      --panel-radius:24px;
+      --inner-radius:calc(var(--panel-radius) - var(--panel-pad));
     }
     *{box-sizing:border-box}
     body{
@@ -45,7 +48,7 @@
       align-items:center;
       justify-content:space-between;
       gap:16px;
-      margin-bottom:24px;
+      margin-bottom:22px;
     }
     .status-brand{
       display:flex;
@@ -61,8 +64,8 @@
     }
     .status-brand span{
       color:var(--muted);
-      font-size:0.9rem;
-      font-weight:500;
+      font-size:0.88rem;
+      font-weight:600;
     }
     .status-back{
       display:inline-flex;
@@ -74,41 +77,47 @@
       background:var(--surface);
       color:var(--ink);
       text-decoration:none;
-      font-size:0.86rem;
+      font-size:0.84rem;
       font-weight:600;
     }
     .status-back:hover{background:var(--surface-soft)}
-    .hero-card{
-      border-radius:18px;
-      padding:22px 24px;
-      border:1px solid var(--line);
+    .hero-card,
+    .not-found-card,
+    .panel{
       background:var(--surface);
-      box-shadow:0 8px 28px rgba(23,22,20,.04);
-      margin-bottom:22px;
+      border:1px solid var(--line);
+      border-radius:var(--panel-radius);
+      padding:18px var(--panel-pad);
+      margin-bottom:16px;
+    }
+    .hero-card{
       display:flex;
       flex-wrap:wrap;
       align-items:center;
       justify-content:space-between;
       gap:16px;
     }
-    .hero-card.is-operational{border-color:#b8e3cc;background:linear-gradient(180deg,#f5fbf7 0%,#ffffff 100%)}
-    .hero-card.is-degraded{border-color:#f3d29b;background:linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)}
-    .hero-card.is-down{border-color:#f4bebe;background:linear-gradient(180deg,#fff5f5 0%,#ffffff 100%)}
-    .hero-status{
-      display:flex;
+    .hero-card.is-operational{border-color:#c6e2cf}
+    .hero-card.is-degraded{border-color:#efd29c}
+    .hero-card.is-down{border-color:#efc2bf}
+    .hero-status{display:grid;gap:6px}
+    .hero-kicker{
+      display:inline-flex;
       align-items:center;
-      gap:14px;
+      width:fit-content;
+      padding:3px 9px;
+      border-radius:999px;
+      font-family:"JetBrains Mono",monospace;
+      font-size:0.72rem;
+      font-weight:600;
+      letter-spacing:0.04em;
+      text-transform:uppercase;
+      background:var(--surface-soft);
+      color:var(--muted);
     }
-    .hero-dot{
-      width:14px;
-      height:14px;
-      border-radius:50%;
-      flex:none;
-      background:var(--muted);
-    }
-    .is-operational .hero-dot{background:var(--ok);box-shadow:0 0 0 6px var(--ok-bg)}
-    .is-degraded .hero-dot{background:var(--warn);box-shadow:0 0 0 6px var(--warn-bg)}
-    .is-down .hero-dot{background:var(--down);box-shadow:0 0 0 6px var(--down-bg)}
+    .is-operational .hero-kicker{background:var(--ok-bg);color:var(--ok)}
+    .is-degraded .hero-kicker{background:var(--warn-bg);color:var(--warn)}
+    .is-down .hero-kicker{background:var(--down-bg);color:var(--down)}
     .hero-title{
       margin:0;
       font-family:"Fraunces",Georgia,serif;
@@ -116,9 +125,9 @@
       line-height:1.2;
     }
     .hero-sub{
-      margin:4px 0 0;
+      margin:0;
       color:var(--muted);
-      font-size:0.88rem;
+      font-size:0.86rem;
     }
     .hero-actions{
       display:flex;
@@ -128,53 +137,70 @@
     }
     .uptime-pill{
       font-family:"JetBrains Mono",monospace;
-      font-size:0.84rem;
+      font-size:0.8rem;
       padding:7px 12px;
-      border-radius:999px;
+      border-radius:var(--inner-radius);
       background:var(--surface-soft);
       border:1px solid var(--line);
+      color:var(--ink);
     }
     .refresh-btn{
       border:1px solid var(--ink);
       background:var(--ink);
       color:#fff;
-      padding:8px 14px;
+      padding:8px 15px;
       border-radius:999px;
       font:inherit;
       font-size:0.84rem;
       font-weight:600;
       cursor:pointer;
     }
+    .refresh-btn:hover{background:#2d2b27}
     .refresh-btn[disabled]{opacity:0.55;cursor:wait}
-    .panel{
-      background:var(--surface);
-      border:1px solid var(--line);
-      border-radius:16px;
-      padding:20px 22px;
-      margin-bottom:20px;
+    .not-found-card{
+      max-width:520px;
+      margin:56px auto 0;
+      padding:28px 24px;
+      display:grid;
+      gap:10px;
+      justify-items:start;
     }
+    .not-found-code{
+      font-family:"JetBrains Mono",monospace;
+      font-size:0.78rem;
+      font-weight:600;
+      color:var(--muted);
+      letter-spacing:0.06em;
+    }
+    .not-found-card h1{
+      margin:0;
+      font-family:"Fraunces",Georgia,serif;
+      font-size:1.65rem;
+      line-height:1.2;
+    }
+    .not-found-card p{margin:0 0 6px;color:var(--muted);font-size:0.9rem}
     .panel-head{
       display:flex;
       align-items:center;
       justify-content:space-between;
       gap:12px;
-      margin-bottom:14px;
+      margin-bottom:12px;
       flex-wrap:wrap;
     }
     .panel-head h2{
       margin:0;
-      font-size:1.05rem;
+      font-size:1.02rem;
       font-weight:700;
     }
     .panel-head span{
       color:var(--muted);
-      font-size:0.84rem;
+      font-size:0.82rem;
     }
     .history-bars{
       display:grid;
       grid-template-columns:repeat(90,minmax(0,1fr));
       gap:2px;
-      height:34px;
+      height:32px;
       align-items:stretch;
       margin-bottom:8px;
     }
@@ -190,35 +216,27 @@
     .history-legend{
       display:flex;
       justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
       color:var(--muted);
       font-size:0.78rem;
     }
-    .service-list{
-      display:grid;
-      gap:10px;
-    }
+    .service-list{display:grid;gap:8px}
     .service-row{
       display:grid;
       grid-template-columns:minmax(0,1fr) auto;
       gap:12px;
       align-items:center;
-      padding:13px 14px;
-      border-radius:12px;
+      padding:12px 14px;
+      border-radius:var(--inner-radius);
       border:1px solid var(--line);
       background:#fdfcfa;
     }
-    .service-name{
-      font-weight:700;
-      font-size:0.95rem;
-    }
-    .service-desc{
-      color:var(--muted);
-      font-size:0.82rem;
-      margin-top:2px;
-    }
+    .service-name{font-weight:700;font-size:0.94rem}
+    .service-desc{color:var(--muted);font-size:0.82rem;margin-top:2px}
     .service-detail{
       color:var(--muted);
-      font-size:0.79rem;
+      font-size:0.78rem;
       margin-top:4px;
       font-family:"JetBrains Mono",monospace;
     }
@@ -237,20 +255,19 @@
     .state-badge{
       display:inline-flex;
       align-items:center;
-      gap:6px;
       padding:4px 10px;
       border-radius:999px;
-      font-size:0.78rem;
+      font-size:0.76rem;
       font-weight:700;
       text-transform:capitalize;
     }
     .state-badge.is-operational{background:var(--ok-bg);color:var(--ok)}
     .state-badge.is-degraded{background:var(--warn-bg);color:var(--warn)}
     .state-badge.is-down{background:var(--down-bg);color:var(--down)}
-    .incident-list{display:grid;gap:10px}
+    .incident-list{display:grid;gap:8px}
     .incident-item{
-      padding:13px 14px;
-      border-radius:12px;
+      padding:12px 14px;
+      border-radius:var(--inner-radius);
       border:1px solid var(--line);
       background:#fdfcfa;
     }
@@ -263,19 +280,21 @@
       margin-bottom:4px;
     }
     .incident-title{font-weight:700;font-size:0.92rem}
-    .incident-time{color:var(--muted);font-size:0.78rem;font-family:"JetBrains Mono",monospace}
+    .incident-time{color:var(--muted);font-size:0.78rem;font-family:"JetBrains Mono",monospace;margin-top:4px}
     .incident-detail{color:var(--muted);font-size:0.84rem;margin:0}
-    .empty-msg{color:var(--muted);font-size:0.88rem;margin:0}
+    .empty-msg{color:var(--muted);font-size:0.86rem;margin:0}
     .status-footer{
-      margin-top:24px;
+      margin-top:18px;
       color:var(--muted);
-      font-size:0.8rem;
+      font-size:0.78rem;
       display:flex;
       justify-content:space-between;
       flex-wrap:wrap;
       gap:8px;
     }
+    [hidden]{display:none!important}
     @media (max-width:640px){
+      :root{--panel-pad:12px;--panel-radius:20px}
       .service-row{grid-template-columns:1fr}
       .service-meta{justify-content:flex-start}
       .history-bars{gap:1px}
@@ -284,62 +303,69 @@
 </head>
 <body>
   <main class="status-shell">
-    <nav class="status-nav" aria-label="Status navigation">
-      <a class="status-brand" href="./">
+    <nav id="status-nav" class="status-nav" aria-label="Status navigation" hidden>
+      <a class="status-brand" href="./#admin/analytics">
         <strong>hehe.cafe</strong>
         <span>System Status</span>
       </a>
-      <a class="status-back" href="./">← Back to storefront</a>
+      <a class="status-back" href="./#admin/analytics">← Back to admin</a>
     </nav>
 
-    <section id="status-hero" class="hero-card">
-      <div class="hero-status">
-        <span class="hero-dot" aria-hidden="true"></span>
-        <div>
-          <h1 id="status-headline" class="hero-title">Checking live storefront systems…</h1>
-          <p id="status-subline" class="hero-sub">Probing database, checkout, telemetry, and background cron monitors.</p>
+    <section id="status-404" class="not-found-card" hidden>
+      <span class="not-found-code">404</span>
+      <h1>Page not found</h1>
+      <p>The page you’re looking for doesn’t exist or may have moved.</p>
+      <a class="status-back" href="./">← Back to hehe.cafe</a>
+    </section>
+
+    <div id="status-dashboard" hidden>
+      <section id="status-hero" class="hero-card">
+        <div class="hero-status">
+          <span id="status-kicker" class="hero-kicker">Checking</span>
+          <h1 id="status-headline" class="hero-title">Checking storefront subsystems…</h1>
+          <p id="status-subline" class="hero-sub">Probing database, public catalogue, auth, payments, and crons.</p>
         </div>
-      </div>
-      <div class="hero-actions">
-        <span id="status-90d" class="uptime-pill">90d uptime: —</span>
-        <button id="status-refresh" class="refresh-btn" type="button">Run live check</button>
-      </div>
-    </section>
+        <div class="hero-actions">
+          <span id="status-90d" class="uptime-pill">Uptime: —</span>
+          <button id="status-refresh" class="refresh-btn" type="button">Run live check</button>
+        </div>
+      </section>
 
-    <section class="panel" aria-labelledby="uptime-strip-title">
-      <div class="panel-head">
-        <h2 id="uptime-strip-title">90-Day Uptime History</h2>
-        <span id="status-checked-at">Last checked: —</span>
-      </div>
-      <div id="uptime-bars" class="history-bars" role="list" aria-label="Daily uptime over the last 90 days"></div>
-      <div class="history-legend">
-        <span>90 days ago</span>
-        <span>Green: operational · Amber: degraded · Red: outage · Grey: no samples</span>
-        <span>Today</span>
-      </div>
-    </section>
+      <section class="panel" aria-labelledby="uptime-strip-title">
+        <div class="panel-head">
+          <h2 id="uptime-strip-title">90-Day History (IST)</h2>
+          <span id="status-checked-at">Last checked: —</span>
+        </div>
+        <div id="uptime-bars" class="history-bars" role="list" aria-label="Daily uptime over the last 90 days"></div>
+        <div class="history-legend">
+          <span>90 days ago</span>
+          <span id="uptime-legend-note">Green: operational · Amber: degraded · Red: outage · Grey: no samples recorded</span>
+          <span>Today</span>
+        </div>
+      </section>
 
-    <section class="panel" aria-labelledby="services-title">
-      <div class="panel-head">
-        <h2 id="services-title">Subsystem Health</h2>
-        <span id="services-summary">—</span>
-      </div>
-      <div id="services-list" class="service-list"></div>
-    </section>
+      <section class="panel" aria-labelledby="services-title">
+        <div class="panel-head">
+          <h2 id="services-title">Subsystem Checks</h2>
+          <span id="services-summary">—</span>
+        </div>
+        <div id="services-list" class="service-list"></div>
+      </section>
 
-    <section class="panel" aria-labelledby="incidents-title">
-      <div class="panel-head">
-        <h2 id="incidents-title">Incident Log</h2>
-        <span>Automatic anomaly detection</span>
-      </div>
-      <div id="incidents-list" class="incident-list"></div>
-    </section>
+      <section class="panel" aria-labelledby="incidents-title">
+        <div class="panel-head">
+          <h2 id="incidents-title">Incident Log</h2>
+          <span id="incidents-summary">Recent outages &amp; degradations</span>
+        </div>
+        <div id="incidents-list" class="incident-list"></div>
+      </section>
 
-    <footer class="status-footer">
-      <span>Auto-refreshes every 60 seconds · Zero dependency standalone monitor</span>
-      <span id="status-endpoint-note">Endpoint: /health/deep</span>
-    </footer>
+      <footer class="status-footer">
+        <span>Auto-refreshes every 60 seconds · Sample-weighted 90-day uptime</span>
+        <span id="status-endpoint-note">Endpoint: /health/deep</span>
+      </footer>
+    </div>
   </main>
-  <script type="module" src="status-page.js?v=20261126a"></script>
+  <script type="module" src="status-page.js?v=20261203f"></script>
 </body>
 </html>

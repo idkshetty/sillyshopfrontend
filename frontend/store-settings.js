@@ -48,11 +48,15 @@ export function mobileGridBreakpointCss(rawBp = 580) {
     gap: 20px !important;
   }
   .product-card {
-    padding: 14px 14px 16px !important;
-    border-radius: 16px !important;
+    --card-pad: 12px !important;
+    --card-radius: 24px !important;
+    padding: 12px !important;
+    border-radius: 24px !important;
   }
   .product-card-image {
-    padding: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
     aspect-ratio: 4 / 3 !important;
   }
   .product-card-meta-top {
@@ -107,11 +111,15 @@ export function mobileGridBreakpointCss(rawBp = 580) {
     gap: 14px !important;
   }
   .product-card {
-    padding: 10px 10px 12px !important;
-    border-radius: 14px !important;
+    --card-pad: 8px !important;
+    --card-radius: 18px !important;
+    padding: 8px !important;
+    border-radius: 18px !important;
   }
   .product-card-image {
-    padding: 6px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 10px !important;
     aspect-ratio: 1 !important;
   }
   .product-card-meta-top {

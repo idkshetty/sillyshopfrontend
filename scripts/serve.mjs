@@ -6,7 +6,7 @@ import {gzipSync} from 'node:zlib';
 const root=path.resolve('frontend');
 const port=Number(process.env.PORT || 4173);
 const apiPort=Number(process.env.API_PORT || 3000);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.webmanifest':'application/manifest+json; charset=utf-8'};
 
 function proxyToBackend(req,res){
   const upstream=http.request({
@@ -41,7 +41,7 @@ http.createServer(async(req,res)=>{
     const ext=path.extname(lower);
     // Windows resolves case and backslashes differently from URL paths.
     if(!filename.startsWith(root+path.sep)||/[\\:]/.test(relative)||segments.some(part=>part.startsWith('.')||/[. ]$/.test(part))||['functions','scripts','node_modules','test-results','tests'].some(part=>segments.includes(part))||/\.(?:rules|log|md)$/.test(lower)||/\/(?:package[^/]*|firebase|firestore[^/]*|storage-cors)\.json$/.test(lower)){res.writeHead(403);res.end();return;}
-    if(!['.html','.js','.css','.svg','.png','.webp','.jpg','.jpeg','.gif','.ico','.woff','.woff2','.ttf','.eot'].includes(ext)){res.writeHead(403);res.end();return;}
+    if(!['.html','.js','.css','.svg','.png','.webp','.jpg','.jpeg','.gif','.ico','.woff','.woff2','.ttf','.eot','.webmanifest'].includes(ext)){res.writeHead(403);res.end();return;}
     const info=await stat(filename);if(!info.isFile())throw new Error('not found');
     const etag='"'+info.size+'-'+Math.round(info.mtimeMs)+'"',asset=lower.startsWith('/assets/');
     const headers={'Content-Type':types[ext]||'application/octet-stream','Cache-Control':asset?'public, max-age=3600':'no-cache','ETag':etag,'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Vary':'Accept-Encoding'};

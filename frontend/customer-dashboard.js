@@ -1,6 +1,6 @@
 import {escapeHTML as e,money,safeImage} from './commerce.js';
 import {customerDigiPin,locationLink} from './location-utils.js';
-import {mapPanel} from './delivery-location.js';
+import {mapPanel} from './delivery-location.js?v=20261203e';
 import {logoutMarkup} from './logout.js';
 import {steppedProgress} from './stepped-progress.js';
 import {pageSkeleton,skeletonMarkup} from './skeletons.js';

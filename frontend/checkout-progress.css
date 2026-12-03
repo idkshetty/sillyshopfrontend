@@ -22,11 +22,11 @@
 .checkout-step-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}
 .checkout-step-actions>[hidden]{display:none!important}
 .checkout-step-actions .truck-button{margin-left:auto}
-.checkout-review{display:grid;gap:0;border:1px solid #e6dfd2;border-radius:18px;background:#fcfaf5;overflow:hidden}
-.checkout-review-row{display:grid;grid-template-columns:28px minmax(88px,.34fr) minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:14px 16px;border-bottom:1px solid #ebe4d8}
+.checkout-review{display:grid;gap:0;border:1px solid #e6dfd2;border-radius:calc(var(--co-radius, 32px) - var(--co-pad, 18px));background:#fcfaf5;overflow:hidden}
+.checkout-review-row{display:grid;grid-template-columns:24px minmax(88px,.34fr) minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:14px 16px;border-bottom:1px solid #ebe4d8}
 .checkout-review-row:last-child{border-bottom:0}
-.review-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#f2ece0;color:#4a443b}
-.review-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.review-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:0;background:transparent;color:#4a443b}
+.review-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .review-label{font-size:12.5px;color:#6f685d;font-weight:500}
 .review-body{min-width:0;display:grid;gap:2px}
 .review-body strong{font-size:13.5px;font-weight:700;color:#181715;overflow-wrap:anywhere;line-height:1.35}
@@ -41,7 +41,7 @@
 @media(max-width:760px){.checkout-step-actions .button,.checkout-step-actions .truck-button{width:auto}}
 @media(max-width:560px){
   .checkout-progress{margin-bottom:22px}.checkout-progress li{font-size:10.5px;gap:6px}.checkout-step-marker{width:30px;height:30px}.checkout-progress-line{top:14px}
-  .checkout-review-row{grid-template-columns:26px minmax(0,1fr) auto;padding:12px 13px;gap:4px 10px}
+  .checkout-review-row{grid-template-columns:24px minmax(0,1fr) auto;padding:12px 13px;gap:4px 10px}
   .review-label{grid-column:2;font-size:11px}
   .review-body{grid-column:2}
   .review-edit-btn{grid-column:3;grid-row:1 / span 2}

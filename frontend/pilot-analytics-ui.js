@@ -454,14 +454,20 @@ export function pilotSystemHealthMarkup(health = null, { loading = false, error 
   const services = Array.isArray(health.services) ? health.services : [];
   const overallClass = health.status === 'operational' ? 'is-in-stock' : (health.status === 'degraded' ? 'is-hidden' : 'is-sold');
   const overallLabel = health.status === 'operational' ? 'All Systems Operational' : (health.status === 'degraded' ? 'Degraded' : 'Outage Detected');
+  const totalChecks = Number(health.uptimeStats?.totalChecks || 0);
+  const uptimeVal = health.overall90dUptime === null || health.overall90dUptime === undefined
+    ? 'No samples yet'
+    : totalChecks > 0
+      ? `${Number(health.overall90dUptime).toFixed(2)}% · ${totalChecks} ${totalChecks === 1 ? 'check' : 'checks'}`
+      : `${Number(health.overall90dUptime).toFixed(2)}% (90d)`;
   return `<div class="pilot-health-head">
       <div>
-        <h2>Live System Health <span class="pilot-stock-pill ${overallClass}">${escHtml(overallLabel)} · ${Number(health.overall90dUptime ?? 100).toFixed(2)}% (90d)</span></h2>
+        <h2>Live System Health <span class="pilot-stock-pill ${overallClass}">${escHtml(overallLabel)} · ${escHtml(uptimeVal)}</span></h2>
         <p class="small muted">Runtime: ${escHtml(health.runtime || 'API')} · Checked ${health.checkedAt ? escHtml(new Date(health.checkedAt).toLocaleTimeString('en-IN')) : 'just now'}</p>
       </div>
       <div class="pilot-chip-group">
         <button type="button" class="pilot-chip" data-na-health-refresh ${loading ? 'disabled' : ''}>${loading ? 'Checking…' : 'Run live check ↻'}</button>
-        <a class="pilot-chip is-active" href="status.html" target="_blank" rel="noopener">Public status page ↗</a>
+        <a class="pilot-chip is-active" href="status.html" target="_blank" rel="noopener">Full status log ↗</a>
       </div>
     </div>
     <div class="pilot-health-grid">
