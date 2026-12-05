@@ -60,7 +60,21 @@ async function realtimeBackend(){
  if(!url){const config=await loadPublicConfig();url=config.databaseURL;}
  if(!url)throw new Error('Set FIREBASE_DB_URL on the backend.');return {r,db:r.getDatabase(app,url)};})().catch(error=>{realtimePromise=null;throw error;});return realtimePromise;
 }
-function cachedPublic(path,onData){const key='silly-public-v2:'+path;let initialValue=null,hasCached=false;try{const cache=JSON.parse(localStorage.getItem(key));if(cache&&Date.now()-cache.time<86400000){initialValue=cache.value;hasCached=true;onData(cache.value);}}catch{}const publish=value=>{try{localStorage.setItem(key,JSON.stringify({time:Date.now(),value}));}catch{}onData(value);};return {publish,initialJson:hasCached?JSON.stringify(initialValue??{}):''};}
+const LEGACY_PUBLIC_CACHE_CLEARED=(()=>{
+  try{
+    if(typeof localStorage!=='undefined'){
+      for(const k of Object.keys(localStorage)){
+        if(k.startsWith('silly-public-v2:'))localStorage.removeItem(k);
+      }
+    }
+  }catch{}
+  return true;
+})();
+function cachedPublic(path,onData){
+  void LEGACY_PUBLIC_CACHE_CLEARED;
+  const publish=value=>{onData(value);};
+  return {publish,initialJson:''};
+}
 const PUBLIC_STORE_REFRESH_MS=20000;
 const publicSubscribers=new Map();
 let publicStoreSnapshot=null,publicStoreLoadedAt=0,publicStorePromise=null,publicPollTimer=null,stopLiveRev=null,lastLiveRev=0,focusListenersBound=false;
@@ -81,7 +95,14 @@ async function fetchPublicStore({force=false,rev=''}={}){
     const endpoint=rev?`${backendURL()}/public-store?v=${encodeURIComponent(rev)}`:`${backendURL()}/public-store`;
     const fetchOpts=rev?{cache:'no-store',signal:AbortSignal.timeout(15000)}:(force?{cache:'no-cache',signal:AbortSignal.timeout(15000)}:{signal:AbortSignal.timeout(15000)});
     publicStorePromise=(async()=>{
-      const response=await fetch(endpoint,fetchOpts);
+      let response;
+      try{
+        response=await fetch(endpoint,fetchOpts);
+        if(!response.ok&&response.status>=500)throw new Error('Server '+response.status);
+      }catch{
+        await new Promise(resolve=>setTimeout(resolve,400));
+        response=await fetch(endpoint,fetchOpts);
+      }
       if(!response.ok)throw new Error('Could not load public store.');
       const data=await response.json();
       publicStoreSnapshot=data;
@@ -174,21 +195,27 @@ async function observePublic(path,onData,onError){
 }
 export async function observeAuth(callback) {
   const {a,auth} = await backend();
-  try {
-    await a.getRedirectResult(auth);
-  } catch (error) {
-    if (error?.code === 'auth/credential-already-in-use' && auth.currentUser?.isAnonymous) {
-      try {
-        const guestToken = await auth.currentUser.getIdToken();
-        const credential = a.GoogleAuthProvider.credentialFromError(error);
-        if (credential) {
-          await a.signInWithCredential(auth, credential);
-          try { await callBackend('claimGuestRequests', { guestToken }); } catch {}
-        }
-      } catch {}
+  const hasPendingRedirect=typeof sessionStorage!=='undefined'&&sessionStorage.getItem('hehe_pending_redirect')==='1';
+  if(canUseRedirectAuth()||hasPendingRedirect){
+    try {
+      await Promise.race([
+        a.getRedirectResult(auth),
+        new Promise(resolve=>setTimeout(()=>resolve(null),3500))
+      ]);
+    } catch (error) {
+      if (error?.code === 'auth/credential-already-in-use' && auth.currentUser?.isAnonymous) {
+        try {
+          const guestToken = await auth.currentUser.getIdToken();
+          const credential = a.GoogleAuthProvider.credentialFromError(error);
+          if (credential) {
+            await a.signInWithCredential(auth, credential);
+            try { await callBackend('claimGuestRequests', { guestToken }); } catch {}
+          }
+        } catch {}
+      }
+    } finally {
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('hehe_pending_redirect'); } catch {}
     }
-  } finally {
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('hehe_pending_redirect'); } catch {}
   }
   let version=0;
   return a.onAuthStateChanged(auth, async user => {
@@ -196,10 +223,26 @@ export async function observeAuth(callback) {
     let admin = false, masterAdmin = false;
     if (user && !user.isAnonymous) {
       const email=(user.email||'').toLowerCase();
-      try { const {claims} = await user.getIdTokenResult(); admin = claims.admin === true || (user.emailVerified && ADMIN_EMAILS.includes(email)); masterAdmin = user.emailVerified && email === MASTER_ADMIN_EMAIL; } catch {}
+      try {
+        const res=await Promise.race([
+          user.getIdTokenResult(),
+          new Promise(resolve=>setTimeout(()=>resolve({claims:{}}),3000))
+        ]);
+        const claims=res?.claims||{};
+        admin = claims.admin === true || (user.emailVerified && ADMIN_EMAILS.includes(email));
+        masterAdmin = user.emailVerified && email === MASTER_ADMIN_EMAIL;
+      } catch {}
     }
-    if(user&&!user.isAnonymous){try{const me=await callBackend('currentUser');admin=me.admin;masterAdmin=Boolean(me.masterAdmin);}catch{}}
     if(current===version&&auth.currentUser?.uid===user?.uid)callback(user,admin,masterAdmin);
+    if(user&&!user.isAnonymous){
+      try{
+        const me=await callBackend('currentUser');
+        const nextAdmin=Boolean(me?.admin),nextMaster=Boolean(me?.masterAdmin);
+        if(current===version&&auth.currentUser?.uid===user?.uid&&(nextAdmin!==admin||nextMaster!==masterAdmin)){
+          callback(user,nextAdmin,nextMaster);
+        }
+      }catch{}
+    }
   });
 }
 export function signIn({ redirect = false } = {}) {
@@ -485,7 +528,8 @@ export async function callBackend(name,data={}){
  for(let attempt=0;attempt<2;attempt++){
  const headers={'Content-Type':'application/json','X-Firebase-Project':firebaseConfig.projectId,Authorization:'Bearer '+await getFreshIdToken(auth.currentUser,attempt===1)};
  if(APP_CHECK_SITE_KEY){const check=await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-app-check.js');let instance;try{instance=check.getAppCheck(app);}catch{instance=check.initializeAppCheck(app,{provider:new check.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});}headers['X-Firebase-AppCheck']=(await check.getToken(instance)).token;}
- let response;try{response=await fetch(url,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(name==='currentUser'?8000:60000)});}catch{throw new Error('The studio service could not be reached. Refresh your requests before retrying.');}
+ const timeoutMs=name==='currentUser'?8000:['loadCustomerRequests','getProfile','loadMyReviews'].includes(name)?15000:60000;
+ let response;try{response=await fetch(url,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(timeoutMs)});}catch{throw new Error('The studio service could not be reached. Refresh your requests before retrying.');}
  const result=await response.json();if(response.status===401&&attempt===0)continue;
  if(!response.ok){const error=new Error(result.error?.message||'The studio service could not complete this operation.');error.code=result.error?.code;error.status=response.status;throw error;}return result.data;
  }

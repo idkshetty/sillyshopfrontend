@@ -5,7 +5,7 @@ import {mergeArtistsWithProducts} from './artists.js';
 import {escapeHTML as e,filterProducts} from './commerce.js';
 import {isInlineImage} from './image-data.js';
 import {mountInlineEditing,readInlinePref,writeInlinePref,inlineToolbarMarkup,inlineHintMarkup,flashControl} from './inline-edit.js';
-import {accountMarkup} from './customer-dashboard.js';
+import {accountMarkup} from './customer-dashboard.js?v=20261205d';
 
 export function previewPageOptions(artists=[],products=[]){
   const artistList=mergeArtistsWithProducts(artists,products,{includeHidden:true});
@@ -59,6 +59,14 @@ export const INLINE_CONTENT_TARGETS = [
   T('navigation.home', '.desktop-nav > a[href="#home"]', null, { required: true }),
   T('navigation.shop', '.desktop-nav > a[href="#shop"]', null, { required: true }),
   T('navigation.story', '.desktop-nav > a[href="#about"]', null, { required: true }),
+  T('account.eyebrow', '.account-welcome [data-account-field="eyebrow"]', ['account']),
+  T('account.signInHeading', '.account-welcome [data-account-field="heading"]', ['account'], { required: true }),
+  T('account.subtitle', '.account-welcome [data-account-field="subtitle"]', ['account'], { multiline: true }),
+  T('account.benefit1', '.account-welcome [data-account-field="benefit1"]', ['account']),
+  T('account.benefit2', '.account-welcome [data-account-field="benefit2"]', ['account']),
+  T('account.googleButtonLabel', '.account-welcome [data-account-field="googleButtonLabel"]', ['account'], { required: true }),
+  T('account.privacyNote', '.account-welcome [data-account-field="privacyNote"]', ['account'], { multiline: true }),
+  T('account.backLinkLabel', '.account-welcome [data-account-field="backLinkLabel"]', ['account'], { required: true }),
   T('artists.navLabel', '.desktop-nav > a[href="#artists"]', null, { required: true }),
   T('home.eyebrow', '.home-intro .eyebrow', ['home']),
   T('home.heading', '.home-intro h1, .home-intro h2', ['home'], { required: true }),
@@ -119,6 +127,9 @@ const HIGHLIGHT_EXTRAS = {
   'brand.pageTitle': { page: null, selector: '.brand-wordmark' },
   'brand.accountLogo': { page: 'account', selector: '.account-welcome-art > img' },
   'brand.showAccountMascot': { page: 'account', selector: '.account-welcome' },
+  'account.signUpHeading': { page: 'account', selector: '.account-welcome [data-account-field="heading"]' },
+  'account.showGoogleLogin': { page: 'account', selector: '.account-welcome [data-auth-google-block]' },
+  'account.showEmailLogin': { page: 'account', selector: '.account-welcome [data-auth-email-block]' },
   'navigation.account': { page: null, selector: '.header-actions > a[href="#account"]' },
   'story.button': { page: 'home', selector: '.story-copy > a' },
   'story.destination': { page: 'home', selector: '.story-copy > a' },
@@ -169,7 +180,7 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
   if(page==='about'){kind=page;main=`<div class="container"><div class="page-head"><h1>${e(c.story.pageTitle)}</h1></div>${storyMarkup()}</div>`;}
   if(page==='footer'){kind=page;main='';}
   if(page==='checkout'){kind='checkout';main=checkoutPreviewMarkup(c);}
-  if(page==='account'){kind='account';main=accountMarkup(null,false,{});}
+  if(page==='account'){kind='account';main=accountMarkup(null,false,{content:c,products:safeProducts});}
   if(page==='shop'){kind=page;main=`<div class="container"><div class="page-head"><h1>${e(c.home.shopTitle)}</h1><p>${e(c.home.shopDescription)}</p></div><div class="product-grid">${safeProducts.filter(p=>p.visible&&!p.archived).map(p=>productCardMarkup(p,c)).join('')}</div></div>`;}
   if(page==='artists'){kind='artists';main=artistsPageMarkup(artists,safeProducts,c);}
   if(page&&page.startsWith('artist:')){

@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="brand.css?v=20261205a">
+  <link rel="stylesheet" href="studio-updates.css?v=20261205f">
   <style>
     :root{
       --bg:#faf8f5;
@@ -157,28 +160,20 @@
     }
     .refresh-btn:hover{background:#2d2b27}
     .refresh-btn[disabled]{opacity:0.55;cursor:wait}
-    .not-found-card{
-      max-width:520px;
-      margin:56px auto 0;
-      padding:28px 24px;
+    .status-not-found-page{
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      background:#faf8f5;
+    }
+    .status-not-found-page .hehe-error-main{
+      flex:1;
       display:grid;
-      gap:10px;
-      justify-items:start;
+      place-items:center;
     }
-    .not-found-code{
-      font-family:"JetBrains Mono",monospace;
-      font-size:0.78rem;
-      font-weight:600;
-      color:var(--muted);
-      letter-spacing:0.06em;
+    .status-shell:has(>#status-nav[hidden]):has(>#status-dashboard[hidden]){
+      display:none;
     }
-    .not-found-card h1{
-      margin:0;
-      font-family:"Fraunces",Georgia,serif;
-      font-size:1.65rem;
-      line-height:1.2;
-    }
-    .not-found-card p{margin:0 0 6px;color:var(--muted);font-size:0.9rem}
     .panel-head{
       display:flex;
       align-items:center;
@@ -302,6 +297,122 @@
   </style>
 </head>
 <body>
+  <div id="status-404" class="status-not-found-page" hidden>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="./#home" class="brand" aria-label="hehe.cafe home"><span class="brand-wordmark">hehe.cafe</span></a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="./#home">Home</a>
+          <a href="./#shop">All artworks</a>
+          <a href="./#artists">Artists</a>
+        </nav>
+        <div class="header-actions">
+          <a href="./#shop" class="icon-button" aria-label="Search artworks"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg></a>
+          <a href="./#account" class="icon-button" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5" /><path d="M4 21v-2a8 8 0 0 1 16 0v2Z" /></svg></a>
+          <a href="./#checkout" class="icon-button bag-button" aria-label="Open art bag"><svg viewBox="0 0 24 24"><path d="M5 6h14l1 15H4L5 6Z" /><path d="M9 6V4a3 3 0 0 1 6 0v2M9 9a3 3 0 0 0 6 0" /></svg></a>
+        </div>
+      </div>
+    </header>
+    <main class="hehe-error-main">
+      <div class="container">
+        <section class="hehe-error-wrap" aria-labelledby="hehe-error-title">
+          <div class="hehe-error-card">
+            <div class="hehe-error-grid">
+              <div class="hehe-error-media">
+                <svg class="hehe-error-tv" viewBox="0 0 320 265" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs><clipPath id="hehe-tv-screen-status"><polygon points="154,67 279,23 263,163 142,208" /></clipPath></defs>
+                  <polygon points="48,200 130,247 284,185 212,142" fill="#181715" />
+                  <polygon points="56,64 176,20 228,45 110,90" fill="#f7efe2" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                  <polygon points="56,64 110,90 106,216 48,186" fill="#ede4d3" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                  <polygon points="110,90 228,45 289,14 146,56" fill="#58b8a8" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                  <polygon points="146,56 289,14 270,170 134,220" fill="#cbe8df" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                  <polygon points="110,90 146,56 134,220 106,216" fill="#faf5eb" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                  <g stroke="#181715" stroke-width="3" stroke-linecap="round">
+                    <line x1="64" y1="150" x2="90" y2="164" />
+                    <line x1="63" y1="160" x2="89" y2="174" />
+                    <line x1="62" y1="170" x2="88" y2="184" />
+                    <line x1="61" y1="180" x2="87" y2="194" />
+                  </g>
+                  <g transform="translate(82 114) rotate(-8)">
+                    <ellipse cx="0" cy="0" rx="14" ry="17" fill="#58b8a8" stroke="#181715" stroke-width="2.3" />
+                    <ellipse cx="-2.5" cy="0.5" rx="9" ry="11.5" fill="#e5653c" stroke="#181715" stroke-width="2.2" />
+                    <circle cx="-4" cy="-3.5" r="2" fill="#fffaf2" />
+                  </g>
+                  <g clip-path="url(#hehe-tv-screen-status)">
+                    <polygon points="142,20 169,20 156,215 129,215" fill="#f6cf46" />
+                    <polygon points="168,20 192,20 179,215 155,215" fill="#43c6cc" />
+                    <polygon points="191,20 215,20 202,215 178,215" fill="#51d344" />
+                    <polygon points="214,20 237,20 224,215 201,215" fill="#df48c9" />
+                    <polygon points="236,20 258,20 245,215 223,215" fill="#ea4335" />
+                    <polygon points="257,20 278,20 265,215 244,215" fill="#3b5bdb" />
+                    <polygon points="277,20 296,20 283,215 264,215" fill="#141312" />
+                    <polygon points="135,180 276,130 272,175 130,224" fill="#181715" />
+                    <polygon points="154,142 257,104 252,140 150,178" fill="#141312" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.22" />
+                    <g transform="matrix(0.935 -0.345 -0.105 0.99 204 146)">
+                      <text x="0" y="0" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" font-size="24" letter-spacing="2">4 0 4</text>
+                    </g>
+                  </g>
+                  <polygon points="154,67 279,23 263,163 142,208" fill="none" stroke="#181715" stroke-width="2.4" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div class="hehe-error-copy">
+                <h1 id="hehe-error-title">Oops!</h1>
+                <p class="hehe-error-msg">We couldn't find the page you were looking for</p>
+                <div class="hehe-error-actions">
+                  <a class="hehe-error-btn" href="./"><span aria-hidden="true">←</span> Go home</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-trust-strip" aria-label="Gallery highlights">
+          <div class="footer-trust-item"><strong>Original handmade art</strong><span>Made by artists · Unique pieces</span></div>
+          <div class="footer-trust-item"><strong>India Post tracked delivery</strong><span>₹40 per item across India</span></div>
+          <div class="footer-trust-item"><strong>Protected checkout</strong><span>Verified UPI, cards &amp; netbanking via Razorpay</span></div>
+        </div>
+        <div class="footer-top">
+          <div class="footer-brand-col">
+            <a href="./#home" class="brand"><span class="brand-wordmark">hehe.cafe</span></a>
+            <p>hehe.cafe · An independent art gallery &amp; café storefront for original handmade artworks crafted by independent artists.</p>
+          </div>
+          <div class="footer-links">
+            <h3>Explore hehe.cafe</h3>
+            <a href="./#home">Home</a>
+            <a href="./#shop">All artworks</a>
+            <a href="./#artists">Meet our artists</a>
+            <a href="./#account">My account</a>
+          </div>
+          <div class="footer-links">
+            <h3>Policies &amp; help</h3>
+            <a href="./#info/shipping">Shipping (₹40/item)</a>
+            <a href="./#info/refunds">Cancellation &amp; returns</a>
+            <a href="./#info/contact">Contact &amp; grievance</a>
+            <a href="./#info/privacy">Privacy policy</a>
+          </div>
+          <div class="footer-links footer-support-col">
+            <h3>Support &amp; care</h3>
+            <a href="mailto:abhishekreddy2499@gmail.com">abhishekreddy2499@gmail.com</a>
+            <a href="tel:+918073263514">+91 8073 263 514</a>
+            <span class="footer-support-hours">Mon–Sat · 10 AM – 7 PM IST</span>
+            <a href="./#info/contact">Grievance &amp; contact →</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 <a href="./#home" class="footer-brand-link">hehe.cafe</a>.</span>
+          <div class="footer-bottom-links">
+            <a href="./#info/refunds">Cancellation &amp; returns</a>
+            <a href="./#info/privacy">Privacy</a>
+            <a href="./#info/terms">Terms</a>
+            <span class="footer-locale-pill">INR ₹ · India Post</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
   <main class="status-shell">
     <nav id="status-nav" class="status-nav" aria-label="Status navigation" hidden>
       <a class="status-brand" href="./#admin/analytics">
@@ -310,13 +421,6 @@
       </a>
       <a class="status-back" href="./#admin/analytics">← Back to admin</a>
     </nav>
-
-    <section id="status-404" class="not-found-card" hidden>
-      <span class="not-found-code">404</span>
-      <h1>Page not found</h1>
-      <p>The page you’re looking for doesn’t exist or may have moved.</p>
-      <a class="status-back" href="./">← Back to hehe.cafe</a>
-    </section>
 
     <div id="status-dashboard" hidden>
       <section id="status-hero" class="hero-card">
@@ -366,6 +470,6 @@
       </footer>
     </div>
   </main>
-  <script type="module" src="status-page.js?v=20261203f"></script>
+  <script type="module" src="status-page.js?v=20261205a"></script>
 </body>
 </html>

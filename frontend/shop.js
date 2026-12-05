@@ -11,28 +11,31 @@ import {mountReviewEditor,collectReviews} from './review-editor.js';
 import {MAX_ITEM_QUANTITY,CATEGORIES,categoryOf,money,SHIPPING_CHARGE,shippingPaiseForQuantity,totalWithShipping,artworkColorFor,artworkThemeStyle,contrastColorFor,normalizeProduct,sortArtworks,ARTWORK_SORT_MODES,escapeHTML as e,safeImage,cardImage,progressiveImageSources,cartLines,subtotal,filterProducts,validateCustomer} from './commerce.js';
 import {isInlineImage,prepareHdUploadFile} from './image-data.js';
 import {DEFAULT_ARTISTS,artistSlug,normalizeArtists,mergeArtistsWithProducts} from './artists.js';
-import * as store from './store.js?v=20261203f';
-import {mapPanel,mountDeliveryMap,lookupIndianPincode} from './delivery-location.js?v=20261203e';
+import { shareURL } from './backend-config.js?v=20261205d';
+import { errorPageMarkup } from './error-view.js?v=20261205f';
+import * as store from './store.js?v=20261205c';
+import {mapPanel,mountDeliveryMap,lookupIndianPincode} from './delivery-location.js?v=20261205a';
 import {validCoordinates,validLocation,locationLink,encodeDigiPin,formatDigiPin} from './location-utils.js?v=20261125l';
 import {openLabel,openBatchLabels,mountLabelTemplate} from './labels.js?v=20261125l';
 import {createThermalPrinterController,getUnprintedOrders} from './thermal-printer.js?v=20261125l';
 import {mountOrdersMap} from './orders-map.js';
 import {POLICY_TABS,normalizeAdminTab,countActionableOrders,canPrintOrderLabel,adminSidebarMarkup,policySubnavMarkup,filterOrders,orderFilterCounts,ordersToolbarMarkup,orderCardMarkup,thermalPrinterDockMarkup} from './admin-ui.js?v=20261125l';
 import {decorateCartButtons,animateCart,animateCartCheckout,playPaymentOutcome,preloadPaymentOutcomeSvg,reviewSection,mountReviews,mountHeroBanner,mountArtistScrollPrompt,sampleArtworkBgFromImage} from './shop-effects.js';
-import {accountMarkup,ordersListMarkup,emailAuthCardMarkup} from './customer-dashboard.js?v=20261203e';
+import {accountMarkup,ordersListMarkup,emailAuthCardMarkup} from './customer-dashboard.js?v=20261205d';
+import {mountProductCarousels} from './product-carousel.js?v=20261205c';
 import {steppedProgress} from './stepped-progress.js';
 import {normalizeProfile,validateProfile,checkoutDefaults} from './profile.js';
 import {logoutMarkup,mountLogout,animateLogout} from './logout.js';
-import {DEFAULT_SETTINGS,FALLBACK_BANNER_ARTWORKS,MOBILE_BREAKPOINT_OPTIONS,mobileGridBreakpointCss,normalizeSettings,normalizeBackAttachments,resolveBackAttachment,normalizeDiyKit,safeStoreLink,bannerMarkup,settingsToolbarMarkup,settingsForm} from './store-settings.js?v=20261203e';
+import {DEFAULT_SETTINGS,FALLBACK_BANNER_ARTWORKS,MOBILE_BREAKPOINT_OPTIONS,mobileGridBreakpointCss,normalizeSettings,normalizeBackAttachments,resolveBackAttachment,normalizeDiyKit,safeStoreLink,bannerMarkup,settingsToolbarMarkup,settingsForm} from './store-settings.js?v=20261205a';
 import {PRODUCT_TYPE_PRESETS,isDiyKit} from './commerce.js';
-import {DEFAULT_CONTENT,normalizeContent,contentCategories,applyStoreContent,footerMarkup} from './store-content.js?v=20261203f';
-import {homeMarkup,homeFilterPanelMarkup,categoryTabsMarkup,artistsPageMarkup,artistDetailMarkup,storyMarkup,infoMarkup,productCardMarkup} from './storefront-view.js?v=20261125g';
+import {DEFAULT_CONTENT,normalizeContent,contentCategories,applyStoreContent,footerMarkup} from './store-content.js?v=20261205a';
+import {homeMarkup,homeFilterPanelMarkup,categoryTabsMarkup,artistsPageMarkup,artistDetailMarkup,storyMarkup,infoMarkup,productCardMarkup} from './storefront-view.js?v=20261205d';
 import {mountPilotTelemetry} from './pilot-telemetry.js?v=20261125e';
-import {mountNetworkAnalyticsPanel} from './pilot-analytics-ui.js?v=20261203e';
+import {mountNetworkAnalyticsPanel} from './pilot-analytics-ui.js?v=20261205a';
 import {initMarketingPixels,trackPixelEvent} from './marketing-pixels.js?v=20261126a';
 import {mountHeatmapOverlay} from './heatmap-overlay.js?v=20261125e';
 import {mountTrafficGlobe,resolveLocationCoords} from './manager/traffic-globe.js';
-import {mountContentEditor} from './content-editor.js?v=20261125g';
+import {mountContentEditor} from './content-editor.js?v=20261205d';
 import {mountSitePreviewPanel,openSitePreviewModal} from './site-preview.js';
 import {mountArtistStudio} from './artist-studio.js';
 import {randomId,customizationFields,setProductNote,addReferences,removeReference,refreshReferencePreviews,clearCustomization,checkoutCustomizations,clearCustomizations} from './customization.js';
@@ -45,12 +48,12 @@ import {mountLiveSiteEditor} from './live-site-editor.js';
 import {flashControl} from './inline-edit.js';
 import {applyRouteSEO} from './seo.js';
 let storeSettings={...DEFAULT_SETTINGS};
-let settingsReady=true,settingsError='';
-let siteContent=normalizeContent(DEFAULT_CONTENT),contentDraft=null,contentEditor=null,contentReady=true,contentError='';
+let settingsReady=false,settingsError='';
+let siteContent=normalizeContent(DEFAULT_CONTENT),contentDraft=null,contentEditor=null,contentReady=false,contentError='';
 let storePromos={...DEFAULT_PROMOS};
 let appliedPromoCode='',promoFeedback='';
 let requestedAdminPage=location.hash.startsWith('#admin/')?location.hash.slice(1):'admin';
-let deliveryMap,stopReviews=()=>{},stopHeroBanner=()=>{},stopArtistPrompt=()=>{};
+let deliveryMap,stopReviews=()=>{},stopHeroBanner=()=>{},stopArtistPrompt=()=>{},stopProductCarousels=()=>{};
 
 const $ = id => document.getElementById(id);
 const CHECKBOX_SVG_MARKUP=`<span class="check" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M1,9 L1,3.5 C1,2 2,1 3.5,1 L14.5,1 C16,1 17,2 17,3.5 L17,14.5 C17,16 16,17 14.5,17 L3.5,17 C2,17 1,16 1,14.5 L1,9 Z"></path><polyline points="1 9 7 14 15 4"></polyline></svg></span>`;
@@ -71,7 +74,7 @@ document.querySelector('.skip-link').addEventListener('click',event=>{event.prev
 const cartKey = 'silly-shop-cart-v1';
 const pendingCheckoutKey='silly-shop-pending-payment-v1';
 const STARTER_PRODUCTS = FALLBACK_BANNER_ARTWORKS.map((item, idx) => normalizeProduct({...item, displayOrder: idx + 1, stock: 1, visible: true}));
-let products = [...STARTER_PRODUCTS], artists = [...DEFAULT_ARTISTS], cart = [], user = null, isAdmin = false, isMasterAdmin = false, catalogReady = true, catalogSynced = false, catalogError = '', unsubscribeProducts, catalogGeneration = 0;
+let products = [], artists = [...DEFAULT_ARTISTS], cart = [], user = null, isAdmin = false, isMasterAdmin = false, catalogReady = false, catalogSynced = false, catalogError = '', unsubscribeProducts, catalogGeneration = 0;
 let filter = {sort:'',available:false,discounted:false,productType:'',search:''}, adminTab = 'products', adminSearch = '', adminCategory = '';
 let requestList = [], requestsLoaded = false, requestsError = '', requestsCursor = null, requestsHasMore = false, requestsLoadingMore = false, editingId = null, editingImages = [], editingBackups = [], editingArtistId = null, artistPromptDismissed = false;
 const selectedLabelOrders = new Set();
@@ -512,6 +515,7 @@ $('cart-dialog')?.addEventListener('cancel',event=>{event.preventDefault();close
 })();
 function quantityControl(id,value,max,context='cart'){return `<div class="quantity"><button type="button" data-action="quantity" data-id="${e(id)}" data-context="${context}" data-delta="-1" aria-label="Decrease quantity" ${value<=1?'disabled':''}><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><input type="number" aria-label="${context==='product'?'Quantity':`Quantity for ${products.find(p=>p.id===id)?.title || 'item'}`}" value="${value}" min="1" max="${Math.min(MAX_ITEM_QUANTITY,max)}" data-quantity="${e(id)}" data-context="${context}"><button type="button" data-action="quantity" data-id="${e(id)}" data-context="${context}" data-delta="1" aria-label="Increase quantity" ${value>=Math.min(MAX_ITEM_QUANTITY,max)?'disabled':''}><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></div>`;}
 function addToCart(id,quantity=1,open=true){
+  if(!catalogSynced)return toast('Syncing live stock — please wait a moment.');
   const product=visible().find(p=>p.id===id);if(!product || product.stock<1)return toast('This item is sold out.');
   const current=cart.find(c=>c.id===id);
   if(current)return toast(`Limit ${MAX_ITEM_QUANTITY} per artwork — this piece is already in your bag.`);
@@ -669,12 +673,14 @@ function trackProductClick(productId){
   clickedProductsAt.set(productId,now);
   sendSiteBeacon('click',{productId,page:route().page||'product',section:'product',targetLabel:'View artwork'});
 }
+const isPublicDataPending=()=>((!catalogReady&&!catalogError)||(!settingsReady&&!settingsError)||(!contentReady&&!contentError));
 function renderHome(){
-  if((!contentReady&&!contentError)||(!settingsReady&&!settingsError)){$('main').innerHTML=pageSkeleton('home');return;}
+  if(isPublicDataPending()){$('main').innerHTML=pageSkeleton('home');return;}
   $('main').innerHTML=homeMarkup(products,storeSettings,siteContent,{catalogLoading:!catalogReady&&!catalogError,catalogError,filter,artists,customerReviews:publicReviews,stockSchedule});
   startStockClockTicker();
 }
 function renderShop(){
+  if(isPublicDataPending()){$('main').innerHTML=pageSkeleton('shop');return;}
   const {page,id}=route();
   const search=page==='search'?decodeURIComponent(id):(filter.search||'');
   const title=page==='search'?`Search: “${search}”`:'All artworks at hehe.cafe';
@@ -705,9 +711,11 @@ function refreshFilterUI(keepOpen=false){
   decorateCartButtons();syncInBagButtons();
 }
 function renderArtists(){
+  if(isPublicDataPending()){$('main').innerHTML=pageSkeleton('artists');return;}
   $('main').innerHTML=artistsPageMarkup(artists,products,siteContent);
 }
 function renderArtistProfile(slug){
+  if(isPublicDataPending()){$('main').innerHTML=pageSkeleton('artist');return;}
   const allArtists=mergeArtistsWithProducts(artists,products);
   const artist=allArtists.find(a=>a.id===slug);
   if(!artist)return renderNotFound();
@@ -724,7 +732,7 @@ function renderProductResults(){
   if($('product-count'))$('product-count').textContent=catalogReady?`${list.length} ${list.length===1?'artwork':'artworks'}`:'';
   $('product-results').innerHTML=list.length?`<div class="product-grid">${list.map(p=>productCard(p)).join('')}</div>`:catalogError?catalogErrorMarkup():`<div class="empty-state"><h2>No matching artworks found.</h2><p>Try clearing your filters or showing all pieces.</p><button type="button" class="button outline" data-action="reset-filters">Show all artworks</button></div>`;
 }
-function catalogErrorMarkup(){return '<div class="empty-state" role="alert"><h2>The gallery catalogue could not load</h2><p>Check your connection and try again.</p><button class="button outline" data-action="retry">Try again</button></div>';}
+function catalogErrorMarkup(){return errorPageMarkup({code:'ERR',heading:'Oops!',message:"We couldn't load the gallery right now. Check your connection and try again.",ctaLabel:'Try again',ctaAction:'retry',secondaryLabel:'Go home',secondaryHref:'#home'});}
 function applyProductWash(hex){
   if(!hex)return;
   const ink=contrastColorFor(hex);
@@ -746,6 +754,7 @@ function sampleAndWashProductImage(img){
   else img.addEventListener('load',apply,{once:true});
 }
 function renderProduct(){
+  if(isPublicDataPending()){$('main').innerHTML=pageSkeleton('product');return;}
   const p=visible().find(p=>p.id===route().id);if(!p){if(catalogError){$('main').innerHTML=`<div class="container">${catalogErrorMarkup()}</div>`;return;}if(!catalogReady){$('main').innerHTML=pageSkeleton('product');return;}return renderNotFound();}
   trackProductClick(p.id);
   trackPixelEvent('view_item',{itemId:p.id,itemName:p.title,value:Number(p.price)||0});
@@ -766,7 +775,7 @@ function renderProduct(){
         <a href="${e(lastBrowseHash||'#home')}" class="product-float-btn" aria-label="Back to all artworks"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
         <span class="product-topbar-title">${e(p.title)}</span>
         <div class="product-topbar-right">
-          <button type="button" class="product-float-btn" data-action="share-page" data-share-title="${e(`${p.title} by ${artist}`)}" data-share-text="${e(`Look at "${p.title}" (${productType}) by ${artist} on hehe.cafe — ${money(p.price)}`)}" data-share-url="${e(`https://hehe.cafe/#product/${p.id}`)}" aria-label="Share ${e(p.title)}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg></button>
+          <button type="button" class="product-float-btn" data-action="share-page" data-share-kind="product" data-share-title="${e(`${p.title} by ${artist}`)}" data-share-subtitle="${e(`${artist} · ${productType} · ${money(p.price)}`)}" data-share-image="${e(mainProg.hdSrc||mainProg.src)}" data-share-text="${e(`Look at "${p.title}" (${productType}) by ${artist} on hehe.cafe — ${money(p.price)}`)}" data-share-url="${e(shareURL('product',p.id))}" aria-label="Share ${e(p.title)}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg></button>
           <button type="button" class="product-float-btn" data-action="zoom" aria-label="Zoom ${e(p.title)} image"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
         </div>
       </div>
@@ -786,7 +795,7 @@ function renderProduct(){
             <p class="detail-artist-line">by <a class="artist-link" href="#artist/${e(slug)}">${e(artist)}</a> · ${e(productType)}</p>
             <div class="product-submeta-actions">
               ${soldOut?'<span class="card-sold-out-pill detail-sold-pill">Sold out</span>':''}
-              <button type="button" class="text-link share-inline-btn" data-action="share-page" data-share-title="${e(`${p.title} by ${artist}`)}" data-share-text="${e(`Look at "${p.title}" (${productType}) by ${artist} on hehe.cafe — ${money(p.price)}`)}" data-share-url="${e(`https://hehe.cafe/#product/${p.id}`)}">Share ↗</button>
+              <button type="button" class="text-link share-inline-btn" data-action="share-page" data-share-kind="product" data-share-title="${e(`${p.title} by ${artist}`)}" data-share-subtitle="${e(`${artist} · ${productType} · ${money(p.price)}`)}" data-share-image="${e(mainProg.hdSrc||mainProg.src)}" data-share-text="${e(`Look at "${p.title}" (${productType}) by ${artist} on hehe.cafe — ${money(p.price)}`)}" data-share-url="${e(shareURL('product',p.id))}">Share ↗</button>
             </div>
           </div>
           ${isDiyKit(p)?(()=>{const diyCfg=normalizeDiyKit(storeSettings.diyKit);return `<p class="diy-kit-banner"><strong>${e(diyCfg.badgeText)}</strong> · ${e(diyCfg.includesText)}</p>`;})():''}
@@ -1267,9 +1276,10 @@ function mountProfileMap(){
 }
 function renderAccount(){
   if(deferPageRender(render))return;
+  stopProductCarousels();
   deliveryMap?.destroy();deliveryMap=null;
   const verifyCooldownSec=Math.max(0,Math.ceil((verifyCooldownUntil-Date.now())/1000));
-  $('main').innerHTML=accountMarkup(user,isAdmin,{...accountState,products,tab:route().id,states,authLoading,authError,authMode,authNotice,verifyBusy,verifyNotice,verifyCooldownSec,privacyBusy,privacyNotice,allowRedirect:store.canUseRedirectAuth()});applyStoreContent(siteContent,'account');mountLogout();
+  $('main').innerHTML=accountMarkup(user,isAdmin,{...accountState,products,content:siteContent,tab:route().id,states,authLoading,authError,authMode,authNotice,verifyBusy,verifyNotice,verifyCooldownSec,privacyBusy,privacyNotice,allowRedirect:store.canUseRedirectAuth()});applyStoreContent(siteContent,'account');mountLogout();stopProductCarousels=mountProductCarousels($('main'));
   mountProfileMap();
   if(user&&!user.isAnonymous&&!accountState.loaded&&!accountState.loading)fetchCustomerAccount();
 }
@@ -1394,15 +1404,20 @@ async function fetchCustomerAccount(more=false){
   if(!user||user.isAnonymous||accountState.loading)return;
   const uid=user.uid;accountState.loading=true;accountState.error='';
   if(route().page==='account')renderAccount();
-  const [history,profile]=await Promise.allSettled([store.loadCustomerRequests(more?accountState.cursor:null),more?Promise.resolve(accountState.profile):store.loadProfile()]);
-  if(user?.uid!==uid)return;
-  if(history.status==='fulfilled'){
-    accountState.requests=more?[...accountState.requests,...history.value.requests]:history.value.requests;
-    accountState.cursor=history.value.cursor;accountState.hasMore=history.value.hasMore;
-  }else accountState.error=store.friendlyError(history.reason);
-  if(profile.status==='fulfilled'){accountState.profile=profile.value;accountState.profileError='';}
-  else accountState.profileError=store.friendlyError(profile.reason);
-  accountState.loading=false;accountState.loaded=true;
+  try{
+    const [history,profile]=await Promise.allSettled([store.loadCustomerRequests(more?accountState.cursor:null),more?Promise.resolve(accountState.profile):store.loadProfile()]);
+    if(user?.uid!==uid)return;
+    if(history.status==='fulfilled'){
+      accountState.requests=more?[...accountState.requests,...history.value.requests]:history.value.requests;
+      accountState.cursor=history.value.cursor;accountState.hasMore=history.value.hasMore;
+    }else accountState.error=store.friendlyError(history.reason);
+    if(profile.status==='fulfilled'){accountState.profile=profile.value;accountState.profileError='';}
+    else accountState.profileError=store.friendlyError(profile.reason);
+  }catch(error){
+    if(user?.uid===uid)accountState.error=store.friendlyError(error);
+  }finally{
+    if(user?.uid===uid){accountState.loading=false;accountState.loaded=true;}
+  }
   if(route().page==='account')renderAccount();
   if(route().page==='checkout'&&$('checkout-form')&&!submitting)applyCheckoutProfile(accountState.profile);
   if(cart.length)scheduleBagSync(route().page==='checkout'?'checkout':'browsing');
@@ -2184,17 +2199,30 @@ async function renderAdminAuditTab(forceLoad=!adminAuditLoaded){
     renderAdminAuditRows();
   }
 }
-function openShareDialog({title='hehe.cafe',text='',url=location.href}={}){
+function openShareDialog({kind='product',title='hehe.cafe',subtitle='',image='',text='',url=location.href}={}){
   const cleanUrl=String(url||location.href);
   const shareText=String(text||title);
+  const thumb=safeImage(image,'');
   const waUrl=`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${cleanUrl}`)}`;
+  const helperCopy=kind==='artist'
+    ?'Share this artist profile on WhatsApp or Instagram.'
+    :'Send this original piece on WhatsApp or Instagram.';
   $('editor-dialog').innerHTML=`<div class="drawer-header"><div><p class="eyebrow">Share</p><h2 id="editor-title">${e(title)}</h2></div><button class="icon-button" data-action="close-dialog" aria-label="Close share dialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
   <div class="share-sheet-body">
-    <p class="small muted">Send this original piece directly via WhatsApp or copy the link for Instagram Stories &amp; DMs.</p>
+    <div class="share-preview-card">
+      ${thumb&&!/\.svg(?:\?|$)/i.test(thumb)&&!thumb.startsWith('data:image/svg')?`<img class="share-preview-thumb" src="${e(thumb)}" alt="${e(title)}">`:''}
+      <div class="share-preview-meta">
+        <span class="eyebrow">hehe.cafe link preview</span>
+        <strong>${e(title)}</strong>
+        ${subtitle?`<p class="small muted">${e(subtitle)}</p>`:''}
+      </div>
+    </div>
+    <p class="small muted">${helperCopy}</p>
     <div class="share-url-preview"><code>${e(cleanUrl)}</code></div>
     <div class="share-sheet-actions">
       <a class="button" href="${e(waUrl)}" target="_blank" rel="noopener">Share on WhatsApp ↗</a>
-      <button type="button" class="button outline" data-action="copy-share-link" data-share-url="${e(cleanUrl)}">Copy link for Instagram</button>
+      <button type="button" class="button outline" data-action="copy-share-link" data-share-url="${e(cleanUrl)}">Copy link</button>
+      <button type="button" class="button outline" data-action="copy-share-caption" data-share-text="${e(shareText)}" data-share-url="${e(cleanUrl)}">Copy caption + link</button>
       ${typeof navigator.share==='function'?`<button type="button" class="button outline" data-action="native-share" data-share-title="${e(title)}" data-share-text="${e(shareText)}" data-share-url="${e(cleanUrl)}">More apps…</button>`:''}
     </div>
   </div>`;
@@ -2656,7 +2684,12 @@ async function submitProduct(event){event.preventDefault();if(!isAdmin)return;co
   }catch(error){fail(store.friendlyError(error));}finally{button.disabled=false;button.textContent='Save changes →';}
 }
 function renderInfo(){const markup=infoMarkup(siteContent,route().id);if(!markup)return renderNotFound();$('main').innerHTML=markup;}
-function renderNotFound(){$('main').innerHTML='<div class="container empty-state"><h1>Artwork not found</h1><p>This piece may have been archived or the link may have changed.</p><a href="#home" class="button">Back to hehe.cafe →</a></div>';}
+function renderNotFound(){
+  const msg=route().page==='product'
+    ?"We couldn't find the artwork you were looking for"
+    :"We couldn't find the page you were looking for";
+  $('main').innerHTML=`<div class="container">${errorPageMarkup({code:'404',heading:'Oops!',message:msg,ctaLabel:'Go home',ctaHref:'#home'})}</div>`;
+}
 function render(){
   const nextRouteKey=routeScrollKey();
   const isSameRoute=nextRouteKey===lastRenderedRouteKey;
@@ -2667,7 +2700,7 @@ function render(){
   document.body.style.removeProperty('--art-accent');
   document.body.style.removeProperty('--art-ink');
   destroyAdminControllers();
-  deliveryMap?.destroy();deliveryMap=null;stopReviews();stopHeroBanner();stopArtistPrompt();
+  deliveryMap?.destroy();deliveryMap=null;stopReviews();stopHeroBanner();stopArtistPrompt();stopProductCarousels();
   const {page}=route();if(page!=='checkout'&&lastRenderedPage==='checkout')checkoutStep=1;lastRenderedPage=page;lastRenderedRouteKey=nextRouteKey;activeScrollRouteKey=nextRouteKey;
   if(['home','shop','collection','search','artists','artist'].includes(page))lastBrowseHash=location.hash||'#home';
   document.body.dataset.page=page;document.querySelectorAll('.desktop-nav>a').forEach(a=>a.toggleAttribute('aria-current',a.hash===`#${page}`||(page==='artist'&&a.hash==='#artists')));document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
@@ -2688,14 +2721,18 @@ function render(){
 }
 function updateBanner(){const banner=$('connection-banner');banner.hidden=!catalogError;banner.innerHTML=catalogError?'The catalogue could not load. <button class="text-link" data-action="retry">Try again</button>':'';}
 function mergeWithStarterProducts(remoteList = []) {
-  const realRemote = (Array.isArray(remoteList) ? remoteList : []).filter(p => p && p.id && !String(p.images?.[0] || '').endsWith('.svg'));
-  if (realRemote.length > 0) return realRemote;
-  return [...STARTER_PRODUCTS];
+  return (Array.isArray(remoteList) ? remoteList : []).filter(p => p && p.id && !String(p.images?.[0] || '').endsWith('.svg'));
 }
 function onCatalogUpdated(){
   if(submitting||isAnimationPlaying())return;
   const page=route().page;
   if(page==='checkout'&&$('checkout-form')){captureCheckout();updateCheckoutAvailability();return;}
+  if(page==='account'){
+    if(!authLoading&&!isUserInteractingInMain()&&!$('main')?.querySelector('[data-product-carousel]')){
+      renderAccount();
+    }
+    return;
+  }
   if(page==='admin'){
     if(adminTab==='products'&&!inlinePriceEditId){
       if($('admin-product-table')){
@@ -2716,7 +2753,7 @@ function onCatalogUpdated(){
   }
   if(!isUserInteractingInMain())render();
 }
-async function startCatalog(){const generation=++catalogGeneration;if(unsubscribeProducts)unsubscribeProducts();catalogError='';updateBanner();if(!catalogReady){render();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();}try{const stop=await store.observeProducts(isAdmin,list=>{if(generation!==catalogGeneration)return;products=mergeWithStarterProducts(list);for(const p of products)rememberedProducts.set(p.id,p);catalogReady=true;catalogSynced=true;catalogError='';reconcileCart();updateBanner();onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();},error=>{if(generation!==catalogGeneration)return;if(!products.length)products=[...STARTER_PRODUCTS];catalogReady=true;catalogSynced=true;catalogError='';reconcileCart();updateBanner();if(route().page==='checkout'&&$('checkout-form'))updateCheckoutAvailability();else onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();});if(generation!==catalogGeneration)stop();else unsubscribeProducts=stop;}catch(error){if(generation!==catalogGeneration)return;if(!products.length)products=[...STARTER_PRODUCTS];catalogReady=true;catalogSynced=true;catalogError='';reconcileCart();updateBanner();onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();}}
+async function startCatalog(){const generation=++catalogGeneration;if(unsubscribeProducts)unsubscribeProducts();catalogError='';updateBanner();if(!catalogReady){render();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();}try{const stop=await store.observeProducts(isAdmin,list=>{if(generation!==catalogGeneration)return;products=mergeWithStarterProducts(list);for(const p of products)rememberedProducts.set(p.id,p);catalogReady=true;catalogSynced=true;catalogError='';reconcileCart();updateBanner();onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();},error=>{if(generation!==catalogGeneration)return;catalogReady=false;catalogSynced=false;catalogError='The gallery catalogue could not load. Check your connection and try again.';reconcileCart();updateBanner();if(route().page==='checkout'&&$('checkout-form'))updateCheckoutAvailability();else onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();});if(generation!==catalogGeneration)stop();else unsubscribeProducts=stop;}catch(error){if(generation!==catalogGeneration)return;catalogReady=false;catalogSynced=false;catalogError='The gallery catalogue could not load. Check your connection and try again.';reconcileCart();updateBanner();onCatalogUpdated();if($('cart-dialog').open)renderCart();if($('search-dialog').open)renderSearch();}}
 
 function launchProductWashTransition(card,href){
   saveRouteScroll(activeScrollRouteKey,window.scrollY);
@@ -2969,9 +3006,9 @@ document.addEventListener('click',async event=>{
     else if(action==='collections'){const menu=$('collection-menu');menu.hidden=!menu.hidden;target.setAttribute('aria-expanded',String(!menu.hidden));}
     else if(action==='scroll-policy-sec'){const sec=document.getElementById(target.dataset.target||'');sec?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
     else if(action==='add'){pilotTelemetry?.noteFunnel?.('add_to_bag');if(cart.some(c=>c.id===id)){renderCart();openDialog('cart-dialog');return;}if(addToCart(id,1,false)){const prod=products.find(x=>x.id===id);if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});await animateCart(target);syncInBagButtons();if(target.isConnected){openDialog('cart-dialog');setTimeout(()=>{if(target.isConnected){target.classList.remove('clicked');target.removeAttribute('aria-label');}},250);}}}
-    else if(action==='quick-buy'){pilotTelemetry?.noteFunnel?.('add_to_bag');if(cart.some(c=>c.id===id)||addToCart(id,1,false)){const prod=products.find(x=>x.id===id);if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});$('main').dataset.smoothNav='checkout';await closeDialogs({immediate:true});location.hash='checkout';}}
+    else if(action==='quick-buy'){if(!catalogSynced)return toast('Syncing live stock — please wait a moment.');pilotTelemetry?.noteFunnel?.('add_to_bag');if(cart.some(c=>c.id===id)||addToCart(id,1,false)){const prod=products.find(x=>x.id===id);if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});$('main').dataset.smoothNav='checkout';await closeDialogs({immediate:true});location.hash='checkout';}}
     else if(action==='print-label'){if(isAdmin){const request=requestList.find(o=>o.id===id);if(request){if(!canPrintOrderLabel(request))return toast('Labels are only available for active paid orders.');await openLabel(request,{load:store.loadLabel,save:store.saveLabel,thermalPrinter,onPrinted:ids=>markOrdersPrinted(ids)});}}}
-    else if(action==='add-detail'||action==='buy-now'){pilotTelemetry?.noteFunnel?.('add_to_bag');const prod=products.find(x=>x.id===id);if(action==='buy-now'){if(cart.some(c=>c.id===id)||addToCart(id,1,false)){if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});$('main').dataset.smoothNav='checkout';location.hash='checkout';}}else{if(cart.some(c=>c.id===id)){renderCart();openDialog('cart-dialog');return;}if(addToCart(id,1,false)){if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});await animateCart(target);syncInBagButtons();if(target.isConnected){openDialog('cart-dialog');setTimeout(()=>{if(target.isConnected){target.classList.remove('clicked');target.removeAttribute('aria-label');}},250);}}}}
+    else if(action==='add-detail'||action==='buy-now'){if(!catalogSynced)return toast('Syncing live stock — please wait a moment.');pilotTelemetry?.noteFunnel?.('add_to_bag');const prod=products.find(x=>x.id===id);if(action==='buy-now'){if(cart.some(c=>c.id===id)||addToCart(id,1,false)){if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});$('main').dataset.smoothNav='checkout';location.hash='checkout';}}else{if(cart.some(c=>c.id===id)){renderCart();openDialog('cart-dialog');return;}if(addToCart(id,1,false)){if(prod)trackPixelEvent('add_to_cart',{itemId:prod.id,itemName:prod.title,value:Number(prod.price)||0});await animateCart(target);syncInBagButtons();if(target.isConnected){openDialog('cart-dialog');setTimeout(()=>{if(target.isConnected){target.classList.remove('clicked');target.removeAttribute('aria-label');}},250);}}}}
     else if(action==='set-bag-attachment'){
       const item=cart.find(c=>c.id===id);
       if(item){
@@ -3421,11 +3458,16 @@ document.addEventListener('click',async event=>{
       if(code){try{await navigator.clipboard.writeText(code);toast(`Tracking ID ${code} copied.`);}catch{toast(`Tracking ID: ${code}`);}}
     }
     else if(action==='share-page'){
-      openShareDialog({title:target.dataset.shareTitle,text:target.dataset.shareText,url:target.dataset.shareUrl||location.href});
+      openShareDialog({kind:target.dataset.shareKind||'product',title:target.dataset.shareTitle,subtitle:target.dataset.shareSubtitle||'',image:target.dataset.shareImage||'',text:target.dataset.shareText,url:target.dataset.shareUrl||location.href});
     }
     else if(action==='copy-share-link'){
       const url=target.dataset.shareUrl||location.href;
-      try{await navigator.clipboard.writeText(url);toast('Link copied — paste in Instagram Stories or DMs.');}catch{toast(url);}
+      try{await navigator.clipboard.writeText(url);const prev=target.textContent;target.textContent='Copied ✓';setTimeout(()=>{if(target.isConnected)target.textContent=prev;},1800);toast('Share link copied!');}catch{toast(url);}
+    }
+    else if(action==='copy-share-caption'){
+      const url=target.dataset.shareUrl||location.href;
+      const caption=target.dataset.shareText?`${target.dataset.shareText}\n${url}`:url;
+      try{await navigator.clipboard.writeText(caption);const prev=target.textContent;target.textContent='Copied ✓';setTimeout(()=>{if(target.isConnected)target.textContent=prev;},1800);toast('Caption and link copied!');}catch{toast(caption);}
     }
     else if(action==='native-share'&&typeof navigator.share==='function'){
       try{await navigator.share({title:target.dataset.shareTitle||'hehe.cafe',text:target.dataset.shareText||'',url:target.dataset.shareUrl||location.href});}catch{}
@@ -3722,7 +3764,16 @@ const pilotTelemetry=mountPilotTelemetry({
 updateCartBadge();updateBanner();render();
 startCatalog();
 void store.backend().catch(()=>{});
+const authInitFallbackTimer=setTimeout(()=>{
+  if(!authLoading)return;
+  authLoading=false;
+  const page=route().page;
+  if(page==='account')renderAccount();
+  else if(page==='admin')render();
+  else if(page==='checkout')renderCheckout();
+},8000);
 store.observeAuth((nextUser,nextAdmin,nextMasterAdmin=false)=>{
+  clearTimeout(authInitFallbackTimer);
   const changed=isAdmin!==nextAdmin||isMasterAdmin!==Boolean(nextMasterAdmin),identityChanged=user?.uid!==nextUser?.uid;
   if(identityChanged){
     contentDraft=null;
@@ -3750,7 +3801,7 @@ store.observeAuth((nextUser,nextAdmin,nextMasterAdmin=false)=>{
   if(nextAdmin&&route().page!=='admin'&&location.hash.includes('heatmap=1')&&!heatmapOverlay.isActive()){
     void heatmapOverlay.open();
   }
-}).catch(error=>{authLoading=false;authError=store.friendlyError(error);stopCustomerOrdersRealtime();stopAdminOrdersLivePoll();if(['account','admin'].includes(route().page))renderAccount();if(route().page==='checkout')renderCheckout();});
+}).catch(error=>{clearTimeout(authInitFallbackTimer);authLoading=false;authError=store.friendlyError(error);stopCustomerOrdersRealtime();stopAdminOrdersLivePoll();if(['account','admin'].includes(route().page))renderAccount();if(route().page==='checkout')renderCheckout();});
 function settingsLoadFailed(){
   settingsError='Store settings could not load. Check your connection and reload to try again.';
   if(route().page==='home')render();
@@ -3820,12 +3871,13 @@ function refreshStoreContent(){
 }
 store.observeContent(value=>{
   const nextContent=normalizeContent(value);
+  const firstReady=!contentReady;
   const changed=JSON.stringify(nextContent)!==JSON.stringify(siteContent);
   siteContent=nextContent;contentReady=true;contentError='';
   if(liveSiteEditor.isActive())return;
   refreshStoreContent();
   if(contentEditor){contentEditor.updatePublished(value);return;}
-  if(changed&&!submitting&&!isAnimationPlaying()&&!isUserInteractingInMain()&&!['checkout','account','admin'].includes(route().page))render();
+  if((changed||firstReady)&&!submitting&&!isAnimationPlaying()&&!isUserInteractingInMain()&&!['checkout','account','admin'].includes(route().page))render();
 },()=>{contentError='Published page content could not load. Check your connection and deploy the updated Realtime Database rules, then reload. Publishing is disabled until the content loads.';if(!submitting&&!isAnimationPlaying()&&!['checkout','account','admin'].includes(route().page))render();}).catch(()=>{contentError='The page editor could not connect. Reload to try again.';if(!submitting&&!isAnimationPlaying()&&!['checkout','account','admin'].includes(route().page))render();});
 
 // Automatic Firebase Base64 fallback if an external hosted image (e.g. Freeimage.host) fails to load.

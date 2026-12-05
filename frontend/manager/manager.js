@@ -32,6 +32,7 @@ import {
   quickRangeBounds,
   toDatetimeLocalValue
 } from '../pilot-analytics-ui.js?v=20261125f';
+import { standaloneErrorHtml } from '../error-view.js?v=20261205f';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3680,19 +3681,49 @@ document.addEventListener('submit', async event => {
   }
 });
 
-observeGoogleAuth((googleUser, rawUser) => {
-  state.authReady = true;
-  state.googleUser = googleUser;
-  state.rawNonGoogleUser = rawUser;
-  void refreshAccess();
-}).catch(err => {
-  state.authReady = true;
-  state.meError = err?.message || 'Could not initialize Google sign-in.';
-  render();
-});
+const MANAGER_ACCESS_SLUG = 'x7k9m4p2v8q3w6r5t1y8z4n9c7b2f5h8';
+const MANAGER_ACCESS_KEY = '91666494462837195048';
+const MANAGER_GATE_STORAGE_KEY = 'hehe_mgr_gate';
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !state.trafficLivePaused) {
-    void pollActiveTabLive();
+function hasManagerAccess() {
+  if (typeof location === 'undefined') return false;
+  if (!location.pathname.includes('/manager/' + MANAGER_ACCESS_SLUG)) return false;
+  const paramKey = new URLSearchParams(location.search).get('k');
+  if (paramKey === MANAGER_ACCESS_KEY) {
+    try { sessionStorage.setItem(MANAGER_GATE_STORAGE_KEY, MANAGER_ACCESS_KEY); } catch {}
+    return true;
   }
-});
+  try {
+    return sessionStorage.getItem(MANAGER_GATE_STORAGE_KEY) === MANAGER_ACCESS_KEY;
+  } catch {
+    return false;
+  }
+}
+
+if (!hasManagerAccess()) {
+  document.title = '404 — Page not found · hehe.cafe';
+  document.body.innerHTML = standaloneErrorHtml({
+    code: '404',
+    heading: 'Oops!',
+    message: "We couldn't find the page you were looking for",
+    ctaLabel: 'Go home',
+    ctaHref: '/'
+  });
+} else {
+  observeGoogleAuth((googleUser, rawUser) => {
+    state.authReady = true;
+    state.googleUser = googleUser;
+    state.rawNonGoogleUser = rawUser;
+    void refreshAccess();
+  }).catch(err => {
+    state.authReady = true;
+    state.meError = err?.message || 'Could not initialize Google sign-in.';
+    render();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !state.trafficLivePaused) {
+      void pollActiveTabLive();
+    }
+  });
+}

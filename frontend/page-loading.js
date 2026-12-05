@@ -1,4 +1,5 @@
 import {pageSkeleton} from './skeletons.js';
+import {errorPageMarkup} from './error-view.js?v=20261205f';
 
 // Render immediately when data is ready instead of holding on a skeleton.
 export const MIN_PAGE_LOADING_MS=0;
@@ -46,5 +47,5 @@ document.getElementById('shop-app').addEventListener('error',()=>{
   clearTimeout(renderTimer);
   main.removeAttribute('data-loading');
   main.removeAttribute('aria-busy');
-  main.innerHTML='<div class="container empty-state" role="alert"><h1>The page could not load</h1><p>Check your connection and reload to try again.</p><a class="button" href="">Reload page</a></div>';
+  main.innerHTML=`<div class="container">${errorPageMarkup({code:'ERR',heading:'Oops!',message:"We couldn't load this page. Check your connection and reload to try again.",ctaLabel:'Reload page',ctaHref:'./'})}</div>`;
 });

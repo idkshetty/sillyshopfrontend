@@ -14,9 +14,9 @@
       "type": "image/svg+xml"
     },
     {
-      "src": "assets/brand-logo.png",
+      "src": "assets/hehe-emblem.svg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/svg+xml"
     }
   ]
 }

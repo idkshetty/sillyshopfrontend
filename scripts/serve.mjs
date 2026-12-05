@@ -14,7 +14,7 @@ function proxyToBackend(req,res){
     port:apiPort,
     path:req.url,
     method:req.method,
-    headers:{...req.headers,host:`127.0.0.1:${apiPort}`}
+    headers:{...req.headers,host:`127.0.0.1:${apiPort}`,'x-forwarded-host':req.headers.host||`localhost:${port}`}
   },upRes=>{
     res.writeHead(upRes.statusCode||502,upRes.headers);
     upRes.pipe(res);
@@ -26,19 +26,46 @@ function proxyToBackend(req,res){
   req.pipe(upstream);
 }
 
+async function sendNotFound(req,res){
+  const wantsHtml=req.headers.accept?.includes('text/html')||!path.extname(req.url.split('?')[0]);
+  if(wantsHtml){
+    try{
+      const html=await readFile(path.join(root,'404.html'));
+      const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
+      if(req.method==='HEAD'){res.writeHead(404,headers);res.end();return;}
+      res.writeHead(404,headers);res.end(html);return;
+    }catch{}
+  }
+  res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});res.end('Not found');
+}
+
 http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');let relative=decodeURIComponent(url.pathname);
-    if(relative.startsWith('/api/')||relative==='/config'||relative==='/health'||relative.startsWith('/health/')||relative==='/status-data'||relative.startsWith('/webhooks/')||['/public-store','/site-track','/cart-track','/stock-refresh-check'].includes(relative)){
+    if(relative.startsWith('/api/')||relative.startsWith('/share/')||relative==='/config'||relative==='/health'||relative.startsWith('/health/')||relative==='/status-data'||relative.startsWith('/webhooks/')||['/public-store','/site-track','/cart-track','/stock-refresh-check'].includes(relative)){
       proxyToBackend(req,res);
       return;
     }
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});res.end();return;}
+    if(['/manager','/manager/','/manager/index.html'].includes(relative.toLowerCase())){await sendNotFound(req,res);return;}
     if(relative==='/')relative='/index.html';
     else if(['/shop','/admin','/checkout','/auction','/status'].includes(relative.toLowerCase()))relative+='.html';
-    const filename=path.resolve(root,'.'+relative);
-    const lower=relative.toLowerCase(),segments=lower.split('/');
-    const ext=path.extname(lower);
+    else if(relative.endsWith('/'))relative+='index.html';
+    let filename=path.resolve(root,'.'+relative);
+    let lower=relative.toLowerCase(),segments=lower.split('/');
+    let ext=path.extname(lower);
+    if(!ext){
+      try{
+        const dirInfo=await stat(filename);
+        if(dirInfo.isDirectory()){
+          res.writeHead(302,{Location:`${relative}/${url.search}`});
+          res.end();
+          return;
+        }
+      }catch{}
+      await sendNotFound(req,res);
+      return;
+    }
     // Windows resolves case and backslashes differently from URL paths.
     if(!filename.startsWith(root+path.sep)||/[\\:]/.test(relative)||segments.some(part=>part.startsWith('.')||/[. ]$/.test(part))||['functions','scripts','node_modules','test-results','tests'].some(part=>segments.includes(part))||/\.(?:rules|log|md)$/.test(lower)||/\/(?:package[^/]*|firebase|firestore[^/]*|storage-cors)\.json$/.test(lower)){res.writeHead(403);res.end();return;}
     if(!['.html','.js','.css','.svg','.png','.webp','.jpg','.jpeg','.gif','.ico','.woff','.woff2','.ttf','.eot','.webmanifest'].includes(ext)){res.writeHead(403);res.end();return;}
@@ -49,5 +76,5 @@ http.createServer(async(req,res)=>{
     let data=await readFile(filename);if(/gzip/.test(req.headers['accept-encoding']||'')&&['.js','.css','.html','.svg'].includes(ext)){data=gzipSync(data);headers['Content-Encoding']='gzip';}
     if(req.method==='HEAD'){res.writeHead(200,headers);res.end();return;}
     res.writeHead(200,headers);res.end(data);
-  }catch{res.writeHead(404);res.end('Not found');}
+  }catch{await sendNotFound(req,res);}
 }).listen(port,()=>console.log(`hehe.cafe: http://localhost:${port}/ (and http://127.0.0.1:${port}/)`));

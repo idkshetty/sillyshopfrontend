@@ -14,3 +14,6 @@ export function backendURL() {
   if(url.protocol!=='https:')throw new Error('The production service must use HTTPS.');
   return url.origin;
 }
+export function shareURL(kind, id) {
+  return `${backendURL()}/share/${encodeURIComponent(String(kind || '').trim())}/${encodeURIComponent(String(id || '').trim())}`;
+}

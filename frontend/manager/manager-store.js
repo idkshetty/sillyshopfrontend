@@ -86,7 +86,7 @@ export async function observeGoogleAuth(callback) {
 export async function signInWithGoogle({ redirect = false } = {}) {
   const allowRedirect = canUseManagerRedirectAuth();
   if (!allowRedirect && isInAppBrowser()) {
-    throw new Error('In-app browsers block Google sign-in. Open hehe.cafe/manager in Chrome or Safari.');
+    throw new Error('In-app browsers block Google sign-in. Open this workspace link in Chrome or Safari.');
   }
   const { a, auth } = sdk || await managerFirebase();
   const provider = new a.GoogleAuthProvider();

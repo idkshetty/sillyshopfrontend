@@ -59,6 +59,11 @@ test('rich artist pages support custom banners, quotes, sections, hidden filteri
  assert.equal(doc.querySelector('h1').textContent,'World of Mira');
  assert.match(doc.querySelector('.artist-quote').textContent,/Made slowly/);
  assert.equal(doc.querySelector('.artist-custom-section-card h2').textContent,'Studio note');
+ const shareBtn=doc.querySelector('[data-action="share-page"]');
+ assert.ok(shareBtn);
+ assert.equal(shareBtn.getAttribute('data-share-kind'),'artist');
+ assert.match(shareBtn.getAttribute('data-share-url'),/\/share\/artist\/mira-sen$/);
+ assert.ok(shareBtn.getAttribute('data-share-image'));
 });
 test('account profile renders delivery pin map controls and request cards use SVG chevrons',async()=>{
  const {filterCustomerRequests}=await import('../frontend/customer-dashboard.js');

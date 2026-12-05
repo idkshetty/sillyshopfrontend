@@ -1,5 +1,6 @@
 import { escapeHTML as e, safeImage, cardImage, progressiveImageSources, money, SHIPPING_CHARGE, artworkColorFor, artworkThemeStyle, contrastColorFor, sortArtworks, filterProducts, isDiyKit } from './commerce.js';
 import { artistSlug, mergeArtistsWithProducts } from './artists.js';
+import { shareURL } from './backend-config.js';
 import { contentCategories, DEFAULT_CONTENT } from './store-content.js';
 import { bannerMarkup, FALLBACK_BANNER_ARTWORKS, DEFAULT_HOME_SECTIONS, safeStoreLink, normalizeDiyKit } from './store-settings.js';
 import { reviewSection } from './shop-effects.js';
@@ -8,7 +9,7 @@ import { skeletonMarkup } from './skeletons.js';
 export function storyMarkup() {
   return `<section class="story-block">
     <div class="story-symbol">
-      <img src="assets/silly-sensei-loading.webp" alt="hehe.cafe studio emblem" loading="lazy" decoding="async">
+      <img src="assets/hehe-emblem.svg" alt="hehe.cafe studio emblem" loading="lazy" decoding="async">
       <span>hehe.cafe</span>
     </div>
     <div class="story-copy">
@@ -221,7 +222,7 @@ export function homeMarkup(products, storeSettings, content = DEFAULT_CONTENT, {
       ${categoryTabsMarkup(publicList, filter, storeSettings)}
       ${diySpotlightHtml}
       <div id="product-results">
-        ${catalogLoading ? skeletonMarkup('products', 'Loading artworks…') : catalogError && !allVisible.length ? `<div class="empty-state" role="alert"><h2>Artworks could not load</h2><p>Check your connection and try again.</p><button class="button outline" data-action="retry">Try again</button></div>` : allVisible.length ? `<div class="product-grid">${allVisible.map((p, idx) => productCardMarkup(p, content, { index: idx, settings: storeSettings })).join('')}</div>` : hasFilter ? `<div class="empty-state"><h2>No matching artworks</h2><p>No pieces match those filters yet.</p><button type="button" class="button outline" data-action="reset-filters">Show all artworks</button></div>` : `<div class="product-grid">${FALLBACK_BANNER_ARTWORKS.map((item, idx) => productCardMarkup(item, content, { index: idx, settings: storeSettings })).join('')}</div>`}
+        ${catalogLoading ? skeletonMarkup('products', 'Loading artworks…') : catalogError && !allVisible.length ? `<div class="empty-state" role="alert"><h2>Artworks could not load</h2><p>Check your connection and try again.</p><button class="button outline" data-action="retry">Try again</button></div>` : allVisible.length ? `<div class="product-grid">${allVisible.map((p, idx) => productCardMarkup(p, content, { index: idx, settings: storeSettings })).join('')}</div>` : hasFilter ? `<div class="empty-state"><h2>No matching artworks</h2><p>No pieces match those filters yet.</p><button type="button" class="button outline" data-action="reset-filters">Show all artworks</button></div>` : `<div class="empty-state"><h2>No artworks available yet</h2><p>Check back soon for our next studio drop.</p></div>`}
       </div>
     </section>`;
   const storyHtml = storeSettings?.storyVisible === false ? '' : storyMarkup();
@@ -319,7 +320,7 @@ export function artistDetailMarkup(artist, artistProducts = [], content = DEFAUL
             ${artist.quote ? `<blockquote class="artist-quote">“<span class="artist-quote-text">${e(artist.quote)}</span>”</blockquote>` : ''}
             <div class="artist-banner-meta">
               <span>${count} ${count === 1 ? 'artwork' : 'artworks'} on hehe.cafe</span>
-              <button type="button" class="text-link share-inline-btn" data-action="share-page" data-share-title="${e(`${artist.name} on hehe.cafe`)}" data-share-text="${e(artist.oneLiner || `Explore original handmade artworks by ${artist.name} on hehe.cafe`)}" data-share-url="${e(`https://hehe.cafe/#artist/${artist.id}`)}">Share ↗</button>
+              <button type="button" class="button outline small artist-share-btn" data-action="share-page" data-share-kind="artist" data-share-title="${e(`${artist.name} on hehe.cafe`)}" data-share-subtitle="${e(`${artist.style || 'Independent Studio Artist'} · ${count} ${count === 1 ? 'artwork' : 'artworks'}`)}" data-share-image="${e(bannerImg || photo)}" data-share-text="${e(artist.oneLiner || `Explore original handmade artworks by ${artist.name} on hehe.cafe`)}" data-share-url="${e(shareURL('artist', artist.id))}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg><span>Share artist ↗</span></button>
               ${artist.instagram ? `<a class="text-link" href="${e(artist.instagram)}" target="_blank" rel="noopener">Instagram ↗</a>` : ''}
               ${artist.website ? `<a class="text-link" href="${e(artist.website)}" target="_blank" rel="noopener">Website ↗</a>` : ''}
               <a class="text-link" href="#artists">← All artists</a>

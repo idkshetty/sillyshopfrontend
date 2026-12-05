@@ -57,6 +57,9 @@ test('customer order history uses the shared stepped progress bar for fulfilment
   assert.ok(html.includes('aria-current="step"'));
   assert.ok(html.includes('request-order-progress is-delivery-progress'));
   assert.ok(!html.includes('request-timeline'));
+  assert.ok(!html.includes('Live updates'));
+  assert.ok(!html.includes('live-tracking-pill'));
+  assert.ok(html.includes('data-action="account-refresh"'));
 });
 test('checkout payment separates the paid item subtotal from a later shipping payment',()=>{
   const order={...request,id:'split-payment-order',status:'processing',paymentStatus:'captured',checkoutPayment:true,quote:{amount:12000},shippingQuote:{amount:1800},shippingPaymentStatus:'not_started',estimatedSubtotal:120,createdAt:Date.now(),items:[{title:'Painted cup',quantity:1,unitPrice:120}]};

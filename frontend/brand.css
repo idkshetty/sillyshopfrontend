@@ -112,7 +112,8 @@ hr,
   gap: 11px;
 }
 
-.brand-logo[src*="brand-logo."] {
+.brand-logo[src*="brand-logo."],
+.brand-logo[src*="hehe-emblem."] {
   display: none !important;
 }
 

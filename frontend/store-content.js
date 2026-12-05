@@ -9,7 +9,8 @@ const link=(label,value)=>field(label,value,'link',500);
 const picture=(label,value)=>field(label,value,'image',MAX_INLINE_IMAGE_LENGTH);
 const toggle=(label,value=true)=>field(label,value,'checkbox');
 export const CONTENT_SCHEMA={
-  brand:{label:'Branding',fields:{name:field('Store name','hehe.cafe'),pageTitle:field('Browser tab title','hehe.cafe · Art & prints'),logo:picture('Store logo','assets/brand-logo.webp'),mascot:picture('Studio mascot','assets/silly-sensei-loading.webp'),accountLogo:picture('Sign-in page logo','assets/silly-sensei-loading.webp'),showAccountMascot:toggle('Show sign-in page logo')}},
+  brand:{label:'Branding',fields:{name:field('Store name','hehe.cafe'),pageTitle:field('Browser tab title','hehe.cafe · Art & prints'),logo:picture('Store logo','assets/hehe-emblem.svg'),mascot:picture('Studio emblem','assets/hehe-emblem.svg'),accountLogo:picture('Sign-in page artwork','assets/hehe-emblem.svg'),showAccountMascot:toggle('Show sign-in page artwork')}},
+  account:{label:'Sign-in & login page',fields:{eyebrow:field('Login eyebrow','Your account'),signInHeading:field('Sign-in heading','Sign in to hehe.cafe'),signUpHeading:field('Create-account heading','Create your hehe.cafe account'),subtitle:field('Login intro text','View your artwork orders and manage your delivery details.','textarea',300),benefit1:field('Highlight 1','Follow your artwork orders'),benefit2:field('Highlight 2','Save delivery details for next time'),googleButtonLabel:field('Google sign-in button label','Continue with Google'),showGoogleLogin:toggle('Show Google sign-in button',true),showEmailLogin:toggle('Show email & password login',true),privacyNote:field('Privacy note','Your account is private. We only use your details to help with your orders.','textarea',300),backLinkLabel:field('Back link label','Continue exploring artworks')}},
   navigation:{label:'Header & navigation',fields:{home:field('Home link label','Home'),shop:field('Shop link label','All artworks'),story:field('Story link label','About hehe.cafe'),account:field('Account link label','My account')}},
   home:{label:'Homepage & shop headings',fields:{eyebrow:field('Homepage eyebrow','hehe.cafe · artworks'),heading:field('Homepage heading','Artistic clay magnets for some hehe'),shopTitle:field('Shop page heading','Artistic clay magnets for some hehe'),shopDescription:field('Shop page description','Hand-sculpted artistic clay magnets and miniature paintings by Suprita Chatterjee.','textarea',400),checkoutTitle:field('Checkout heading','Checkout'),checkoutDescription:field('Checkout introduction','Complete your delivery details below.','textarea',400),relatedTitle:field('Related products heading','More artworks from hehe.cafe'),searchPlaceholder:field('Search box placeholder (live site only)','Search by artwork name, artist, medium…'),cartTitle:field('Cart drawer heading (live site only)','Your art bag')}},
   artists:{label:'Artists page',fields:{navLabel:field('Artists nav link label','Artists'),eyebrow:field('Artists page eyebrow','hehe.cafe · independent makers'),heading:field('Artists page heading','Meet our artists'),description:field('Artists page intro','Choose an artist to explore their signature style and every handmade piece they’ve crafted for hehe.cafe.','textarea',400)}},
@@ -27,7 +28,7 @@ export function normalizeContent(value={}) {
     let v=starterCopy(value[section]?.[key]);
     if(section==='brand' && key==='accountLogo' && v===undefined)v=starterCopy(value.brand?.mascot);
     if(section==='pages' && key.endsWith('Body') && (v===LEGACY_POLICY_DEFAULTS[key] || v===LEGACY_POLICY_DEFAULTS[key]?.replace(/(?:hello|orders)@hehe\.cafe/gi,'abhishekreddy2499@gmail.com')))v=POLICY_DEFAULTS[key];
-    if(f.kind==='image'&&typeof v==='string')v=v.replace(/^assets\/(brand-logo|silly-sensei-loading|loading-doodles)\.png$/, 'assets/$1.webp');
+    if(f.kind==='image'&&typeof v==='string')v=v.replace(/^assets\/(?:brand-logo|silly-sensei-loading)\.(?:png|webp)$/,'assets/hehe-emblem.svg').replace(/^assets\/(loading-doodles)\.png$/,'assets/$1.webp');
     if(f.kind==='checkbox')return [key,typeof v==='boolean'?v:f.value];
     if(typeof v!=='string')return [key,f.value];
     if(f.kind==='link'&&!safeContentLink(v))return [key,f.value];
@@ -49,7 +50,7 @@ export function footerMarkup(c,options={}) {
   const showSystemStatus=Boolean(options&&typeof options==='object'&&options.showSystemStatus===true);
   const f=c.footer,links=start=>Array.from({length:4},(_,i)=>{const n=start+i;return `<a href="${e(f[`link${n}Url`])}">${e(f[`link${n}Label`])}</a>`;}).join('');
   const brandName = (!c.brand.name || c.brand.name === 'Silly Sensei') ? 'hehe.cafe' : c.brand.name;
-  const hasCustomLogo = c.brand.logo && !/^assets\/brand-logo\.(?:webp|png)$/.test(c.brand.logo);
+  const hasCustomLogo = c.brand.logo && !/^assets\/(?:brand-logo\.(?:webp|png)|hehe-emblem\.svg)$/.test(c.brand.logo);
   const t1 = f.trust1Visible !== false && ((f.trust1Title ?? 'Original handmade art') || (f.trust1Text ?? 'Made by artists · Unique pieces'));
   const t2 = f.trust2Visible !== false && ((f.trust2Title ?? 'India Post tracked delivery') || (f.trust2Text ?? '₹40 per item across India'));
   const t3 = f.trust3Visible !== false && ((f.trust3Title ?? 'Protected checkout') || (f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay'));
@@ -86,12 +87,29 @@ export function applyStoreContent(c,page,root=document) {
   const image=(selector,url)=>root.querySelectorAll(selector).forEach(el=>{if(el.getAttribute('src')!==url)el.setAttribute('src',url);});
   const href=(selector,url)=>root.querySelectorAll(selector).forEach(el=>el.setAttribute('href',url));
   const brandName = (!c.brand.name || c.brand.name === 'Silly Sensei') ? 'hehe.cafe' : c.brand.name;
-  const hasCustomLogo = c.brand.logo && !/^assets\/brand-logo\.(?:webp|png)$/.test(c.brand.logo);
+  const hasCustomLogo = c.brand.logo && !/^assets\/(?:brand-logo\.(?:webp|png)|hehe-emblem\.svg)$/.test(c.brand.logo);
   image('.brand-logo',c.brand.logo);root.querySelectorAll('.brand-logo').forEach(el=>{el.alt=brandName;el.hidden=!hasCustomLogo;});
   set('.brand-wordmark',brandName);
   image('.story-symbol>img,.dashboard-studio>img',c.brand.mascot);
   image('.account-welcome-art>img',c.brand.accountLogo);
   root.querySelectorAll('.account-welcome-art').forEach(el=>{el.hidden=!c.brand.showAccountMascot;});
+  if(c.account){
+    set('[data-account-field="eyebrow"]',c.account.eyebrow);
+    set('[data-account-field="subtitle"]',c.account.subtitle);
+    set('[data-account-field="benefit1"]',c.account.benefit1);
+    set('[data-account-field="benefit2"]',c.account.benefit2);
+    set('[data-account-field="privacyNote"]',c.account.privacyNote);
+    set('[data-account-field="backLinkLabel"]',c.account.backLinkLabel);
+    set('[data-account-field="googleButtonLabel"]',c.account.googleButtonLabel);
+    root.querySelectorAll('[data-account-field="heading"]').forEach(el=>{
+      el.textContent=el.dataset.authMode==='signup'?c.account.signUpHeading:c.account.signInHeading;
+    });
+    const showEmail=c.account.showEmailLogin!==false;
+    const showGoogle=c.account.showGoogleLogin!==false||!showEmail;
+    root.querySelectorAll('[data-auth-email-block]').forEach(el=>{el.hidden=!showEmail;});
+    root.querySelectorAll('[data-auth-google-block]').forEach(el=>{el.hidden=!showGoogle;});
+    root.querySelectorAll('[data-auth-divider]').forEach(el=>{el.hidden=!(showEmail&&showGoogle);});
+  }
   set('.desktop-nav>a[href="#home"]',c.navigation.home);set('.desktop-nav>a[href="#shop"]',c.navigation.shop);set('.desktop-nav>a[href="#artists"]',c.artists.navLabel);set('.desktop-nav>a[href="#about"]',c.navigation.story);
   for(const [route,key] of [['home','home'],['shop','shop'],['about','story'],['account','account']])set(`#mobile-menu>a[href="#${route}"]`,c.navigation[key]);
   set('#mobile-menu>a[href="#artists"]',c.artists.navLabel);

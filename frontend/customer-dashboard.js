@@ -4,6 +4,8 @@ import {mapPanel} from './delivery-location.js?v=20261203e';
 import {logoutMarkup} from './logout.js';
 import {steppedProgress} from './stepped-progress.js';
 import {pageSkeleton,skeletonMarkup} from './skeletons.js';
+import {DEFAULT_CONTENT} from './store-content.js?v=20261205a';
+import {selectCarouselSlides,productCarouselMarkup} from './product-carousel.js?v=20261205c';
 const googleIcon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 262" aria-hidden="true"><path fill="#4285F4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622 38.755 30.023 2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"/><path fill="#34A853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055-34.523 0-63.824-22.773-74.269-54.25l-1.531.13-40.298 31.187-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"/><path fill="#FBBC05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82 0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602l42.356-32.782"/><path fill="#EB4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0 79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"/></svg>`;
 const statuses={details_received:'Details received',reviewed:'Reviewed by studio',contacted:'Studio contacted you',closed:'Closed',processing:'Preparing your order',packed:'Packed',shipped:'Shipped',out_for_delivery:'Out for delivery',delivered:'Delivered',cancel_requested:'Cancellation requested',cancelled:'Cancelled'};
 const date=value=>{const d=new Date(value?.seconds?value.seconds*1000:value);return Number.isNaN(+d)?'Just received':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});};
@@ -27,32 +29,52 @@ export function filterCustomerRequests(requests=[],{filter='all',query=''}={}){
     return id.includes(q)||id.slice(0,8).includes(q)||st.includes(q)||items.includes(q);
   });
 }
-export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false}={}){
+export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false,content=null}={}){
   const isSignup=mode==='signup';
+  const ac=content?.account||DEFAULT_CONTENT.account;
+  const showEmail=ac.showEmailLogin!==false;
+  const showGoogle=ac.showGoogleLogin!==false||!showEmail;
+  const googleLabel=ac.googleButtonLabel||'Continue with Google';
   return `<div class="auth-card-methods${compact?' is-compact':''}">
-    <div class="auth-mode-tabs" role="tablist" aria-label="Sign in or create account">
-      <button type="button" class="auth-mode-tab ${!isSignup?'is-active':''}" role="tab" aria-selected="${!isSignup}" data-action="auth-mode" data-auth-mode="signin" ${loading?'disabled':''}>Sign in</button>
-      <button type="button" class="auth-mode-tab ${isSignup?'is-active':''}" role="tab" aria-selected="${isSignup}" data-action="auth-mode" data-auth-mode="signup" ${loading?'disabled':''}>Create account</button>
-    </div>
-    <form id="email-auth-form" class="email-auth-form${compact?' is-compact':''}" data-auth-mode="${isSignup?'signup':'signin'}" novalidate>
-      ${isSignup?`<label class="field">Full name<input name="name" type="text" autocomplete="name" maxlength="80" placeholder="Your name" required ${loading?'disabled':''}></label>`:''}
-      <label class="field">Email address<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required ${loading?'disabled':''}></label>
-      <label class="field">Password<div class="password-input-wrap"><input name="password" type="password" autocomplete="${isSignup?'new-password':'current-password'}" minlength="6" maxlength="128" placeholder="${isSignup?'At least 6 characters':'Enter your password'}" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show password" aria-pressed="false">Show</button></div></label>
-      ${isSignup?`<label class="field">Confirm password<div class="password-input-wrap"><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="Re-enter your password" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show confirm password" aria-pressed="false">Show</button></div></label><p id="signup-password-hint" class="auth-password-hint" aria-live="polite"></p>`:''}
-      <div class="email-auth-actions">
-        <button type="submit" class="button email-auth-submit" ${loading?'disabled':''}>${loading?'Checking your account…':(isSignup?'Create account →':'Sign in with email →')}</button>
-        ${!isSignup?`<button type="button" class="text-link auth-forgot-link" data-action="forgot-password" ${loading?'disabled':''}>Forgot password?</button>`:''}
+    <div data-auth-email-block ${showEmail?'':'hidden'}>
+      <div class="auth-mode-tabs" role="tablist" aria-label="Sign in or create account">
+        <button type="button" class="auth-mode-tab ${!isSignup?'is-active':''}" role="tab" aria-selected="${!isSignup}" data-action="auth-mode" data-auth-mode="signin" ${loading?'disabled':''}>Sign in</button>
+        <button type="button" class="auth-mode-tab ${isSignup?'is-active':''}" role="tab" aria-selected="${isSignup}" data-action="auth-mode" data-auth-mode="signup" ${loading?'disabled':''}>Create account</button>
       </div>
-      <p id="auth-notice" class="notice" role="alert">${e(error||notice||'')}</p>
-    </form>
-    <div class="auth-divider" aria-hidden="true"><span>or</span></div>
-    <button class="google-signin" data-action="signin" ${loading?'disabled':''}>${googleIcon} <span>${loading?'Checking your account…':'Continue with Google'}</span></button>
-    ${allowRedirect?`<button type="button" class="text-link signin-redirect-link" data-action="signin-redirect" ${loading?'disabled':''}>Popup blocked? Sign in with redirect →</button>`:''}
+      <form id="email-auth-form" class="email-auth-form${compact?' is-compact':''}" data-auth-mode="${isSignup?'signup':'signin'}" novalidate>
+        ${isSignup?`<label class="field">Full name<input name="name" type="text" autocomplete="name" maxlength="80" placeholder="Your name" required ${loading?'disabled':''}></label>`:''}
+        <label class="field">Email address<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required ${loading?'disabled':''}></label>
+        <label class="field">Password<div class="password-input-wrap"><input name="password" type="password" autocomplete="${isSignup?'new-password':'current-password'}" minlength="6" maxlength="128" placeholder="${isSignup?'At least 6 characters':'Enter your password'}" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+        ${isSignup?`<label class="field">Confirm password<div class="password-input-wrap"><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="Re-enter your password" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show confirm password" aria-pressed="false">Show</button></div></label><p id="signup-password-hint" class="auth-password-hint" aria-live="polite"></p>`:''}
+        <div class="email-auth-actions">
+          <button type="submit" class="button email-auth-submit" ${loading?'disabled':''}>${loading?'Checking your account…':(isSignup?'Create account →':'Sign in with email →')}</button>
+          ${!isSignup?`<button type="button" class="text-link auth-forgot-link" data-action="forgot-password" ${loading?'disabled':''}>Forgot password?</button>`:''}
+        </div>
+        <p id="auth-notice" class="notice" role="alert">${e(error||notice||'')}</p>
+      </form>
+    </div>
+    <div class="auth-divider" data-auth-divider aria-hidden="true" ${showEmail&&showGoogle?'':'hidden'}><span>or</span></div>
+    <div data-auth-google-block ${showGoogle?'':'hidden'}>
+      <button class="google-signin" data-action="signin" ${loading?'disabled':''}>${googleIcon} <span data-account-field="googleButtonLabel">${loading?'Checking your account…':e(googleLabel)}</span></button>
+      ${allowRedirect?`<button type="button" class="text-link signin-redirect-link" data-action="signin-redirect" ${loading?'disabled':''}>Popup blocked? Sign in with redirect →</button>`:''}
+    </div>
   </div>`;
 }
-function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false}={}) {
+function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false,content=null,products=[]}={}) {
   const isSignup=mode==='signup';
-  return `<div class="container"><section class="account-welcome"><div class="account-welcome-art"><img src="assets/silly-sensei-loading.webp" alt="hehe.cafe studio mascot"></div><div class="account-welcome-copy"><p class="eyebrow">Your account</p><h1>${isSignup?'Create your<br>hehe.cafe account':'Sign in to<br>hehe.cafe'}</h1><p>View your artwork orders and manage your delivery details.</p><div class="login-benefits"><p>${icons.requests} Follow your checkout requests</p><p>${icons.profile} Save details for your next visit</p></div>${emailAuthCardMarkup({mode,loading,error,notice,allowRedirect})}<p class="small muted">Your account is private. We only use your details to help with your orders.</p><a class="text-link" href="#home">Continue exploring artworks</a></div></section></div>`;
+  const c=content||DEFAULT_CONTENT;
+  const ac=c.account||DEFAULT_CONTENT.account;
+  const rawArt=String(c.brand?.accountLogo||'').trim();
+  const hasCustomArt=Boolean(rawArt&&rawArt!=='assets/hehe-emblem.svg'&&rawArt!=='./assets/hehe-emblem.svg');
+  const slides=hasCustomArt?[]:selectCarouselSlides(products,{limit:8});
+  const useCarousel=!hasCustomArt&&slides.length>0;
+  const artSrc=safeImage(rawArt||'assets/hehe-emblem.svg','assets/hehe-emblem.svg');
+  const showArt=c.brand?.showAccountMascot!==false;
+  const heading=isSignup?(ac.signUpHeading||'Create your hehe.cafe account'):(ac.signInHeading||'Sign in to hehe.cafe');
+  const artPanel=useCarousel
+    ?`<div class="account-welcome-art has-login-carousel" ${showArt?'':'hidden'}>${productCarouselMarkup(slides,{variant:'showcase',extraAttr:'data-login-carousel'})}</div>`
+    :`<div class="account-welcome-art" ${showArt?'':'hidden'}><img src="${e(artSrc)}" alt="hehe.cafe studio artwork"></div>`;
+  return `<div class="container"><section class="account-welcome">${artPanel}<div class="account-welcome-copy"><p class="eyebrow" data-account-field="eyebrow">${e(ac.eyebrow||'Your account')}</p><h1 data-account-field="heading" data-auth-mode="${isSignup?'signup':'signin'}">${e(heading)}</h1><p data-account-field="subtitle">${e(ac.subtitle||'View your artwork orders and manage your delivery details.')}</p><div class="login-benefits"><p>${icons.requests} <span data-account-field="benefit1">${e(ac.benefit1||'Follow your artwork orders')}</span></p><p>${icons.profile} <span data-account-field="benefit2">${e(ac.benefit2||'Save delivery details for next time')}</span></p></div>${emailAuthCardMarkup({mode,loading,error,notice,allowRedirect,content:c})}<p class="small muted" data-account-field="privacyNote">${e(ac.privacyNote||'Your account is private. We only use your details to help with your orders.')}</p><a class="text-link" href="#home" data-account-field="backLinkLabel">${e(ac.backLinkLabel||'Continue exploring artworks')}</a></div></section></div>`;
 }
 function requestCard(request,{productImages=new Map(),open=false}={}) {
   const c=request.customer, reference=request.id.slice(0,8).toUpperCase();
@@ -192,7 +214,6 @@ function requestCard(request,{productImages=new Map(),open=false}={}) {
         </div>
       </section>
       <section class="order-tab-panel" data-order-panel="track" hidden>
-        <div class="track-live-row"><span class="live-tracking-pill"><span class="live-dot" aria-hidden="true"></span>Live updates</span></div>
         ${trackingHtml}
         <div class="request-order-progress ${paid?'is-delivery-progress':''}">${progress}</div>
       </section>
@@ -281,11 +302,14 @@ function profileForm(user,profile,states) {
 }
 export function accountMarkup(user,admin,state={}) {
   if(state.authLoading)return pageSkeleton('account');
-  if (!user || user.isAnonymous) return signInCard(state.authLoading,state.authError,{mode:state.authMode||'signin',notice:state.authNotice||'',allowRedirect:Boolean(state.allowRedirect)});
-  if(state.loaded===false)return pageSkeleton('account');
+  if (!user || user.isAnonymous) return signInCard(state.authLoading,state.authError,{mode:state.authMode||'signin',notice:state.authNotice||'',allowRedirect:Boolean(state.allowRedirect),content:state.content||DEFAULT_CONTENT,products:state.products||[]});
   const tab=['requests','profile'].includes(state.tab)?state.tab:'overview',profile=state.profile||{},requests=state.requests||[],products=state.products||[];
+  const studioSlides=selectCarouselSlides(products,{limit:6});
+  const studioCard=studioSlides.length
+    ?`<article class="dashboard-studio has-product-carousel">${productCarouselMarkup(studioSlides,{variant:'card',ariaLabel:'Gallery artwork highlights',intervalMs:4200,linkSlides:false,showCaption:false,showDots:true})}<div class="dashboard-studio-overlay"><span>hehe.cafe</span><strong>Browse the<br>gallery</strong><a href="#home">View artworks →</a></div></article>`
+    :`<article class="dashboard-studio"><span>hehe.cafe</span><strong>Browse the<br>gallery</strong><a href="#home">View artworks →</a></article>`;
   const orderFilter=state.orderFilter||'all',orderQuery=state.orderQuery||'';
-  const name=profile.firstName||user.displayName?.split(' ')[0]||'friend',initials=((profile.firstName||user.displayName||'S')[0]+(profile.lastName||'').slice(0,1)).toUpperCase();
+  const name=profile.firstName||user.displayName?.split(' ')[0]||'friend',initials=((profile.firstName||user.displayName||'H')[0]+(profile.lastName||'').slice(0,1)).toUpperCase();
   const title={overview:'Account overview',requests:'Order history',profile:'My details'}[tab];
   const subtitle=tab==='requests'
     ?`You have <strong>${requests.length} ${requests.length===1?'order':'orders'}</strong> in total`
@@ -293,7 +317,7 @@ export function accountMarkup(user,admin,state={}) {
       ?'Manage your personal contact information, default delivery pin, and privacy controls.'
       :'Track recent artwork orders, saved address and studio updates.';
   const verifyBanner=emailVerificationBannerMarkup(user,state);
-  const loadState=state.loading?skeletonMarkup('rows','Loading your requests…'):state.error?`<div class="dashboard-error" role="alert"><p>${e(state.error)}</p><button class="text-link" data-action="account-refresh">Try again →</button></div>`:'';
+  const loadState=(state.loading||state.loaded===false)?skeletonMarkup('rows','Loading your orders…'):state.error?`<div class="dashboard-error" role="alert"><p>${e(state.error)}</p><button class="text-link" data-action="account-refresh">Try again →</button></div>`:'';
   const ordersHtml=loadState||ordersListMarkup(requests,{filter:orderFilter,query:orderQuery,products,openFirst:true});
   const recentHtml=loadState||ordersListMarkup(requests.slice(0,3),{filter:'all',query:'',products,openFirst:false});
   const address=profile.address?`<p>${e(profile.address)}${profile.apartment?`, ${e(profile.apartment)}`:''}<br>${e(profile.city)}${profile.state?`, ${e(profile.state)}`:''} ${e(profile.postalCode)}</p>`:'<p>Add your delivery address for a quicker checkout next time.</p>';
@@ -312,6 +336,6 @@ export function accountMarkup(user,admin,state={}) {
         </div>
         <div id="account-orders-list">${ordersHtml}</div>
         ${state.hasMore?'<button class="button outline" data-action="account-more">Load older orders</button>':''}`
-      :`<div class="dashboard-stats"><article>${icons.requests}<span>Latest request</span><strong>${requests[0]?`#${e(requests[0].id.slice(0,8).toUpperCase())}`:'No requests yet'}</strong><small>${requests[0]?e(statuses[requests[0].status]):'Your requests will appear here'}</small></article><article>${icons.profile}<span>Your details</span><strong>${profile.address?'Ready for next time':'Make checkout easier'}</strong><a href="#account/profile">${profile.address?'Manage your address':'Add delivery details'} →</a></article><article class="dashboard-studio"><img src="assets/silly-sensei-loading.webp" alt=""><span>hehe.cafe</span><strong>Browse the<br>gallery</strong><a href="#home">View artworks →</a></article></div><div class="section-heading"><h2>Recent orders</h2><a class="text-link" href="#account/requests">View all →</a></div><div id="account-recent-list">${recentHtml}</div><div class="dashboard-bottom"><section class="dashboard-panel"><p class="eyebrow">Delivery, made easier</p><h2>Your saved address</h2>${address}<a class="text-link" href="#account/profile">Manage details →</a></section><section class="dashboard-panel"><p class="eyebrow">Support</p><h2>Need help?</h2><p>Have a question about a piece or your request? The studio is here to help.</p><a class="text-link" href="#info/contact">Get in touch →</a></section></div>`;
-  return `<div class="wide-container customer-dashboard"><aside class="customer-sidebar"><a class="dashboard-identity" href="#account"><span class="customer-avatar">${e(initials)}</span><div><strong class="sidebar-greeting">Hey, ${e(name)}</strong><small class="sidebar-email">${e(user.email||'')}</small></div></a><nav aria-label="Account navigation">${[['overview','Account overview'],['requests','Order history'],['profile','My details']].map(([key,label])=>`<a href="#account${key==='overview'?'':'/'+key}" ${tab===key?'aria-current="page"':''}>${icons[key]}<span>${label}</span>${key==='requests'&&requests.length?`<span class="sidebar-nav-count">${requests.length}</span>`:''}</a>`).join('')}</nav><div class="customer-sidebar-bottom"><div class="customer-sidebar-links">${admin?'<a class="text-link" href="#admin">Open studio dashboard ↗</a>':''}<a class="text-link" href="#shop">Back to gallery ↗</a></div>${logoutMarkup()}</div></aside><section class="customer-main"><header class="dashboard-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${tab==='requests'?'<div class="dashboard-heading-actions"><span class="live-tracking-pill"><span class="live-dot" aria-hidden="true"></span>Live updates</span><button type="button" class="button outline small" data-action="account-refresh">Refresh ↻</button></div>':'<a class="button outline small" href="#shop">Continue shopping ↗</a>'}</header>${verifyBanner}${content}</section></div>`;
+      :`<div class="dashboard-stats"><article>${icons.requests}<span>Latest request</span><strong>${requests[0]?`#${e(requests[0].id.slice(0,8).toUpperCase())}`:'No requests yet'}</strong><small>${requests[0]?e(statuses[requests[0].status]):'Your requests will appear here'}</small></article><article>${icons.profile}<span>Your details</span><strong>${profile.address?'Ready for next time':'Make checkout easier'}</strong><a href="#account/profile">${profile.address?'Manage your address':'Add delivery details'} →</a></article>${studioCard}</div><div class="section-heading"><h2>Recent orders</h2><a class="text-link" href="#account/requests">View all →</a></div><div id="account-recent-list">${recentHtml}</div><div class="dashboard-bottom"><section class="dashboard-panel"><p class="eyebrow">Delivery, made easier</p><h2>Your saved address</h2>${address}<a class="text-link" href="#account/profile">Manage details →</a></section><section class="dashboard-panel"><p class="eyebrow">Support</p><h2>Need help?</h2><p>Have a question about a piece or your request? The studio is here to help.</p><a class="text-link" href="#info/contact">Get in touch →</a></section></div>`;
+  return `<div class="wide-container customer-dashboard"><aside class="customer-sidebar"><a class="dashboard-identity" href="#account"><span class="customer-avatar">${e(initials)}</span><div><strong class="sidebar-greeting">Hey, ${e(name)}</strong><small class="sidebar-email">${e(user.email||'')}</small></div></a><nav aria-label="Account navigation">${[['overview','Account overview'],['requests','Order history'],['profile','My details']].map(([key,label])=>`<a href="#account${key==='overview'?'':'/'+key}" ${tab===key?'aria-current="page"':''}>${icons[key]}<span>${label}</span>${key==='requests'&&requests.length?`<span class="sidebar-nav-count">${requests.length}</span>`:''}</a>`).join('')}</nav><div class="customer-sidebar-bottom"><div class="customer-sidebar-links">${admin?'<a class="text-link" href="#admin">Open studio dashboard ↗</a>':''}<a class="text-link" href="#shop">Back to gallery ↗</a></div>${logoutMarkup()}</div></aside><section class="customer-main"><header class="dashboard-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${tab==='requests'?'<div class="dashboard-heading-actions"><button type="button" class="button outline small" data-action="account-refresh">Refresh ↻</button></div>':'<a class="button outline small" href="#shop">Continue shopping ↗</a>'}</header>${verifyBanner}${content}</section></div>`;
 }
