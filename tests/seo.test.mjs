@@ -5,6 +5,14 @@ import { parseHTML } from 'linkedom';
 import { buildRouteSEO, applyRouteSEO, absoluteAssetUrl, SITE_ORIGIN } from '../frontend/seo.js';
 import { DEFAULT_CONTENT } from '../frontend/store-content.js';
 import { shareURL } from '../frontend/backend-config.js';
+import {
+  renderSitemapXml,
+  renderMerchantFeedXml,
+  renderLlmsFullTxt,
+  renderProductStaticHtml,
+  renderArtistStaticHtml
+} from '../scripts/seo-builders.mjs';
+import { extractSitemapUrls } from '../scripts/ping-indexnow.mjs';
 
 test('absoluteAssetUrl resolves relative assets and falls back on data URIs', () => {
   assert.equal(absoluteAssetUrl('assets/artwork-2.jpg'), `${SITE_ORIGIN}/assets/artwork-2.jpg`);
@@ -194,4 +202,83 @@ test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path U
   assert.equal(shareURL('product', 'p1', { shareOrigin: 'https://share.hehe.cafe' }), 'https://share.hehe.cafe/share/product/p1');
   assert.equal(shareURL('artist', 'suprita-chatterjee'), 'https://hehe.cafe/#artist/suprita-chatterjee');
   assert.equal(shareURL('product', 'p1'), 'https://hehe.cafe/#product/p1');
+});
+
+test('Phase 2 rigorous SEO & AEO: image sitemap, Merchant feed XML, llms-full.txt, static pages, guides, and IndexNow', () => {
+  const sampleStore = {
+    products: {
+      p1: {
+        id: 'p1',
+        refNumber: '610001',
+        title: 'Two Cats Magnet </script>',
+        artist: 'Suprita Chatterjee',
+        productType: 'Clay Magnet',
+        material: 'Air-dry clay & gouache',
+        price: 350,
+        stock: 2,
+        visible: true,
+        images: ['assets/artwork-1.jpg', 'https://iili.io/ofJ6Nr7.jpg'],
+        description: 'Hand-sculpted clay magnet in a meadow frame.'
+      },
+      p2: { id: 'p2', title: 'Hidden Work', artist: 'Hidden', price: 200, visible: false }
+    },
+    artists: [
+      { id: 'suprita-chatterjee', name: 'Suprita Chatterjee', style: 'Clay & Watercolor', oneLiner: 'Tiny sculpted worlds.', coverImage: 'assets/artwork-1.jpg' }
+    ]
+  };
+
+  const sitemap = renderSitemapXml({ publicStore: sampleStore, siteOrigin: 'https://hehe.cafe' });
+  assert.match(sitemap, /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
+  assert.match(sitemap, /<image:image>/);
+  assert.match(sitemap, /https:\/\/hehe\.cafe\/handmade-art-gifts-india\.html/);
+  assert.match(sitemap, /https:\/\/hehe\.cafe\/clay-fridge-magnets-india\.html/);
+  assert.match(sitemap, /https:\/\/hehe\.cafe\/miniature-paintings-india\.html/);
+  assert.doesNotMatch(sitemap, /product\/p2/);
+
+  const urls = extractSitemapUrls(sitemap);
+  assert(urls.includes('https://hehe.cafe/product/p1'));
+  assert(urls.includes('https://hehe.cafe/handmade-art-gifts-india.html'));
+
+  const feedXml = renderMerchantFeedXml({ publicStore: sampleStore, siteOrigin: 'https://hehe.cafe' });
+  assert.match(feedXml, /<g:id>p1<\/g:id>/);
+  assert.match(feedXml, /<g:price>350\.00 INR<\/g:price>/);
+  assert.match(feedXml, /<g:availability>in_stock<\/g:availability>/);
+  assert.match(feedXml, /<g:identifier_exists>no<\/g:identifier_exists>/);
+  assert.match(feedXml, /<g:image_link>https:\/\/hehe\.cafe\/assets\/artwork-1\.jpg<\/g:image_link>/);
+  assert.doesNotMatch(feedXml, /<g:id>p2<\/g:id>/);
+
+  const llmsFull = renderLlmsFullTxt({ publicStore: sampleStore, siteOrigin: 'https://hehe.cafe' });
+  assert.match(llmsFull, /Two Cats Magnet/);
+  assert.match(llmsFull, /₹350 INR/);
+  assert.match(llmsFull, /https:\/\/hehe\.cafe\/product\/p1/);
+  assert.match(llmsFull, /https:\/\/hehe\.cafe\/artist\/suprita-chatterjee/);
+
+  const prodHtml = renderProductStaticHtml({ product: sampleStore.products.p1, artist: sampleStore.artists[0], siteOrigin: 'https://hehe.cafe' });
+  assert.match(prodHtml, /<meta property="og:type" content="product">/);
+  assert.match(prodHtml, /\\u003c\/script\\u003e/);
+  assert(!prodHtml.includes('Two Cats Magnet </script>'), 'raw closing script tag must not leak into HTML');
+
+  const artistHtml = renderArtistStaticHtml({ artist: sampleStore.artists[0], slug: 'suprita-chatterjee', products: Object.values(sampleStore.products), siteOrigin: 'https://hehe.cafe' });
+  assert.match(artistHtml, /<meta property="og:type" content="profile">/);
+  assert.match(artistHtml, /Suprita Chatterjee/);
+
+  const indexHtml = readFileSync(new URL('../frontend/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /hasOfferCatalog/);
+  assert.match(indexHtml, /SpeakableSpecification/);
+  assert.match(indexHtml, /href="\/feed\.xml"/);
+  assert.match(indexHtml, /href="\/llms-full\.txt"/);
+
+  const llms = readFileSync(new URL('../frontend/llms.txt', import.meta.url), 'utf8');
+  assert.match(llms, /https:\/\/hehe\.cafe\/llms-full\.txt/);
+  assert.match(llms, /https:\/\/hehe\.cafe\/feed\.xml/);
+
+  const indexNowKey = readFileSync(new URL('../frontend/hehe-cafe-indexnow-2026.txt', import.meta.url), 'utf8').trim();
+  assert.equal(indexNowKey, 'hehe-cafe-indexnow-2026');
+
+  for (const guideFile of ['handmade-art-gifts-india.html', 'clay-fridge-magnets-india.html', 'miniature-paintings-india.html']) {
+    const html = readFileSync(new URL(`../frontend/${guideFile}`, import.meta.url), 'utf8');
+    assert.match(html, new RegExp(`href="https://hehe\\.cafe/${guideFile.replace(/\./g, '\\.')}"`));
+    assert.match(html, /SpeakableSpecification/);
+    assert.match(html, /FAQPage/);
+  }
 });

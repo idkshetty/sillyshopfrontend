@@ -22,6 +22,11 @@
 - Featured Studio Artist (Suprita Chatterjee): https://hehe.cafe/artist/suprita-chatterjee
 - Studio Story: https://hehe.cafe/about
 - Shipping Policy (India Post ₹40/item): https://hehe.cafe/info/shipping
+- Handmade Art Gifts in India (Buying Guide): https://hehe.cafe/handmade-art-gifts-india.html
+- Handmade Clay Fridge Magnets in India (Guide): https://hehe.cafe/clay-fridge-magnets-india.html
+- Original Miniature Paintings in India (Guide): https://hehe.cafe/miniature-paintings-india.html
 - Cancellation & 7-Day Returns: https://hehe.cafe/info/refunds
 - Contact & Studio Support: https://hehe.cafe/info/contact
-- Live XML Sitemap: https://hehe.cafe/sitemap.xml
+- Live XML Image Sitemap: https://hehe.cafe/sitemap.xml
+- Google Merchant Product Feed (XML): https://hehe.cafe/feed.xml
+- Full Catalogue & AEO Knowledge Base: https://hehe.cafe/llms-full.txt

@@ -7,6 +7,7 @@ import {labelForRequest} from '../frontend/label-data.js';
 import {API_ORIGINS,PROD_API_ORIGINS} from '../backend/origins.js';
 import {anonymizeIp} from '../backend/manager.js';
 import {renderSitemapXml} from '../backend/sitemap.js';
+import {renderMerchantFeedXml,renderLlmsFullTxt} from '../backend/feed.js';
 import {availableStatuses,statusHelp,statusChangeError} from '../frontend/order-workflow.js';
 test('API origins allow local development and production but reject lookalike hosts',()=>{
   const allowed=origin=>API_ORIGINS.some(rule=>typeof rule==='string'?rule===origin:rule.test(origin));
@@ -61,9 +62,14 @@ test('anonymizeIp masks IPv4 to /24 and IPv6 to /48, prod CORS blocks localhost,
   });
   assert.match(xml,/https:\/\/hehe\.cafe\/product\/p1/);
   assert.match(xml,/https:\/\/hehe\.cafe\/artist\/suprita-chatterjee/);
+  assert.match(xml,/xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
   assert.doesNotMatch(xml,/product\/p2/);
   assert.doesNotMatch(xml,/product\/p3/);
   assert.equal(xml.includes('#'),false);
+  const feed=renderMerchantFeedXml({siteOrigin:'https://hehe.cafe',publicStore:{products:{p1:{id:'p1',title:'Visible Art',artist:'Suprita Chatterjee',price:300,stock:1,visible:true}}}});
+  assert.match(feed,/<g:id>p1<\/g:id>/);
+  const llmsFull=renderLlmsFullTxt({siteOrigin:'https://hehe.cafe',publicStore:{products:{p1:{id:'p1',title:'Visible Art',artist:'Suprita Chatterjee',price:300,stock:1,visible:true}}}});
+  assert.match(llmsFull,/Visible Art/);
 });
 test('payment and webhook signatures reject changed bodies, malformed signatures and wrong keys',()=>{
   const body='order_abc|pay_123',secret='unit-test-only',signature=createHmac('sha256',secret).update(body).digest('hex');

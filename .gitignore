@@ -12,3 +12,5 @@ test-results/
 *.pem
 *.key
 backend/
+frontend/product/
+frontend/artist/

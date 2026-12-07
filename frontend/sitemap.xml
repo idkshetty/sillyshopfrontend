@@ -1,9 +1,256 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://hehe.cafe/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6Nr7.jpg</image:loc>
+      <image:title>hehe.cafe — Handmade Clay Magnets &amp; Original Artworks</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/shop</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/artists</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/about</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/handmade-art-gifts-india.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6Nr7.jpg</image:loc>
+      <image:title>Handmade Art Gifts in India — Clay Magnets, Paintings &amp; Unique Artist Gifts</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/clay-fridge-magnets-india.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6Nr7.jpg</image:loc>
+      <image:title>Handmade Clay Fridge Magnets in India — Hand-Sculpted Art Magnets</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/miniature-paintings-india.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6Nr7.jpg</image:loc>
+      <image:title>Original Miniature Paintings in India — Affordable Signed Artworks</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/info/contact</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/info/shipping</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/info/refunds</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/info/privacy</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/info/terms</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-4</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJPBjf.jpg</image:loc>
+      <image:title>Pipa</image:title>
+      <image:caption>Pipa — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-7</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJPaZx.jpg</image:loc>
+      <image:title>Poet Pup</image:title>
+      <image:caption>Poet Pup — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-6</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJPYjj.jpg</image:loc>
+      <image:title>Wine Doggy</image:title>
+      <image:caption>Wine Doggy — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-5</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJPAve.jpg</image:loc>
+      <image:title>Wine Kitty</image:title>
+      <image:caption>Wine Kitty — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-3</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJP9Bp.jpg</image:loc>
+      <image:title>Star struck Pup</image:title>
+      <image:caption>Star struck Pup — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-2</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6rLQ.jpg</image:loc>
+      <image:title>Thinking Snail</image:title>
+      <image:caption>Thinking Snail — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/hehe-art-1</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJ6Nr7.jpg</image:loc>
+      <image:title>1 cat in a frame</image:title>
+      <image:caption>1 cat in a frame — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/fafdfd8b-0a6f-4c36-8095-2eb6bdd0fd7f</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7427/814801614_artwork.jpg</image:loc>
+      <image:title>Frog, but with remorse</image:title>
+      <image:caption>Frog, but with remorse — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/f18fad48-c4a8-466f-b155-be3070f6404f</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7427/814799608_artwork.jpg</image:loc>
+      <image:title>Timothy Cat</image:title>
+      <image:caption>Timothy Cat — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/d8c841dd-ee2e-4a39-b431-4743e0bddbe2</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7427/814798650_artwork.jpg</image:loc>
+      <image:title>Drunk Butterfly</image:title>
+      <image:caption>Drunk Butterfly — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/c3f1ec53-87fa-4059-9200-db672b5ace6b</loc>
     <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7397/813992735_artwork.jpg</image:loc>
+      <image:title>Surprised Frog</image:title>
+      <image:caption>Surprised Frog — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/c3633559-08da-495c-8422-af0e917e05a0</loc>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7397/813993498_artwork.jpg</image:loc>
+      <image:title>Burnt Out Doggo</image:title>
+      <image:caption>Burnt Out Doggo — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/881a7075-f9df-45b6-9fce-abadf9af388f</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7397/813994282_artwork.jpg</image:loc>
+      <image:title>DJ dawg</image:title>
+      <image:caption>DJ dawg — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/product/699e6690-8d89-40b0-bc0a-6d89ea24aacc</loc>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://img3.pixhost.to/images/7397/813991466_artwork.jpg</image:loc>
+      <image:title>Judgemental Frog</image:title>
+      <image:caption>Judgemental Frog — Fridge Magnet by Suprita Chatterjee at hehe.cafe</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hehe.cafe/artist/suprita-chatterjee</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://iili.io/ofJPBjf.jpg</image:loc>
+      <image:title>Suprita Chatterjee — Independent Artist at hehe.cafe</image:title>
+    </image:image>
   </url>
 </urlset>

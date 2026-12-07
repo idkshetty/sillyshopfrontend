@@ -3,6 +3,8 @@ name: Deploy static frontend to Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build static SEO pages, feeds & image sitemap
+        run: node scripts/build-seo-pages.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload frontend
@@ -34,6 +42,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout for IndexNow URL list
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Submit sitemap URLs to IndexNow
+        continue-on-error: true
+        run: node scripts/build-seo-pages.mjs --no-prerender && node scripts/ping-indexnow.mjs
