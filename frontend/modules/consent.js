@@ -20,10 +20,10 @@ export const DEFAULT_CONSENT_COPY = {
   privacyLinkLabel: 'Privacy policy',
   grievanceLinkLabel: 'Grievance & contact',
   dialogTitle: 'Privacy & cookie preferences',
-  analyticsTitle: 'Analytics & performance (RUM)',
-  analyticsDesc: 'Optional UTM/referral attribution, search insights, and Core Web Vitals speed diagnostics (30-day event retention).',
+  analyticsTitle: 'Analytics & performance',
+  analyticsDesc: 'Helps us understand traffic sources, search insights, and page speed.',
   marketingTitle: 'Marketing & attribution pixels',
-  marketingDesc: 'Optional Meta Pixel & Google Analytics 4 campaign attribution (Meta Platforms & Google LLC; CCPA Do Not Sell/Share opt-out honored).'
+  marketingDesc: 'Optional Meta Pixel & Google Analytics campaign measurement (only loaded if enabled).'
 };
 
 let activeCopy = { ...DEFAULT_CONSENT_COPY };
@@ -403,7 +403,7 @@ export function openConsentPreferences(copy = null) {
       <input type="checkbox" checked disabled aria-label="Strictly necessary cookies always active" style="margin-top:3px">
       <div>
         <strong>Strictly necessary (Always active)</strong>
-        <div class="small muted">Art bag (<code>silly-shop-cart-v1</code>), sign-in session, Razorpay checkout protection, page taps &amp; anonymized IP telemetry (<code>silly-visitor-v1</code>, IP masked to /24), and consent receipt (<code>hehe-consent-v1</code>, 180 days).</div>
+        <div class="small muted">Keeps your art bag, sign-in session, Razorpay checkout security, basic page taps &amp; anonymized IP, and your privacy choice working properly.</div>
       </div>
     </div>
     <label class="hehe-consent-opt">
@@ -411,7 +411,6 @@ export function openConsentPreferences(copy = null) {
       <div>
         <strong>${esc(c.analyticsTitle)}</strong>
         <div class="small muted">${esc(c.analyticsDesc)}</div>
-        <div class="hehe-consent-meta">Storage: <code>hehe_attr_v1</code> (UTM/referral attribution &amp; Core Web Vitals) · Retention: 30d events / 90d summary</div>
       </div>
     </label>
     <label class="hehe-consent-opt">
@@ -419,7 +418,6 @@ export function openConsentPreferences(copy = null) {
       <div>
         <strong>${esc(c.marketingTitle)}</strong>
         <div class="small muted">${esc(c.marketingDesc)}</div>
-        <div class="hehe-consent-meta">Processors: Meta Platforms &amp; Google LLC (only loaded if enabled) · CCPA Do Not Sell/Share honored</div>
       </div>
     </label>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid #ece6dc">

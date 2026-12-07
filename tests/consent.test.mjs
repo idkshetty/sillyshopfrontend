@@ -180,8 +180,8 @@ test('consent complies with EU/India equal-prominence UI, 180d expiry, policy re
       openConsentPreferences({ enabled: true });
       const dlgText = document.querySelector('.hehe-consent-dialog')?.textContent || '';
       assert.match(dlgText, /Strictly necessary \(Always active\)/);
-      assert.match(dlgText, /page taps & anonymized IP telemetry/i);
-      assert.match(dlgText, /silly-visitor-v1/);
+      assert.match(dlgText, /page taps & anonymized IP/i);
+      assert.doesNotMatch(dlgText, /silly-shop-cart-v1|silly-visitor-v1|hehe_attr_v1|hehe-consent-v1/);
       assert.match(bar.textContent, /page taps & anonymized IP/i);
 
       // Expired consent triggers re-prompt
