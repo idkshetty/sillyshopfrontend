@@ -28,7 +28,7 @@ import { customizationFields, setProductNote, addReferences, removeReference, re
 import { DEFAULT_PROMOS, normalizePromos, calculateDiscounts, nextBundleHint } from './promotions.js';
 import { hamsterLoaderMarkup } from './hamster-loader.js';
 import { applyRouteSEO } from './seo.js';
-import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences } from './modules/consent.js';
+import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 
 const cachedMods = Object.create(null);
@@ -3608,7 +3608,7 @@ document.addEventListener('click', async event => {
     else if (action === 'toggle-filter-available') { filter.available = !filter.available; refreshFilterUI(true); }
     else if (action === 'set-filter-type') { filter.productType = target.dataset.type || ''; refreshFilterUI(Boolean(target.closest('.home-filter-panel'))); }
     else if (action === 'reset-filters') { filter = { sort: '', available: false, discounted: false, productType: '', search: '' }; if ($('home-search-input')) $('home-search-input').value = ''; refreshFilterUI(false); }
-    else if (action === 'open-consent') { openConsentPreferences(); }
+    else if (action === 'open-consent') { openConsentPreferences(siteContent.consent); }
     else if (action === 'retry') { catalogError = ''; await startCatalog(); }
   } catch (error) { const notice = $('save-address-prompt')?.querySelector('.notice') || $('auth-notice') || $('product-notice') || $('artist-notice'); if (notice) notice.textContent = store.friendlyError(error); else toast(store.friendlyError(error)); target.disabled = false; }
 });
@@ -4002,7 +4002,7 @@ store.observeStockSchedule(nextSched => {
   startStockClockTicker();
 }, () => { }).catch(() => { });
 if (typeof window !== 'undefined') {
-  mountConsentBanner();
+  mountConsentBanner(siteContent.consent);
   onConsentChange(c => {
     syncMarketingConsent(Boolean(c?.marketing));
     if (c?.analytics) {
@@ -4028,7 +4028,7 @@ function refreshStoreContent() {
   categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="#about"${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
   $('collection-menu').innerHTML = categoryLinks;
   $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="#about"${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a>`;
-  $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page);
+  $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); setConsentCopy(siteContent.consent);
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();
 }

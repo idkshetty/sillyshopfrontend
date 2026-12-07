@@ -71,6 +71,12 @@ test('static crawl files and HTML metadata are properly configured for hehe.cafe
   const robots = readFileSync(new URL('../frontend/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, /Sitemap:\s*https:\/\/hehe\.cafe\/sitemap\.xml/);
   assert.match(robots, /Disallow:\s*\/admin\.html/);
+  assert.match(robots, /User-agent:\s*OAI-SearchBot/);
+  assert.match(robots, /User-agent:\s*PerplexityBot/);
+
+  const llms = readFileSync(new URL('../frontend/llms.txt', import.meta.url), 'utf8');
+  assert.match(llms, /handmade art gifting/i);
+  assert.match(llms, /https:\/\/hehe\.cafe\/sitemap\.xml/);
 
   const sitemap = readFileSync(new URL('../frontend/sitemap.xml', import.meta.url), 'utf8');
   assert.match(sitemap, /<loc>https:\/\/hehe\.cafe\/<\/loc>/);
@@ -80,9 +86,22 @@ test('static crawl files and HTML metadata are properly configured for hehe.cafe
   assert.equal(manifest.short_name, 'hehe.cafe');
 
   const indexHtml = readFileSync(new URL('../frontend/index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /<html lang="en-IN">/);
   assert.match(indexHtml, /<link rel="canonical" href="https:\/\/hehe\.cafe\/">/);
+  assert.match(indexHtml, /<link rel="alternate" hreflang="en-IN" href="https:\/\/hehe\.cafe\/">/);
+  assert.match(indexHtml, /<link rel="alternate" hreflang="x-default" href="https:\/\/hehe\.cafe\/">/);
+  assert.match(indexHtml, /rel="alternate" type="text\/plain" title="LLMs Guide" href="\/llms\.txt"/);
+  assert.match(indexHtml, /http-equiv="Content-Security-Policy"/);
+  assert.match(indexHtml, /<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">/);
+  assert.match(indexHtml, /<meta name="keywords"/);
+  assert.match(indexHtml, /<meta name="geo\.region" content="IN-KL">/);
   assert.match(indexHtml, /<meta property="og:title"/);
+  assert.match(indexHtml, /<meta property="og:image:secure_url"/);
   assert.match(indexHtml, /<meta name="twitter:card"/);
+  assert.match(indexHtml, /hasMerchantReturnPolicy/);
+  assert.match(indexHtml, /knowsAbout/);
+  assert.match(indexHtml, /FAQPage/);
+  assert.match(indexHtml, /<noscript>/);
   assert.match(indexHtml, /id="seo-jsonld-base"/);
 
   const shopHtml = readFileSync(new URL('../frontend/shop.html', import.meta.url), 'utf8');
@@ -105,7 +124,10 @@ test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path U
     ...DEFAULT_CONTENT,
     seo: {
       homeTitle: 'Custom Studio Title',
-      homeDescription: 'Custom Studio Description'
+      homeDescription: 'Custom Studio Description',
+      keywords: 'clay magnets india, custom art prints',
+      twitterHandle: '@hehecafe',
+      googleSiteVerification: 'verify-token-123'
     }
   };
   const homeSeo = buildRouteSEO({
@@ -120,6 +142,9 @@ test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path U
   });
   assert.equal(homeSeo.title, 'Custom Studio Title');
   assert.equal(homeSeo.description, 'Custom Studio Description');
+  assert.equal(homeSeo.keywords, 'clay magnets india, custom art prints');
+  assert.equal(homeSeo.twitterHandle, '@hehecafe');
+  assert.equal(homeSeo.googleSiteVerification, 'verify-token-123');
   assert.equal(homeSeo.jsonLd.aggregateRating.ratingValue, '4.5');
   assert.equal(homeSeo.jsonLd.aggregateRating.reviewCount, '2');
   assert.equal(homeSeo.jsonLd.review.length, 2);
@@ -133,6 +158,24 @@ test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path U
     usePathUrl: true
   });
   assert.equal(prodPathSeo.canonical, `${SITE_ORIGIN}/product/p1`);
+  const offer = prodPathSeo.jsonLd['@graph'][0].offers;
+  assert.equal(offer.itemCondition, 'https://schema.org/NewCondition');
+  assert.match(offer.priceValidUntil, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(offer.shippingDetails.deliveryTime.transitTime.unitCode, 'DAY');
+  assert.equal(offer.hasMerchantReturnPolicy.merchantReturnDays, 7);
+  assert.equal(prodPathSeo.productMeta.brand, 'hehe.cafe');
+  assert.equal(prodPathSeo.productMeta.twitterData1, '₹250');
+
+  const { document: doc2 } = parseHTML('<!doctype html><html><head><title>Init</title></head><body></body></html>');
+  applyRouteSEO({ page: 'product', id: 'p1', products: sampleProducts, artists: sampleArtists, content: customContent, usePathUrl: true }, doc2);
+  assert.equal(doc2.head.querySelector('meta[property="product:price:amount"]').getAttribute('content'), '250');
+  assert.equal(doc2.head.querySelector('meta[name="twitter:site"]').getAttribute('content'), '@hehecafe');
+  assert.equal(doc2.head.querySelector('meta[name="google-site-verification"]').getAttribute('content'), 'verify-token-123');
+  assert.equal(doc2.head.querySelector('link[rel="alternate"][hreflang="en-IN"]').getAttribute('href'), `${SITE_ORIGIN}/product/p1`);
+
+  applyRouteSEO({ page: 'home', products: sampleProducts, artists: sampleArtists, content: customContent }, doc2);
+  assert.equal(doc2.head.querySelector('meta[property="product:price:amount"]'), null);
+  assert.equal(doc2.head.querySelector('meta[name="twitter:label1"]'), null);
 
   const artistPathSeo = buildRouteSEO({
     page: 'artist',
@@ -149,5 +192,6 @@ test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path U
 
   assert.equal(shareURL('artist', 'suprita-chatterjee', { shareOrigin: 'https://share.hehe.cafe/' }), 'https://share.hehe.cafe/share/artist/suprita-chatterjee');
   assert.equal(shareURL('product', 'p1', { shareOrigin: 'https://share.hehe.cafe' }), 'https://share.hehe.cafe/share/product/p1');
-  assert.match(shareURL('artist', 'suprita-chatterjee'), /workers\.dev\/share\/artist\/suprita-chatterjee$/);
+  assert.equal(shareURL('artist', 'suprita-chatterjee'), 'https://hehe.cafe/#artist/suprita-chatterjee');
+  assert.equal(shareURL('product', 'p1'), 'https://hehe.cafe/#product/p1');
 });

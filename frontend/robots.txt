@@ -4,4 +4,40 @@ Disallow: /admin.html
 Disallow: /checkout.html
 Disallow: /manager/
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /manager/
+
 Sitemap: https://hehe.cafe/sitemap.xml

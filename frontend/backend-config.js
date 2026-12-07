@@ -1,6 +1,7 @@
 // Public API URLs only. Never put server credentials in this file.
 // Production / public tunnel backend URL used by the hosted frontend.
 export const PRODUCTION_API_URL = 'https://sillyshopbackend.idkshetty26.workers.dev';
+export const STOREFRONT_ORIGIN = 'https://hehe.cafe';
 // Optional branded origin for social share links once Cloudflare Worker Routes/Custom Domains are attached
 // (e.g. 'https://hehe.cafe' with route hehe.cafe/share/*, or 'https://share.hehe.cafe').
 export const CUSTOM_SHARE_ORIGIN = '';
@@ -27,9 +28,14 @@ function normalizeShareOrigin(raw = '') {
   return '';
 }
 export function shareURL(kind, id, { shareOrigin = '' } = {}) {
+  const k = encodeURIComponent(String(kind || '').trim());
+  const v = encodeURIComponent(String(id || '').trim());
   const host = typeof globalThis.location === 'object' ? (globalThis.location.hostname || '') : '';
   const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(host);
   const custom = !isLocal ? normalizeShareOrigin(shareOrigin || CUSTOM_SHARE_ORIGIN) : '';
-  const base = custom || backendURL();
-  return `${base}/share/${encodeURIComponent(String(kind || '').trim())}/${encodeURIComponent(String(id || '').trim())}`;
+  if (custom) return `${custom}/share/${k}/${v}`;
+  const origin = isLocal && globalThis.location.origin && globalThis.location.origin !== 'null'
+    ? globalThis.location.origin
+    : STOREFRONT_ORIGIN;
+  return `${origin}/#${k}/${v}`;
 }

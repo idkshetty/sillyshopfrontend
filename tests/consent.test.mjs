@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
 import {
   isDntOrGpcActive,
   getConsent,
   setConsent,
   hasAnalyticsConsent,
   hasMarketingConsent,
-  onConsentChange
+  onConsentChange,
+  mountConsentBanner,
+  setConsentCopy,
+  openConsentPreferences
 } from '../frontend/modules/consent.js';
 
 function withMockBrowserEnv(fn) {
@@ -56,4 +60,48 @@ test('consent defaults off, detects DNT/GPC, persists updates and notifies liste
     assert.equal(hasMarketingConsent(), true);
     assert.equal(events.length, 1);
   });
+});
+
+test('consent banner supports Admin-editable copy, escapes HTML, and hides when disabled', async () => {
+  const prevDoc = globalThis.document;
+  const { document } = parseHTML('<!doctype html><html><head></head><body></body></html>');
+  globalThis.document = document;
+  try {
+    await withMockBrowserEnv(() => {
+      mountConsentBanner({
+        enabled: true,
+        title: 'Studio Cookies <script>alert(1)</script>',
+        message: 'Edited message for buyers.',
+        acceptLabel: 'Allow all',
+        essentialLabel: 'Only needed',
+        customizeLabel: 'Settings',
+        privacyLinkLabel: 'Read policy',
+        dialogTitle: 'Edited Preferences'
+      });
+      const bar = document.querySelector('.hehe-consent-bar');
+      assert.ok(bar);
+      assert.doesNotMatch(bar.innerHTML, /<script>/);
+      assert.match(bar.textContent, /Studio Cookies/);
+      assert.match(bar.textContent, /Edited message for buyers\./);
+      assert.match(bar.textContent, /Allow all/);
+      assert.match(bar.textContent, /Only needed/);
+      assert.match(bar.textContent, /Read policy/);
+
+      openConsentPreferences({
+        enabled: true,
+        dialogTitle: 'Custom Privacy Modal',
+        analyticsTitle: 'Speed Metrics',
+        analyticsDesc: 'Helps keephehe.cafe fast.'
+      });
+      const dlg = document.querySelector('.hehe-consent-dialog');
+      assert.ok(dlg);
+      assert.match(dlg.textContent, /Custom Privacy Modal/);
+      assert.match(dlg.textContent, /Speed Metrics/);
+
+      setConsentCopy({ enabled: false });
+      assert.equal(document.querySelector('.hehe-consent-bar'), null);
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
 });

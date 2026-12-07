@@ -5,6 +5,67 @@ const listeners = new Set();
 let bannerEl = null;
 let dialogEl = null;
 
+export const DEFAULT_CONSENT_COPY = {
+  enabled: true,
+  title: 'Your privacy choices',
+  message: 'We use essential storage for your art bag & checkout, plus optional analytics to improve speed and UX.',
+  acceptLabel: 'Accept all',
+  essentialLabel: 'Essential only',
+  customizeLabel: 'Customize',
+  privacyLinkLabel: 'Privacy policy',
+  dialogTitle: 'Privacy & cookie preferences',
+  analyticsTitle: 'Analytics & performance (RUM)',
+  analyticsDesc: 'Helps us measure page speed, fix broken clicks, and improve navigation.',
+  marketingTitle: 'Marketing & attribution pixels',
+  marketingDesc: 'Optional Meta Pixel & GA4 campaign attribution if configured by the store.'
+};
+
+let activeCopy = { ...DEFAULT_CONSENT_COPY };
+
+function esc(value = '') {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+export function normalizeConsentCopy(raw = null) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const str = (k, max = 260) => {
+    const val = typeof src[k] === 'string' ? src[k].trim() : '';
+    return (val || DEFAULT_CONSENT_COPY[k]).slice(0, max);
+  };
+  return {
+    enabled: src.enabled !== false,
+    title: str('title', 80),
+    message: str('message', 260),
+    acceptLabel: str('acceptLabel', 40),
+    essentialLabel: str('essentialLabel', 40),
+    customizeLabel: str('customizeLabel', 40),
+    privacyLinkLabel: str('privacyLinkLabel', 40),
+    dialogTitle: str('dialogTitle', 80),
+    analyticsTitle: str('analyticsTitle', 80),
+    analyticsDesc: str('analyticsDesc', 200),
+    marketingTitle: str('marketingTitle', 80),
+    marketingDesc: str('marketingDesc', 200)
+  };
+}
+
+export function setConsentCopy(copy = null) {
+  activeCopy = normalizeConsentCopy(copy);
+  if (typeof document === 'undefined' || !document.body) return activeCopy;
+  if (!activeCopy.enabled) {
+    if (bannerEl) {
+      bannerEl.remove();
+      bannerEl = null;
+    }
+    return activeCopy;
+  }
+  if (bannerEl && bannerEl.isConnected) {
+    renderBannerContents(bannerEl, activeCopy);
+  } else if (!getSavedConsent() && !isDntOrGpcActive()) {
+    mountConsentBanner(activeCopy);
+  }
+  return activeCopy;
+}
+
 export function isDntOrGpcActive() {
   if (typeof navigator === 'undefined') return false;
   return navigator.doNotTrack === '1'
@@ -99,9 +160,11 @@ function ensureStyles() {
   document.head?.append(style);
 }
 
-export function openConsentPreferences() {
+export function openConsentPreferences(copy = null) {
+  if (copy && typeof copy === 'object') activeCopy = normalizeConsentCopy(copy);
   if (typeof document === 'undefined' || !document.body) return;
   ensureStyles();
+  const c = activeCopy;
   const cur = getConsent();
   if (!dialogEl || !dialogEl.isConnected) {
     dialogEl = document.createElement('dialog');
@@ -110,7 +173,7 @@ export function openConsentPreferences() {
     document.body.append(dialogEl);
   }
   dialogEl.innerHTML = `
-    <h2 id="hehe-consent-dlg-title" style="margin:0 0 6px;font-size:1.15rem">Privacy &amp; cookie preferences</h2>
+    <h2 id="hehe-consent-dlg-title" style="margin:0 0 6px;font-size:1.15rem">${esc(c.dialogTitle)}</h2>
     <p class="small muted" style="margin:0 0 12px">${isDntOrGpcActive() ? 'Your browser sent a Do Not Track / Global Privacy Control signal, so optional tracking is off by default.' : 'Choose which optional cookies and measurements you allow on this storefront.'}</p>
     <div class="hehe-consent-opt">
       <input type="checkbox" checked disabled aria-label="Essential cookies always active" style="margin-top:3px">
@@ -118,51 +181,69 @@ export function openConsentPreferences() {
     </div>
     <label class="hehe-consent-opt">
       <input type="checkbox" id="consent-opt-analytics" ${cur.analytics ? 'checked' : ''} style="margin-top:3px">
-      <div><strong>Analytics &amp; performance (RUM)</strong><div class="small muted">Helps us measure page speed, fix broken clicks, and improve navigation.</div></div>
+      <div><strong>${esc(c.analyticsTitle)}</strong><div class="small muted">${esc(c.analyticsDesc)}</div></div>
     </label>
     <label class="hehe-consent-opt">
       <input type="checkbox" id="consent-opt-marketing" ${cur.marketing ? 'checked' : ''} style="margin-top:3px">
-      <div><strong>Marketing &amp; attribution pixels</strong><div class="small muted">Optional Meta Pixel &amp; GA4 campaign attribution if configured by the store.</div></div>
+      <div><strong>${esc(c.marketingTitle)}</strong><div class="small muted">${esc(c.marketingDesc)}</div></div>
     </label>
-    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px">
-      <button type="button" class="button outline small" data-consent-dlg="essential">Essential only</button>
-      <button type="button" class="button small" data-consent-dlg="save">Save preferences</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <a href="#info/privacy" class="text-link small" data-consent-dlg="privacy">${esc(c.privacyLinkLabel)}</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="button outline small" data-consent-dlg="essential">${esc(c.essentialLabel)}</button>
+        <button type="button" class="button small" data-consent-dlg="save">Save preferences</button>
+      </div>
     </div>
   `;
+  dialogEl.querySelector('[data-consent-dlg="privacy"]')?.addEventListener('click', () => {
+    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
+  });
   dialogEl.querySelector('[data-consent-dlg="essential"]')?.addEventListener('click', () => {
     setConsent({ analytics: false, marketing: false });
-    dialogEl.close();
+    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
   });
   dialogEl.querySelector('[data-consent-dlg="save"]')?.addEventListener('click', () => {
     const analytics = Boolean(dialogEl.querySelector('#consent-opt-analytics')?.checked);
     const marketing = Boolean(dialogEl.querySelector('#consent-opt-marketing')?.checked);
     setConsent({ analytics, marketing });
-    dialogEl.close();
+    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
   });
   if (typeof dialogEl.showModal === 'function' && !dialogEl.open) dialogEl.showModal();
 }
 
-export function mountConsentBanner() {
+function renderBannerContents(el, c) {
+  el.innerHTML = `
+    <div class="hehe-consent-copy">
+      <strong>${esc(c.title)}</strong>
+      <span>${esc(c.message)} <a href="#info/privacy" style="color:#fff;text-decoration:underline;text-underline-offset:3px">${esc(c.privacyLinkLabel)}</a></span>
+    </div>
+    <div class="hehe-consent-actions">
+      <button type="button" class="hehe-consent-btn" data-consent-act="custom">${esc(c.customizeLabel)}</button>
+      <button type="button" class="hehe-consent-btn" data-consent-act="essential">${esc(c.essentialLabel)}</button>
+      <button type="button" class="hehe-consent-btn is-primary" data-consent-act="accept">${esc(c.acceptLabel)}</button>
+    </div>
+  `;
+  el.querySelector('[data-consent-act="accept"]')?.addEventListener('click', () => setConsent({ analytics: true, marketing: true }));
+  el.querySelector('[data-consent-act="essential"]')?.addEventListener('click', () => setConsent({ analytics: false, marketing: false }));
+  el.querySelector('[data-consent-act="custom"]')?.addEventListener('click', () => openConsentPreferences(activeCopy));
+}
+
+export function mountConsentBanner(copy = null) {
+  if (copy && typeof copy === 'object') activeCopy = normalizeConsentCopy(copy);
   if (typeof document === 'undefined' || !document.body) return;
+  if (!activeCopy.enabled) {
+    if (bannerEl) { bannerEl.remove(); bannerEl = null; }
+    return;
+  }
   if (getSavedConsent() || isDntOrGpcActive()) return;
-  if (bannerEl && bannerEl.isConnected) return;
+  if (bannerEl && bannerEl.isConnected) {
+    renderBannerContents(bannerEl, activeCopy);
+    return;
+  }
   ensureStyles();
   bannerEl = document.createElement('aside');
   bannerEl.className = 'hehe-consent-bar';
   bannerEl.setAttribute('aria-label', 'Privacy and cookie choices');
-  bannerEl.innerHTML = `
-    <div class="hehe-consent-copy">
-      <strong>Your privacy choices</strong>
-      <span>We use essential storage for your art bag &amp; checkout, plus optional analytics to improve speed and UX.</span>
-    </div>
-    <div class="hehe-consent-actions">
-      <button type="button" class="hehe-consent-btn" data-consent-act="custom">Customize</button>
-      <button type="button" class="hehe-consent-btn" data-consent-act="essential">Essential only</button>
-      <button type="button" class="hehe-consent-btn is-primary" data-consent-act="accept">Accept all</button>
-    </div>
-  `;
-  bannerEl.querySelector('[data-consent-act="accept"]')?.addEventListener('click', () => setConsent({ analytics: true, marketing: true }));
-  bannerEl.querySelector('[data-consent-act="essential"]')?.addEventListener('click', () => setConsent({ analytics: false, marketing: false }));
-  bannerEl.querySelector('[data-consent-act="custom"]')?.addEventListener('click', () => openConsentPreferences());
+  renderBannerContents(bannerEl, activeCopy);
   document.body.append(bannerEl);
 }

@@ -5,10 +5,33 @@ export const SITE_ORIGIN = 'https://hehe.cafe';
 export const DEFAULT_OG_IMAGE = 'https://iili.io/ofJ6Nr7.jpg';
 const DEFAULT_TITLE = 'hehe.cafe — Handmade Clay Magnets, Original Artworks & Prints in India';
 const DEFAULT_DESC = 'Collect original handmade clay fridge magnets, miniature paintings, and tactile small-batch artworks by independent artists at hehe.cafe. Shipped artist-direct across India via India Post (₹40/item).';
-const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1';
+const DEFAULT_KEYWORDS = 'handmade art gifting India, unique art gifts India, handmade clay fridge magnets India, original miniature paintings, independent Indian artists, handmade art gifts India, small batch art prints, tactile clay art, hehe.cafe';
+const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 const NOINDEX_FOLLOW = 'noindex, follow';
 const NOINDEX_NOFOLLOW = 'noindex, nofollow';
 const KNOWN_PAGES = new Set(['home', 'shop', 'collection', 'search', 'product', 'artists', 'artist', 'about', 'info', 'admin', 'account', 'checkout']);
+
+function nextYearIsoDate() {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function normalizeTwitterHandle(raw = '') {
+  const clean = String(raw || '').trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 15);
+  return clean ? `@${clean}` : '';
+}
+
+function defaultMerchantReturnPolicy() {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'IN',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 7,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/FreeReturn'
+  };
+}
 
 /** Resolve a storefront image path into a crawler-safe HTTPS URL. */
 export function absoluteAssetUrl(src, origin = SITE_ORIGIN) {
@@ -33,11 +56,20 @@ function routeUrl(pathSuffix, hashFallback, usePathUrl = false) {
 function productOfferNode(p, origin = SITE_ORIGIN, usePathUrl = false) {
   const artist = String(p.artist || 'Suprita Chatterjee').trim() || 'Suprita Chatterjee';
   const url = usePathUrl ? `${origin}/product/${encodeURIComponent(p.id)}` : `${origin}/#product/${encodeURIComponent(p.id)}`;
+  const validImgs = (Array.isArray(p.images) ? p.images : [])
+    .map(src => {
+      const s = String(src || '').trim();
+      return s && !s.startsWith('data:') && !s.startsWith('blob:') ? absoluteAssetUrl(s, origin) : '';
+    })
+    .filter(Boolean);
+  const imageValue = validImgs.length > 1 ? validImgs.slice(0, 6) : (validImgs[0] || absoluteAssetUrl(p.images?.[0], origin));
+  const category = String(p.productType || p.category || 'Handmade Artwork').trim() || 'Handmade Artwork';
   return {
     '@type': 'Product',
     name: p.title || 'Original Artwork',
     sku: p.refNumber || p.sku || p.id,
-    image: absoluteAssetUrl(p.images?.[0], origin),
+    category,
+    image: imageValue,
     description: summarize(p.description, `${p.title || 'Original artwork'} handmade by ${artist}.`),
     material: p.material || undefined,
     brand: { '@type': 'Brand', name: 'hehe.cafe' },
@@ -46,7 +78,10 @@ function productOfferNode(p, origin = SITE_ORIGIN, usePathUrl = false) {
       '@type': 'Offer',
       priceCurrency: 'INR',
       price: String(Number(p.price) || 0),
+      priceValidUntil: nextYearIsoDate(),
+      itemCondition: 'https://schema.org/NewCondition',
       availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      seller: { '@id': `${SITE_ORIGIN}/#store`, '@type': 'Organization', name: 'hehe.cafe' },
       url,
       shippingDetails: {
         '@type': 'OfferShippingDetails',
@@ -58,8 +93,14 @@ function productOfferNode(p, origin = SITE_ORIGIN, usePathUrl = false) {
         shippingDestination: {
           '@type': 'DefinedRegion',
           addressCountry: 'IN'
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 7, unitCode: 'DAY' }
         }
-      }
+      },
+      hasMerchantReturnPolicy: defaultMerchantReturnPolicy()
     }
   };
 }
@@ -95,6 +136,9 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
   const seoTitleOverride = String(content?.seo?.homeTitle || '').trim();
   const seoDescOverride = String(content?.seo?.homeDescription || '').trim();
   const seoOgOverride = String(content?.seo?.ogImage || '').trim();
+  const seoKeywordsOverride = String(content?.seo?.keywords || '').trim();
+  const twitterHandle = normalizeTwitterHandle(content?.seo?.twitterHandle || '');
+  const googleSiteVerification = String(content?.seo?.googleSiteVerification || '').trim();
   const resolvedDefaultTitle = seoTitleOverride || DEFAULT_TITLE;
   const resolvedDefaultDesc = seoDescOverride || DEFAULT_DESC;
   const resolvedDefaultOg = seoOgOverride ? absoluteAssetUrl(seoOgOverride) : DEFAULT_OG_IMAGE;
@@ -102,12 +146,16 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
   const base = {
     title: resolvedDefaultTitle,
     description: resolvedDefaultDesc,
+    keywords: seoKeywordsOverride || DEFAULT_KEYWORDS,
+    twitterHandle,
+    googleSiteVerification,
     robots: INDEX_ROBOTS,
     canonical,
     ogUrl: canonical,
     ogType: 'website',
     ogImage: resolvedDefaultOg,
     ogImageAlt: 'Two Cats in a Meadow Frame — handmade clay magnet by Suprita Chatterjee at hehe.cafe',
+    productMeta: null,
     jsonLd: null
   };
 
@@ -157,15 +205,30 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
     const productUrl = routeUrl(`/product/${encodeURIComponent(p.id)}`, `#product/${encodeURIComponent(p.id)}`, usePathUrl);
     const priceLabel = Number.isFinite(Number(p.price)) ? `₹${p.price}` : '';
     const descFallback = `${p.title} (${productType}) by ${artist}.${p.material ? ` ${p.material}.` : ''} Shipped via India Post for ₹${SHIPPING_CHARGE}.`;
+    const productKeywords = [p.title, artist, productType, p.material, 'handmade art gifting India', 'unique art gifts India', 'hehe.cafe'].map(s => String(s || '').trim()).filter(Boolean).join(', ');
     return {
       ...base,
       title: `${p.title} by ${artist}${priceLabel ? ` — ${priceLabel}` : ''} | hehe.cafe`,
       description: summarize(p.description, descFallback),
+      keywords: productKeywords,
       canonical: usePathUrl ? productUrl : canonical,
       ogType: 'product',
       ogUrl: productUrl,
       ogImage: absoluteAssetUrl(p.images?.[0]),
       ogImageAlt: `${p.title} by ${artist}`,
+      productMeta: {
+        priceAmount: String(Number(p.price) || 0),
+        priceCurrency: 'INR',
+        availability: p.stock > 0 ? 'in stock' : 'out of stock',
+        condition: 'new',
+        brand: 'hehe.cafe',
+        category: productType || 'Handmade Artwork',
+        retailerItemId: String(p.refNumber || p.id),
+        twitterLabel1: 'Price',
+        twitterData1: priceLabel || 'Original artwork',
+        twitterLabel2: 'Artist',
+        twitterData2: artist
+      },
       jsonLd: {
         '@context': 'https://schema.org',
         '@graph': [
@@ -199,6 +262,8 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
         '@type': 'CollectionPage',
         name: 'Independent Artists | hehe.cafe',
         url: artistsUrl,
+        inLanguage: 'en-IN',
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: visibleArtists.slice(0, 20).map((a, idx) => ({
@@ -232,6 +297,7 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
       ...base,
       title: `${artist.name} — ${artist.style || 'Independent Studio Artist'} | hehe.cafe`,
       description: summarize(artist.about || artist.oneLiner, `Original handmade artworks by ${artist.name} on hehe.cafe.`),
+      keywords: [artist.name, artist.style, 'Indian artist', 'handmade artworks', 'hehe.cafe'].map(s => String(s || '').trim()).filter(Boolean).join(', '),
       canonical: usePathUrl ? artistUrl : canonical,
       ogType: 'profile',
       ogUrl: artistUrl,
@@ -243,6 +309,8 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
           {
             '@type': 'ProfilePage',
             url: artistUrl,
+            inLanguage: 'en-IN',
+            isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
             mainEntity: {
               '@type': 'Person',
               name: artist.name,
@@ -289,7 +357,9 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
           {
             '@type': id === 'contact' ? 'ContactPage' : 'WebPage',
             name: `${title} | hehe.cafe`,
-            url: infoUrl
+            url: infoUrl,
+            inLanguage: 'en-IN',
+            isPartOf: { '@id': `${SITE_ORIGIN}/#website` }
           },
           {
             '@type': 'BreadcrumbList',
@@ -315,7 +385,9 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
         '@context': 'https://schema.org',
         '@type': 'AboutPage',
         name: 'About hehe.cafe',
-        url: aboutUrl
+        url: aboutUrl,
+        inLanguage: 'en-IN',
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` }
       }
     };
   }
@@ -339,6 +411,8 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
       '@type': 'CollectionPage',
       name: isShop ? 'All Artworks | hehe.cafe' : 'hehe.cafe Online Art Gallery',
       url: targetUrl,
+      inLanguage: 'en-IN',
+      isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
       description: resolvedDefaultDesc,
       ...reviewNodes,
       mainEntity: {
@@ -370,24 +444,75 @@ function upsertLink(doc, rel, href) {
   el.setAttribute('href', String(href ?? ''));
 }
 
+function removeMeta(doc, attrName, attrValue) {
+  doc.head.querySelector(`meta[${attrName}="${attrValue}"]`)?.remove();
+}
+
+function upsertAlternateHreflang(doc, hreflang, href) {
+  let el = doc.head.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`);
+  if (!el) {
+    el = doc.createElement('link');
+    el.setAttribute('rel', 'alternate');
+    el.setAttribute('hreflang', hreflang);
+    doc.head.append(el);
+  }
+  el.setAttribute('href', String(href ?? ''));
+}
+
 /** Synchronize document title, meta tags, canonical link, OG/Twitter tags, and dynamic JSON-LD. */
 export function applyRouteSEO(params = {}, doc = globalThis.document) {
   if (!doc?.head) return null;
   const seo = buildRouteSEO(params);
   doc.title = seo.title;
   upsertMeta(doc, 'name', 'description', seo.description);
+  upsertMeta(doc, 'name', 'keywords', seo.keywords || DEFAULT_KEYWORDS);
   upsertMeta(doc, 'name', 'robots', seo.robots);
+  upsertMeta(doc, 'name', 'googlebot', seo.robots);
   upsertLink(doc, 'canonical', seo.canonical);
+  upsertAlternateHreflang(doc, 'en-IN', seo.canonical);
+  upsertAlternateHreflang(doc, 'x-default', seo.canonical);
   upsertMeta(doc, 'property', 'og:type', seo.ogType);
+  upsertMeta(doc, 'property', 'og:locale', 'en_IN');
   upsertMeta(doc, 'property', 'og:title', seo.title);
   upsertMeta(doc, 'property', 'og:description', seo.description);
   upsertMeta(doc, 'property', 'og:url', seo.ogUrl || seo.canonical);
   upsertMeta(doc, 'property', 'og:image', seo.ogImage);
+  upsertMeta(doc, 'property', 'og:image:secure_url', seo.ogImage);
   upsertMeta(doc, 'property', 'og:image:alt', seo.ogImageAlt);
+  upsertMeta(doc, 'name', 'twitter:url', seo.ogUrl || seo.canonical);
   upsertMeta(doc, 'name', 'twitter:title', seo.title);
   upsertMeta(doc, 'name', 'twitter:description', seo.description);
   upsertMeta(doc, 'name', 'twitter:image', seo.ogImage);
   upsertMeta(doc, 'name', 'twitter:image:alt', seo.ogImageAlt);
+  if (seo.twitterHandle) upsertMeta(doc, 'name', 'twitter:site', seo.twitterHandle);
+  else removeMeta(doc, 'name', 'twitter:site');
+  if (seo.googleSiteVerification) upsertMeta(doc, 'name', 'google-site-verification', seo.googleSiteVerification);
+  else removeMeta(doc, 'name', 'google-site-verification');
+
+  const pm = seo.productMeta;
+  const productMetaPairs = pm ? [
+    ['property', 'product:price:amount', pm.priceAmount],
+    ['property', 'product:price:currency', pm.priceCurrency],
+    ['property', 'product:availability', pm.availability],
+    ['property', 'product:condition', pm.condition],
+    ['property', 'product:brand', pm.brand],
+    ['property', 'product:category', pm.category],
+    ['property', 'product:retailer_item_id', pm.retailerItemId],
+    ['name', 'twitter:label1', pm.twitterLabel1],
+    ['name', 'twitter:data1', pm.twitterData1],
+    ['name', 'twitter:label2', pm.twitterLabel2],
+    ['name', 'twitter:data2', pm.twitterData2]
+  ] : [];
+  if (pm) {
+    for (const [attr, key, val] of productMetaPairs) upsertMeta(doc, attr, key, val);
+  } else {
+    for (const key of ['product:price:amount', 'product:price:currency', 'product:availability', 'product:condition', 'product:brand', 'product:category', 'product:retailer_item_id']) {
+      removeMeta(doc, 'property', key);
+    }
+    for (const key of ['twitter:label1', 'twitter:data1', 'twitter:label2', 'twitter:data2']) {
+      removeMeta(doc, 'name', key);
+    }
+  }
 
   let scriptEl = doc.getElementById('seo-jsonld-dynamic');
   if (!scriptEl) {
