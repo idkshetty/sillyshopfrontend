@@ -626,8 +626,7 @@ function startStockClockTicker() {
 }
 let siteVisitorId = '';
 const ATTR_STORAGE_KEY = 'hehe_attr_v1';
-function ensureAnalyticsVisitorId() {
-  if (!hasAnalyticsConsent()) return '';
+function ensureVisitorId() {
   if (/^[a-zA-Z0-9_-]{8,64}$/.test(siteVisitorId)) return siteVisitorId;
   try {
     const existing = localStorage.getItem('silly-visitor-v1') || '';
@@ -637,10 +636,10 @@ function ensureAnalyticsVisitorId() {
   } catch { siteVisitorId = siteVisitorId || randomId(); }
   return siteVisitorId;
 }
-if (hasAnalyticsConsent()) ensureAnalyticsVisitorId();
+ensureVisitorId();
 function captureAttribution() {
   if (!hasAnalyticsConsent()) return {};
-  const vid = ensureAnalyticsVisitorId();
+  const vid = ensureVisitorId();
   try {
     const rawSearch = (location.search || '') + '&' + (location.hash.includes('?') ? location.hash.split('?')[1] : '');
     const sp = new URLSearchParams(rawSearch.replace(/^\?/, ''));
@@ -665,7 +664,7 @@ function captureAttribution() {
 }
 function readAttribution() {
   if (!hasAnalyticsConsent()) return {};
-  const vid = ensureAnalyticsVisitorId();
+  const vid = ensureVisitorId();
   try { return JSON.parse(localStorage.getItem(ATTR_STORAGE_KEY) || 'null') || captureAttribution(); } catch { return { visitorId: vid }; }
 }
 let searchTrackTimer = null;
@@ -685,15 +684,19 @@ function noteSearchBeacon(query, resultCount) {
   }, 750);
 }
 const clickedProductsAt = new Map();
+const ESSENTIAL_BEACON_TYPES = new Set(['visit', 'click', 'batch', 'engage', 'ping']);
 function sendSiteBeacon(type, extra = {}) {
-  if (!hasAnalyticsConsent() || route().page === 'admin' || !siteVisitorId || liveSiteEditor?.isActive?.() || heatmapOverlay?.isActive?.()) return;
+  const analyticsAllowed = hasAnalyticsConsent();
+  if ((!analyticsAllowed && !ESSENTIAL_BEACON_TYPES.has(type)) || route().page === 'admin' || liveSiteEditor?.isActive?.() || heatmapOverlay?.isActive?.()) return;
+  const vid = ensureVisitorId();
+  if (!vid) return;
   const rawSearch = (location.search || '') + '&' + (location.hash.includes('?') ? location.hash.split('?')[1] : '');
   const sp = new URLSearchParams(rawSearch.replace(/^\?/, ''));
-  const utmSource = String(sp.get('utm_source') || '').trim().slice(0, 60);
-  const utmCampaign = String(sp.get('utm_campaign') || '').trim().slice(0, 60);
+  const utmSource = analyticsAllowed ? String(sp.get('utm_source') || '').trim().slice(0, 60) : '';
+  const utmCampaign = analyticsAllowed ? String(sp.get('utm_campaign') || '').trim().slice(0, 60) : '';
   void store.trackSiteEvent({
     type,
-    visitorId: siteVisitorId,
+    visitorId: vid,
     path: location.hash || '#home',
     referrer: document.referrer || '',
     device: window.innerWidth <= 820 ? 'Mobile' : 'Desktop',
@@ -1194,7 +1197,7 @@ async function submitCheckout(event) {
     const promoForOrder = bagPricing(lines()).appliedCode;
     const totalInrForPixel = bagPricing(lines()).totalPaise / 100;
     trackPixelEvent('begin_checkout', { value: totalInrForPixel, numItems: cartSnapshot.reduce((n, i) => n + i.quantity, 0) });
-    const attrPayload = hasAnalyticsConsent() ? { ...readAttribution(), visitorId: ensureAnalyticsVisitorId() } : {};
+    const attrPayload = hasAnalyticsConsent() ? { ...readAttribution(), visitorId: ensureVisitorId() } : {};
     let saved = await store.saveCheckout(checkoutId, customer, cart, checkoutProducts, checkoutCustomizations(cart), true, promoForOrder, attrPayload);
     if (saved.status === 'cancelled') {
       clearPendingCheckout(); checkoutId = randomId();
@@ -3959,9 +3962,9 @@ async function ensureAdminOverlayTools() {
 }
 const pilotTelemetry = mountPilotTelemetry({
   getRoute: route,
-  getVisitorId: () => (hasAnalyticsConsent() ? ensureAnalyticsVisitorId() : ''),
+  getVisitorId: () => ensureVisitorId(),
   sendEvent: (type, payload) => sendSiteBeacon(type, payload),
-  isSuppressed: () => !hasAnalyticsConsent() || route().page === 'admin' || liveSiteEditor?.isActive?.() || heatmapOverlay?.isActive?.()
+  isSuppressed: () => route().page === 'admin' || liveSiteEditor?.isActive?.() || heatmapOverlay?.isActive?.()
 });
 updateCartBadge(); updateBanner(); render();
 startCatalog();
@@ -4064,11 +4067,9 @@ if (typeof window !== 'undefined') {
   onConsentChange(c => {
     syncMarketingConsent(Boolean(c?.marketing));
     if (c?.analytics) {
-      ensureAnalyticsVisitorId();
+      ensureVisitorId();
       captureAttribution();
       sendSiteBeacon('visit');
-    } else {
-      siteVisitorId = '';
     }
     if (c?.source !== 'profile' && user && !user.isAnonymous) {
       accountState.profile = { ...(accountState.profile || {}), cookieConsent: c };
@@ -4083,8 +4084,8 @@ if (typeof window !== 'undefined') {
   });
   if (hasAnalyticsConsent()) {
     captureAttribution();
-    sendSiteBeacon('visit');
   }
+  sendSiteBeacon('visit');
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(() => { });
   }

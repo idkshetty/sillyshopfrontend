@@ -88,7 +88,7 @@ We respect your privacy and process personal data in accordance with India's Dig
 • Order & delivery details: First and last name, mobile phone number, full street address, apartment/landmark, city, state, PIN code, country, and your confirmed delivery map pin (latitude/longitude) from checkout or saved under My account.
 • Custom order notes & uploads: Optional gift notes, framing instructions, and reference images uploaded by you for a specific artwork request. Do not include sensitive identity or payment credentials in free-text order notes.
 • Transaction & invoice records: Order IDs, Razorpay order IDs, payment/refund status, timestamps, amounts paid, and invoice numbers. hehe.cafe NEVER collects, sees, or stores your debit/credit card numbers, CVV, expiry date, bank passwords, or UPI PINs — these are handled directly on Razorpay's encrypted checkout.
-• Local browser storage: Strictly functional data stored on your device to keep your shopping bag, in-progress checkout fields, printer preferences, and cached public gallery settings working smoothly.
+• Local browser storage & essential telemetry: Strictly functional data stored on your device to keep your shopping bag, in-progress checkout fields, printer preferences, and cached public gallery settings working smoothly, together with first-party page taps and anonymized IP address logging (/24 masked) used for storefront security, abuse prevention, and basic navigation reliability.
 
 3. How We Use Your Data
 • To verify stock availability, accept payments, issue PDF invoices, and communicate order status updates.

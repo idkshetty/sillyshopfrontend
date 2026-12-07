@@ -13,7 +13,7 @@ let dialogEl = null;
 export const DEFAULT_CONSENT_COPY = {
   enabled: true,
   title: 'Your privacy choices · hehe.cafe',
-  message: 'hehe.cafe uses essential storage for your art bag, sign-in & checkout security. Optional analytics and marketing cookies stay off unless you choose Accept all or Customize.',
+  message: 'hehe.cafe uses essential storage for your art bag, sign-in, checkout security, page taps & anonymized IP. Optional analytics attribution and marketing cookies stay off unless you choose Accept all or Customize.',
   acceptLabel: 'Accept all',
   essentialLabel: 'Reject all',
   customizeLabel: 'Customize',
@@ -21,7 +21,7 @@ export const DEFAULT_CONSENT_COPY = {
   grievanceLinkLabel: 'Grievance & contact',
   dialogTitle: 'Privacy & cookie preferences',
   analyticsTitle: 'Analytics & performance (RUM)',
-  analyticsDesc: 'Helps measure page speed, fix broken clicks, and improve gallery navigation (IP anonymized to /24; 30-day event retention).',
+  analyticsDesc: 'Optional UTM/referral attribution, search insights, and Core Web Vitals speed diagnostics (30-day event retention).',
   marketingTitle: 'Marketing & attribution pixels',
   marketingDesc: 'Optional Meta Pixel & Google Analytics 4 campaign attribution (Meta Platforms & Google LLC; CCPA Do Not Sell/Share opt-out honored).'
 };
@@ -128,7 +128,6 @@ export function isDntOrGpcActive() {
 
 export function clearNonEssentialStorage({ analytics = false, marketing = false } = {}) {
   if (!analytics && typeof localStorage !== 'undefined') {
-    try { localStorage.removeItem(VISITOR_STORAGE_KEY); } catch {}
     try { localStorage.removeItem(ATTR_STORAGE_KEY); } catch {}
   }
   if (!marketing && typeof document !== 'undefined' && typeof document.cookie === 'string') {
@@ -218,7 +217,7 @@ export function consentStatusSummary(consent = getConsent()) {
     : choice === 'accept_all'
       ? 'Essential storage + Analytics & performance + Marketing attribution are active.'
       : choice === 'essential_only'
-        ? 'Only strictly necessary cart, sign-in, and checkout security storage is active.'
+        ? 'Only strictly necessary storage is active (art bag, sign-in, checkout security, page taps & anonymized IP). Optional attribution & marketing are off.'
         : `Essential active · Analytics: ${analytics ? 'On' : 'Off'} · Marketing: ${marketing ? 'On' : 'Off'}.`;
   return {
     label,
@@ -404,7 +403,7 @@ export function openConsentPreferences(copy = null) {
       <input type="checkbox" checked disabled aria-label="Strictly necessary cookies always active" style="margin-top:3px">
       <div>
         <strong>Strictly necessary (Always active)</strong>
-        <div class="small muted">Art bag (<code>silly-shop-cart-v1</code>), sign-in session, Razorpay checkout protection, and consent receipt (<code>hehe-consent-v1</code>, 180 days).</div>
+        <div class="small muted">Art bag (<code>silly-shop-cart-v1</code>), sign-in session, Razorpay checkout protection, page taps &amp; anonymized IP telemetry (<code>silly-visitor-v1</code>, IP masked to /24), and consent receipt (<code>hehe-consent-v1</code>, 180 days).</div>
       </div>
     </div>
     <label class="hehe-consent-opt">
@@ -412,7 +411,7 @@ export function openConsentPreferences(copy = null) {
       <div>
         <strong>${esc(c.analyticsTitle)}</strong>
         <div class="small muted">${esc(c.analyticsDesc)}</div>
-        <div class="hehe-consent-meta">Storage: <code>silly-visitor-v1</code>, <code>hehe_attr_v1</code> · Retention: 30d events / 90d summary</div>
+        <div class="hehe-consent-meta">Storage: <code>hehe_attr_v1</code> (UTM/referral attribution &amp; Core Web Vitals) · Retention: 30d events / 90d summary</div>
       </div>
     </label>
     <label class="hehe-consent-opt">

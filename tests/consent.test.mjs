@@ -173,8 +173,16 @@ test('consent complies with EU/India equal-prominence UI, 180d expiry, policy re
       const withdrawn = withdrawOptionalConsent();
       assert.equal(withdrawn.analytics, false);
       assert.equal(withdrawn.marketing, false);
-      assert.equal(storage.has('silly-visitor-v1'), false);
+      assert.equal(storage.has('silly-visitor-v1'), true, 'essential page taps & IP visitor ID stays active when optional cookies are withdrawn');
       assert.equal(storage.has('hehe_attr_v1'), false);
+      assert.match(consentStatusSummary(withdrawn).detail, /page taps & anonymized IP/i);
+
+      openConsentPreferences({ enabled: true });
+      const dlgText = document.querySelector('.hehe-consent-dialog')?.textContent || '';
+      assert.match(dlgText, /Strictly necessary \(Always active\)/);
+      assert.match(dlgText, /page taps & anonymized IP telemetry/i);
+      assert.match(dlgText, /silly-visitor-v1/);
+      assert.match(bar.textContent, /page taps & anonymized IP/i);
 
       // Expired consent triggers re-prompt
       storage.set('hehe-consent-v1', JSON.stringify({
