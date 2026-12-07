@@ -1,29 +1,42 @@
-// First-party Consent Management (GDPR / ePrivacy / CCPA GPC & DNT)
+// First-party Consent Management (India DPDP Act 2023 & CCPA Dark-Pattern Rules, EU GDPR & ePrivacy, UK PECR, US CCPA/CPRA GPC)
 
 const STORAGE_KEY = 'hehe-consent-v1';
+export const CONSENT_POLICY_VERSION = '2026-12';
+export const CONSENT_EXPIRY_MS = 180 * 24 * 60 * 60 * 1000;
+const VISITOR_STORAGE_KEY = 'silly-visitor-v1';
+const ATTR_STORAGE_KEY = 'hehe_attr_v1';
+const MARKETING_COOKIE_NAMES = ['_ga', '_gid', '_fbp', '_fbc', '_gcl_au'];
 const listeners = new Set();
 let bannerEl = null;
 let dialogEl = null;
 
 export const DEFAULT_CONSENT_COPY = {
   enabled: true,
-  title: 'Your privacy choices',
-  message: 'We use essential storage for your art bag & checkout, plus optional analytics to improve speed and UX.',
+  title: 'Your privacy choices · hehe.cafe',
+  message: 'hehe.cafe uses essential storage for your art bag, sign-in & checkout security. Optional analytics and marketing cookies stay off unless you choose Accept all or Customize.',
   acceptLabel: 'Accept all',
-  essentialLabel: 'Essential only',
+  essentialLabel: 'Reject all',
   customizeLabel: 'Customize',
   privacyLinkLabel: 'Privacy policy',
+  grievanceLinkLabel: 'Grievance & contact',
   dialogTitle: 'Privacy & cookie preferences',
   analyticsTitle: 'Analytics & performance (RUM)',
-  analyticsDesc: 'Helps us measure page speed, fix broken clicks, and improve navigation.',
+  analyticsDesc: 'Helps measure page speed, fix broken clicks, and improve gallery navigation (IP anonymized to /24; 30-day event retention).',
   marketingTitle: 'Marketing & attribution pixels',
-  marketingDesc: 'Optional Meta Pixel & GA4 campaign attribution if configured by the store.'
+  marketingDesc: 'Optional Meta Pixel & Google Analytics 4 campaign attribution (Meta Platforms & Google LLC; CCPA Do Not Sell/Share opt-out honored).'
 };
 
 let activeCopy = { ...DEFAULT_CONSENT_COPY };
 
 function esc(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function generateConsentId() {
+  try {
+    if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
+  } catch {}
+  return `cnst_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function normalizeConsentCopy(raw = null) {
@@ -40,6 +53,7 @@ export function normalizeConsentCopy(raw = null) {
     essentialLabel: str('essentialLabel', 40),
     customizeLabel: str('customizeLabel', 40),
     privacyLinkLabel: str('privacyLinkLabel', 40),
+    grievanceLinkLabel: str('grievanceLinkLabel', 40),
     dialogTitle: str('dialogTitle', 80),
     analyticsTitle: str('analyticsTitle', 80),
     analyticsDesc: str('analyticsDesc', 200),
@@ -58,20 +72,48 @@ export function setConsentCopy(copy = null) {
     }
     return activeCopy;
   }
-  if (bannerEl && bannerEl.isConnected) {
+  if (bannerEl && bannerEl.ownerDocument === document && bannerEl.isConnected) {
     renderBannerContents(bannerEl, activeCopy);
   } else if (!getSavedConsent()) {
+    bannerEl?.remove?.();
+    bannerEl = null;
     mountConsentBanner(activeCopy);
   }
   return activeCopy;
 }
 
-export function isDntOrGpcActive() {
+export function isDntActive() {
   if (typeof navigator === 'undefined') return false;
   return navigator.doNotTrack === '1'
     || navigator.doNotTrack === 'yes'
-    || navigator.globalPrivacyControl === true
     || (typeof window !== 'undefined' && window.doNotTrack === '1');
+}
+
+export function isGpcActive() {
+  if (typeof navigator === 'undefined') return false;
+  return navigator.globalPrivacyControl === true;
+}
+
+export function isDntOrGpcActive() {
+  return isDntActive() || isGpcActive();
+}
+
+export function clearNonEssentialStorage({ analytics = false, marketing = false } = {}) {
+  if (!analytics && typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem(VISITOR_STORAGE_KEY); } catch {}
+    try { localStorage.removeItem(ATTR_STORAGE_KEY); } catch {}
+  }
+  if (!marketing && typeof document !== 'undefined' && typeof document.cookie === 'string') {
+    const host = typeof globalThis.location === 'object' ? (globalThis.location.hostname || '') : '';
+    const domainParts = host.split('.').filter(Boolean);
+    const rootDomain = domainParts.length >= 2 ? `.${domainParts.slice(-2).join('.')}` : '';
+    for (const name of MARKETING_COOKIE_NAMES) {
+      try { document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`; } catch {}
+      if (rootDomain) {
+        try { document.cookie = `${name}=; Max-Age=0; path=/; domain=${rootDomain}; SameSite=Lax`; } catch {}
+      }
+    }
+  }
 }
 
 export function inferConsentChoice({ analytics = false, marketing = false, decided = false, choice = '' } = {}) {
@@ -89,13 +131,22 @@ export function getSavedConsent() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
+    if (String(parsed.policyVersion || '') !== CONSENT_POLICY_VERSION) return null;
+    const updatedAt = Number(parsed.updatedAt) || 0;
+    const expiresAt = Number(parsed.expiresAt) || (updatedAt ? updatedAt + CONSENT_EXPIRY_MS : 0);
+    if (expiresAt > 0 && Date.now() > expiresAt) return null;
     const analytics = Boolean(parsed.analytics);
     const marketing = Boolean(parsed.marketing);
     return {
       analytics,
       marketing,
       choice: inferConsentChoice({ analytics, marketing, decided: true, choice: parsed.choice }),
-      updatedAt: Number(parsed.updatedAt) || 0,
+      consentId: String(parsed.consentId || ''),
+      policyVersion: CONSENT_POLICY_VERSION,
+      gpcDetected: Boolean(parsed.gpcDetected),
+      dntDetected: Boolean(parsed.dntDetected),
+      updatedAt,
+      expiresAt,
       decided: true
     };
   } catch {
@@ -110,7 +161,12 @@ export function getConsent() {
     analytics: false,
     marketing: false,
     choice: 'unset',
+    consentId: '',
+    policyVersion: CONSENT_POLICY_VERSION,
+    gpcDetected: isGpcActive(),
+    dntDetected: isDntActive(),
     updatedAt: 0,
+    expiresAt: 0,
     decided: false,
     gpcOrDnt: isDntOrGpcActive()
   };
@@ -134,7 +190,7 @@ export function consentStatusSummary(consent = getConsent()) {
     : choice === 'accept_all'
       ? 'Essential storage + Analytics & performance + Marketing attribution are active.'
       : choice === 'essential_only'
-        ? 'Only essential cart, sign-in, and checkout security storage is active.'
+        ? 'Only strictly necessary cart, sign-in, and checkout security storage is active.'
         : `Essential active · Analytics: ${analytics ? 'On' : 'Off'} · Marketing: ${marketing ? 'On' : 'Off'}.`;
   return {
     label,
@@ -143,7 +199,12 @@ export function consentStatusSummary(consent = getConsent()) {
     decided,
     analytics,
     marketing,
-    updatedAt: Number(c.updatedAt) || 0
+    consentId: String(c.consentId || ''),
+    policyVersion: String(c.policyVersion || CONSENT_POLICY_VERSION),
+    gpcDetected: Boolean(c.gpcDetected),
+    dntDetected: Boolean(c.dntDetected),
+    updatedAt: Number(c.updatedAt) || 0,
+    expiresAt: Number(c.expiresAt) || 0
   };
 }
 
@@ -155,16 +216,35 @@ export function hasMarketingConsent() {
   return getConsent().marketing === true;
 }
 
-export function setConsent({ analytics = false, marketing = false, choice = '', updatedAt = 0, source = 'user' } = {}) {
+export function setConsent({
+  analytics = false,
+  marketing = false,
+  choice = '',
+  updatedAt = 0,
+  expiresAt = 0,
+  consentId = '',
+  policyVersion = CONSENT_POLICY_VERSION,
+  source = 'user'
+} = {}) {
   const cleanAnalytics = Boolean(analytics);
   const cleanMarketing = Boolean(marketing);
+  const cleanUpdated = Number.isFinite(Number(updatedAt)) && Number(updatedAt) > 0 ? Number(updatedAt) : Date.now();
+  const cleanExpires = Number.isFinite(Number(expiresAt)) && Number(expiresAt) > cleanUpdated
+    ? Number(expiresAt)
+    : cleanUpdated + CONSENT_EXPIRY_MS;
   const next = {
     analytics: cleanAnalytics,
     marketing: cleanMarketing,
     choice: inferConsentChoice({ analytics: cleanAnalytics, marketing: cleanMarketing, decided: true, choice }),
-    updatedAt: Number.isFinite(Number(updatedAt)) && Number(updatedAt) > 0 ? Number(updatedAt) : Date.now(),
+    consentId: String(consentId || '').trim().slice(0, 64) || generateConsentId(),
+    policyVersion: String(policyVersion || CONSENT_POLICY_VERSION).trim().slice(0, 20) || CONSENT_POLICY_VERSION,
+    gpcDetected: isGpcActive(),
+    dntDetected: isDntActive(),
+    updatedAt: cleanUpdated,
+    expiresAt: cleanExpires,
     decided: true
   };
+  clearNonEssentialStorage({ analytics: cleanAnalytics, marketing: cleanMarketing });
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -180,8 +260,19 @@ export function setConsent({ analytics = false, marketing = false, choice = '', 
   return next;
 }
 
+export function withdrawOptionalConsent() {
+  return setConsent({ analytics: false, marketing: false, choice: 'essential_only', source: 'user' });
+}
+
 export function hydrateConsentFromProfile(remoteConsent) {
   if (!remoteConsent || typeof remoteConsent !== 'object' || remoteConsent.decided !== true) {
+    return getConsent();
+  }
+  if (String(remoteConsent.policyVersion || '') !== CONSENT_POLICY_VERSION) {
+    return getConsent();
+  }
+  const remoteExp = Number(remoteConsent.expiresAt) || 0;
+  if (remoteExp > 0 && Date.now() > remoteExp) {
     return getConsent();
   }
   const local = getSavedConsent();
@@ -194,7 +285,10 @@ export function hydrateConsentFromProfile(remoteConsent) {
     analytics: Boolean(remoteConsent.analytics),
     marketing: Boolean(remoteConsent.marketing),
     choice: remoteConsent.choice || '',
+    consentId: remoteConsent.consentId || '',
+    policyVersion: remoteConsent.policyVersion || CONSENT_POLICY_VERSION,
     updatedAt: remoteTs || Date.now(),
+    expiresAt: remoteExp || 0,
     source: 'profile'
   });
 }
@@ -210,17 +304,21 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = 'hehe-consent-css';
   style.textContent = `
-    .hehe-consent-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9990;max-width:680px;margin:0 auto;padding:14px 16px;border-radius:16px;background:#181715;color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.28);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:.86rem;line-height:1.45}
-    .hehe-consent-copy{flex:1 1 260px}
-    .hehe-consent-copy strong{display:block;font-size:.92rem;margin-bottom:2px}
+    .hehe-consent-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9990;max-width:740px;margin:0 auto;padding:15px 18px;border-radius:16px;background:#181715;color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.32);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:.86rem;line-height:1.48}
+    .hehe-consent-copy{flex:1 1 300px}
+    .hehe-consent-copy strong{display:block;font-size:.94rem;margin-bottom:3px}
+    .hehe-consent-links{display:inline-flex;gap:10px;flex-wrap:wrap;margin-left:6px}
+    .hehe-consent-links a{color:#faf8f5;text-decoration:underline;text-underline-offset:3px}
     .hehe-consent-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    .hehe-consent-btn{border:1px solid rgba(255,255,255,.26);background:transparent;color:#faf8f5;padding:7px 13px;border-radius:999px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
-    .hehe-consent-btn.is-primary{background:#faf8f5;color:#181715;border-color:#faf8f5}
-    .hehe-consent-btn:hover{opacity:.9}
-    .hehe-consent-dialog{border:1px solid #e2ddd2;border-radius:18px;padding:20px;max-width:460px;width:calc(100vw - 32px);background:#fff;color:#181715;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+    .hehe-consent-btn{border:1px solid rgba(255,255,255,.32);background:transparent;color:#faf8f5;padding:8px 14px;border-radius:999px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+    .hehe-consent-btn.is-equal-primary{background:#faf8f5;color:#181715;border-color:#faf8f5}
+    .hehe-consent-btn:focus-visible{outline:2px solid #d96b43;outline-offset:2px}
+    .hehe-consent-btn:hover{opacity:.92}
+    .hehe-consent-dialog{border:1px solid #e2ddd2;border-radius:18px;padding:22px;max-width:520px;width:calc(100vw - 32px);background:#fff;color:#181715;box-shadow:0 24px 60px rgba(0,0,0,.22)}
     .hehe-consent-dialog::backdrop{background:rgba(24,23,21,.45)}
-    .hehe-consent-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid #ece6dc}
-    @media (max-width:600px){.hehe-consent-bar{bottom:10px;left:10px;right:10px}}
+    .hehe-consent-opt{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-top:1px solid #ece6dc}
+    .hehe-consent-meta{font-size:.76rem;color:#5a544c;margin-top:4px}
+    @media (max-width:600px){.hehe-consent-bar{bottom:10px;left:10px;right:10px}.hehe-consent-actions{width:100%}.hehe-consent-btn{flex:1 1 auto;text-align:center}}
   `;
   document.head?.append(style);
 }
@@ -237,55 +335,86 @@ export function openConsentPreferences(copy = null) {
     dialogEl.setAttribute('aria-labelledby', 'hehe-consent-dlg-title');
     document.body.append(dialogEl);
   }
+  const signalBanner = isGpcActive()
+    ? 'Global Privacy Control (GPC) signal detected — "Do Not Sell or Share" is respected and optional tracking defaults to Off.'
+    : isDntActive()
+      ? 'Browser Do Not Track (DNT) signal detected — optional tracking defaults to Off.'
+      : 'Data controller / fiduciary: hehe.cafe (Vagamon, Kerala, India). Choose which optional cookies and storage you permit.';
   dialogEl.innerHTML = `
     <h2 id="hehe-consent-dlg-title" style="margin:0 0 6px;font-size:1.15rem">${esc(c.dialogTitle)}</h2>
-    <p class="small muted" style="margin:0 0 12px">${isDntOrGpcActive() ? 'Your browser sent a Do Not Track / Global Privacy Control signal, so optional tracking is off by default.' : 'Choose which optional cookies and measurements you allow on this storefront.'}</p>
+    <p class="small muted" style="margin:0 0 12px">${esc(signalBanner)}</p>
     <div class="hehe-consent-opt">
-      <input type="checkbox" checked disabled aria-label="Essential cookies always active" style="margin-top:3px">
-      <div><strong>Essential (Always active)</strong><div class="small muted">Sign-in session, art bag, checkout security, and fraud prevention.</div></div>
+      <input type="checkbox" checked disabled aria-label="Strictly necessary cookies always active" style="margin-top:3px">
+      <div>
+        <strong>Strictly necessary (Always active)</strong>
+        <div class="small muted">Art bag (<code>silly-shop-cart-v1</code>), sign-in session, Razorpay checkout protection, and consent receipt (<code>hehe-consent-v1</code>, 180 days).</div>
+      </div>
     </div>
     <label class="hehe-consent-opt">
       <input type="checkbox" id="consent-opt-analytics" ${cur.analytics ? 'checked' : ''} style="margin-top:3px">
-      <div><strong>${esc(c.analyticsTitle)}</strong><div class="small muted">${esc(c.analyticsDesc)}</div></div>
+      <div>
+        <strong>${esc(c.analyticsTitle)}</strong>
+        <div class="small muted">${esc(c.analyticsDesc)}</div>
+        <div class="hehe-consent-meta">Storage: <code>silly-visitor-v1</code>, <code>hehe_attr_v1</code> · Retention: 30d events / 90d summary</div>
+      </div>
     </label>
     <label class="hehe-consent-opt">
       <input type="checkbox" id="consent-opt-marketing" ${cur.marketing ? 'checked' : ''} style="margin-top:3px">
-      <div><strong>${esc(c.marketingTitle)}</strong><div class="small muted">${esc(c.marketingDesc)}</div></div>
+      <div>
+        <strong>${esc(c.marketingTitle)}</strong>
+        <div class="small muted">${esc(c.marketingDesc)}</div>
+        <div class="hehe-consent-meta">Processors: Meta Platforms &amp; Google LLC (only loaded if enabled) · CCPA Do Not Sell/Share honored</div>
+      </div>
     </label>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
-      <a href="#info/privacy" class="text-link small" data-consent-dlg="privacy">${esc(c.privacyLinkLabel)}</a>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid #ece6dc">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a href="#info/privacy" class="text-link small" data-consent-dlg="privacy">${esc(c.privacyLinkLabel)}</a>
+        <a href="#info/contact" class="text-link small" data-consent-dlg="grievance">${esc(c.grievanceLinkLabel)}</a>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="button outline small" data-consent-dlg="essential">${esc(c.essentialLabel)}</button>
-        <button type="button" class="button small" data-consent-dlg="save">Save preferences</button>
+        <button type="button" class="button small" data-consent-dlg="essential">${esc(c.essentialLabel)}</button>
+        <button type="button" class="button small" data-consent-dlg="accept">${esc(c.acceptLabel)}</button>
+        <button type="button" class="button outline small" data-consent-dlg="save">Save preferences</button>
       </div>
     </div>
   `;
-  dialogEl.querySelector('[data-consent-dlg="privacy"]')?.addEventListener('click', () => {
+  const closeDlg = () => {
     if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
-  });
+  };
+  dialogEl.querySelector('[data-consent-dlg="privacy"]')?.addEventListener('click', closeDlg);
+  dialogEl.querySelector('[data-consent-dlg="grievance"]')?.addEventListener('click', closeDlg);
   dialogEl.querySelector('[data-consent-dlg="essential"]')?.addEventListener('click', () => {
-    setConsent({ analytics: false, marketing: false });
-    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
+    setConsent({ analytics: false, marketing: false, choice: 'essential_only' });
+    closeDlg();
+  });
+  dialogEl.querySelector('[data-consent-dlg="accept"]')?.addEventListener('click', () => {
+    setConsent({ analytics: true, marketing: true, choice: 'accept_all' });
+    closeDlg();
   });
   dialogEl.querySelector('[data-consent-dlg="save"]')?.addEventListener('click', () => {
     const analytics = Boolean(dialogEl.querySelector('#consent-opt-analytics')?.checked);
     const marketing = Boolean(dialogEl.querySelector('#consent-opt-marketing')?.checked);
     setConsent({ analytics, marketing });
-    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
+    closeDlg();
   });
   if (typeof dialogEl.showModal === 'function' && !dialogEl.open) dialogEl.showModal();
 }
 
 function renderBannerContents(el, c) {
+  const signalNote = isGpcActive()
+    ? 'Global Privacy Control (GPC) honored — non-essential tracking is off.'
+    : isDntActive()
+      ? 'Browser Do Not Track detected — optional tracking stays off unless accepted.'
+      : '';
   el.innerHTML = `
     <div class="hehe-consent-copy">
-      <strong>${esc(c.title)}</strong>
-      <span>${esc(c.message)} ${isDntOrGpcActive() ? 'Browser Do Not Track / GPC detected — optional tracking stays off unless you accept.' : ''} <a href="#info/privacy" style="color:#fff;text-decoration:underline;text-underline-offset:3px">${esc(c.privacyLinkLabel)}</a></span>
+      <strong id="hehe-consent-bar-title">${esc(c.title)}</strong>
+      <span id="hehe-consent-bar-desc">${esc(c.message)}${signalNote ? ` <em>${esc(signalNote)}</em>` : ''}<span class="hehe-consent-links"><a href="#info/privacy">${esc(c.privacyLinkLabel)}</a><a href="#info/contact">${esc(c.grievanceLinkLabel)}</a></span></span>
     </div>
     <div class="hehe-consent-actions">
       <button type="button" class="hehe-consent-btn" data-consent-act="custom">${esc(c.customizeLabel)}</button>
-      <button type="button" class="hehe-consent-btn" data-consent-act="essential">${esc(c.essentialLabel)}</button>
-      <button type="button" class="hehe-consent-btn is-primary" data-consent-act="accept">${esc(c.acceptLabel)}</button>
+      <button type="button" class="hehe-consent-btn is-equal-primary" data-consent-act="essential">${esc(c.essentialLabel)}</button>
+      <button type="button" class="hehe-consent-btn is-equal-primary" data-consent-act="accept">${esc(c.acceptLabel)}</button>
     </div>
   `;
   el.querySelector('[data-consent-act="accept"]')?.addEventListener('click', () => setConsent({ analytics: true, marketing: true, choice: 'accept_all' }));
@@ -301,14 +430,19 @@ export function mountConsentBanner(copy = null) {
     return;
   }
   if (getSavedConsent()) return;
-  if (bannerEl && bannerEl.isConnected) {
+  if (bannerEl && bannerEl.ownerDocument === document && bannerEl.isConnected) {
     renderBannerContents(bannerEl, activeCopy);
     return;
   }
+  bannerEl?.remove?.();
+  bannerEl = null;
   ensureStyles();
   bannerEl = document.createElement('aside');
   bannerEl.className = 'hehe-consent-bar';
-  bannerEl.setAttribute('aria-label', 'Privacy and cookie choices');
+  bannerEl.setAttribute('role', 'dialog');
+  bannerEl.setAttribute('aria-modal', 'false');
+  bannerEl.setAttribute('aria-labelledby', 'hehe-consent-bar-title');
+  bannerEl.setAttribute('aria-describedby', 'hehe-consent-bar-desc');
   renderBannerContents(bannerEl, activeCopy);
   document.body.append(bannerEl);
 }

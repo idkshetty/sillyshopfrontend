@@ -28,7 +28,7 @@ import { customizationFields, setProductNote, addReferences, removeReference, re
 import { DEFAULT_PROMOS, normalizePromos, calculateDiscounts, nextBundleHint } from './promotions.js';
 import { hamsterLoaderMarkup } from './hamster-loader.js';
 import { applyRouteSEO } from './seo.js';
-import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile } from './modules/consent.js';
+import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 
 const cachedMods = Object.create(null);
@@ -625,9 +625,22 @@ function startStockClockTicker() {
   stockClockTimer = setInterval(tickStockRefreshClock, 1000);
 }
 let siteVisitorId = '';
-try { siteVisitorId = localStorage.getItem('silly-visitor-v1') || ''; if (!/^[a-zA-Z0-9_-]{8,64}$/.test(siteVisitorId)) { siteVisitorId = randomId(); localStorage.setItem('silly-visitor-v1', siteVisitorId); } } catch { siteVisitorId = randomId(); }
 const ATTR_STORAGE_KEY = 'hehe_attr_v1';
+function ensureAnalyticsVisitorId() {
+  if (!hasAnalyticsConsent()) return '';
+  if (/^[a-zA-Z0-9_-]{8,64}$/.test(siteVisitorId)) return siteVisitorId;
+  try {
+    const existing = localStorage.getItem('silly-visitor-v1') || '';
+    if (/^[a-zA-Z0-9_-]{8,64}$/.test(existing)) { siteVisitorId = existing; return siteVisitorId; }
+    siteVisitorId = randomId();
+    localStorage.setItem('silly-visitor-v1', siteVisitorId);
+  } catch { siteVisitorId = siteVisitorId || randomId(); }
+  return siteVisitorId;
+}
+if (hasAnalyticsConsent()) ensureAnalyticsVisitorId();
 function captureAttribution() {
+  if (!hasAnalyticsConsent()) return {};
+  const vid = ensureAnalyticsVisitorId();
   try {
     const rawSearch = (location.search || '') + '&' + (location.hash.includes('?') ? location.hash.split('?')[1] : '');
     const sp = new URLSearchParams(rawSearch.replace(/^\?/, ''));
@@ -637,7 +650,7 @@ function captureAttribution() {
     const refHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch { return ''; } })();
     const existing = JSON.parse(localStorage.getItem(ATTR_STORAGE_KEY) || 'null') || {};
     const next = {
-      visitorId: siteVisitorId,
+      visitorId: vid,
       firstSource: existing.firstSource || utmSource || refHost || 'Direct',
       firstCampaign: existing.firstCampaign || utmCampaign || '',
       source: utmSource || existing.source || refHost || 'Direct',
@@ -648,10 +661,12 @@ function captureAttribution() {
     };
     localStorage.setItem(ATTR_STORAGE_KEY, JSON.stringify(next));
     return next;
-  } catch { return { visitorId: siteVisitorId }; }
+  } catch { return { visitorId: vid }; }
 }
 function readAttribution() {
-  try { return JSON.parse(localStorage.getItem(ATTR_STORAGE_KEY) || 'null') || captureAttribution(); } catch { return { visitorId: siteVisitorId }; }
+  if (!hasAnalyticsConsent()) return {};
+  const vid = ensureAnalyticsVisitorId();
+  try { return JSON.parse(localStorage.getItem(ATTR_STORAGE_KEY) || 'null') || captureAttribution(); } catch { return { visitorId: vid }; }
 }
 let searchTrackTimer = null;
 let lastTrackedQuery = '';
@@ -1179,7 +1194,7 @@ async function submitCheckout(event) {
     const promoForOrder = bagPricing(lines()).appliedCode;
     const totalInrForPixel = bagPricing(lines()).totalPaise / 100;
     trackPixelEvent('begin_checkout', { value: totalInrForPixel, numItems: cartSnapshot.reduce((n, i) => n + i.quantity, 0) });
-    const attrPayload = { ...readAttribution(), visitorId: siteVisitorId };
+    const attrPayload = hasAnalyticsConsent() ? { ...readAttribution(), visitorId: ensureAnalyticsVisitorId() } : {};
     let saved = await store.saveCheckout(checkoutId, customer, cart, checkoutProducts, checkoutCustomizations(cart), true, promoForOrder, attrPayload);
     if (saved.status === 'cancelled') {
       clearPendingCheckout(); checkoutId = randomId();
@@ -3648,6 +3663,10 @@ document.addEventListener('click', async event => {
       setConsent({ analytics, marketing });
       toast('Cookie preferences saved.');
     }
+    else if (action === 'dashboard-withdraw-consent') {
+      withdrawOptionalConsent();
+      toast('All optional cookie consent withdrawn.');
+    }
     else if (action === 'retry') { catalogError = ''; await startCatalog(); }
   } catch (error) { const notice = $('save-address-prompt')?.querySelector('.notice') || $('auth-notice') || $('product-notice') || $('artist-notice'); if (notice) notice.textContent = store.friendlyError(error); else toast(store.friendlyError(error)); target.disabled = false; }
 });
@@ -3940,7 +3959,7 @@ async function ensureAdminOverlayTools() {
 }
 const pilotTelemetry = mountPilotTelemetry({
   getRoute: route,
-  getVisitorId: () => siteVisitorId,
+  getVisitorId: () => (hasAnalyticsConsent() ? ensureAnalyticsVisitorId() : ''),
   sendEvent: (type, payload) => sendSiteBeacon(type, payload),
   isSuppressed: () => !hasAnalyticsConsent() || route().page === 'admin' || liveSiteEditor?.isActive?.() || heatmapOverlay?.isActive?.()
 });
@@ -4045,8 +4064,11 @@ if (typeof window !== 'undefined') {
   onConsentChange(c => {
     syncMarketingConsent(Boolean(c?.marketing));
     if (c?.analytics) {
+      ensureAnalyticsVisitorId();
       captureAttribution();
       sendSiteBeacon('visit');
+    } else {
+      siteVisitorId = '';
     }
     if (c?.source !== 'profile' && user && !user.isAnonymous) {
       accountState.profile = { ...(accountState.profile || {}), cookieConsent: c };

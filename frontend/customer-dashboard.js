@@ -260,6 +260,10 @@ function cookiePreferencesCardMarkup(state={}) {
   const summary=consentStatusSummary(consent);
   const copy=normalizeConsentCopy(state.content?.consent);
   const when=summary.updatedAt?` · Updated ${date(summary.updatedAt)}`:'';
+  const expires=summary.expiresAt?` · Renews ${date(summary.expiresAt)}`:'';
+  const receiptLine=summary.consentId
+    ?`<div class="small muted" style="margin-top:4px;word-break:break-all">Receipt ID: <code>${e(summary.consentId)}</code> · Policy v${e(summary.policyVersion)}${e(expires)}</div>`
+    :'';
   return `<div class="privacy-action-card" id="dashboard-cookie-preferences">
         <div style="flex:1 1 280px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -267,10 +271,11 @@ function cookiePreferencesCardMarkup(state={}) {
             <span class="secure-badge" data-cookie-status-pill>${e(summary.label)}</span>
           </div>
           <p class="small muted">${e(summary.detail)}${e(when)}</p>
+          ${receiptLine}
           <div style="display:grid;gap:6px;margin-top:10px">
             <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
               <input type="checkbox" checked disabled style="margin-top:3px">
-              <span><strong>Essential (Always active)</strong> — Cart, login session &amp; checkout protection</span>
+              <span><strong>Strictly necessary (Always active)</strong> — Cart, sign-in session &amp; checkout protection</span>
             </label>
             <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
               <input type="checkbox" id="dash-consent-analytics" ${summary.analytics?'checked':''} style="margin-top:3px">
@@ -281,11 +286,13 @@ function cookiePreferencesCardMarkup(state={}) {
               <span><strong>${e(copy.marketingTitle)}</strong> — ${e(copy.marketingDesc)}</span>
             </label>
           </div>
+          <p class="small muted" style="margin:8px 0 0"><a class="text-link" href="#info/privacy">${e(copy.privacyLinkLabel)}</a> · <a class="text-link" href="#info/contact">${e(copy.grievanceLinkLabel)}</a></p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="button small" data-action="dashboard-save-consent" ${state.privacyBusy?'disabled':''}>Save cookie choices</button>
-          <button type="button" class="button outline small" data-action="dashboard-consent-accept" ${state.privacyBusy?'disabled':''}>${e(copy.acceptLabel)}</button>
-          <button type="button" class="button outline small" data-action="dashboard-consent-essential" ${state.privacyBusy?'disabled':''}>${e(copy.essentialLabel)}</button>
+          <button type="button" class="button small" data-action="dashboard-save-consent" ${state.privacyBusy?'disabled':''}>Save preferences</button>
+          <button type="button" class="button small" data-action="dashboard-consent-accept" ${state.privacyBusy?'disabled':''}>${e(copy.acceptLabel)}</button>
+          <button type="button" class="button small" data-action="dashboard-consent-essential" ${state.privacyBusy?'disabled':''}>${e(copy.essentialLabel)}</button>
+          ${(summary.analytics||summary.marketing)?`<button type="button" class="button outline small" data-action="dashboard-withdraw-consent" ${state.privacyBusy?'disabled':''}>Withdraw all optional consent</button>`:''}
         </div>
       </div>`;
 }

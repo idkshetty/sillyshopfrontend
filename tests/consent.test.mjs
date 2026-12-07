@@ -12,7 +12,10 @@ import {
   setConsentCopy,
   openConsentPreferences,
   consentStatusSummary,
-  hydrateConsentFromProfile
+  hydrateConsentFromProfile,
+  withdrawOptionalConsent,
+  CONSENT_POLICY_VERSION,
+  CONSENT_EXPIRY_MS
 } from '../frontend/modules/consent.js';
 
 function withMockBrowserEnv(fn) {
@@ -118,7 +121,7 @@ test('consent banner shows to undecided users even under DNT/GPC, tracks choice 
       mountConsentBanner({ enabled: true, title: 'Your privacy choices' });
       const bar = document.querySelector('.hehe-consent-bar');
       assert.ok(bar, 'banner should show to undecided visitors even with GPC active');
-      assert.match(bar.textContent, /Do Not Track \/ GPC detected/);
+      assert.match(bar.textContent, /Global Privacy Control \(GPC\) honored/);
       assert.equal(consentStatusSummary(getConsent()).label, 'Not chosen yet');
 
       const remoteEvents = [];
@@ -127,6 +130,7 @@ test('consent banner shows to undecided users even under DNT/GPC, tracks choice 
         analytics: true,
         marketing: false,
         choice: 'custom',
+        policyVersion: CONSENT_POLICY_VERSION,
         decided: true,
         updatedAt: Date.now()
       });
@@ -136,6 +140,63 @@ test('consent banner shows to undecided users even under DNT/GPC, tracks choice 
       assert.equal(document.querySelector('.hehe-consent-bar'), null);
       assert.equal(remoteEvents[0]?.source, 'profile');
       assert.equal(consentStatusSummary(getConsent()).label, 'Custom preferences');
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('consent complies with EU/India equal-prominence UI, 180d expiry, policy re-prompt, receipt ID, and storage cleanup on withdrawal', async () => {
+  const prevDoc = globalThis.document;
+  const { document } = parseHTML('<!doctype html><html><head></head><body></body></html>');
+  globalThis.document = document;
+  try {
+    await withMockBrowserEnv(({ storage }) => {
+      mountConsentBanner({ enabled: true });
+      const bar = document.querySelector('.hehe-consent-bar');
+      assert.ok(bar);
+      assert.equal(bar.getAttribute('role'), 'dialog');
+      const acceptBtn = bar.querySelector('[data-consent-act="accept"]');
+      const rejectBtn = bar.querySelector('[data-consent-act="essential"]');
+      assert.ok(acceptBtn.classList.contains('is-equal-primary'));
+      assert.ok(rejectBtn.classList.contains('is-equal-primary'), 'Reject button must have equal prominence (no dark patterns)');
+      assert.ok(bar.querySelector('a[href="#info/privacy"]'));
+      assert.ok(bar.querySelector('a[href="#info/contact"]'), 'DPDP grievance/contact link required on layer 1');
+
+      const accepted = setConsent({ analytics: true, marketing: true });
+      assert.ok(accepted.consentId && accepted.consentId.length >= 8);
+      assert.equal(accepted.policyVersion, CONSENT_POLICY_VERSION);
+      assert.ok(accepted.expiresAt >= accepted.updatedAt + CONSENT_EXPIRY_MS - 1000);
+
+      storage.set('silly-visitor-v1', 'vis_test_1234');
+      storage.set('hehe_attr_v1', '{"visitorId":"vis_test_1234"}');
+      const withdrawn = withdrawOptionalConsent();
+      assert.equal(withdrawn.analytics, false);
+      assert.equal(withdrawn.marketing, false);
+      assert.equal(storage.has('silly-visitor-v1'), false);
+      assert.equal(storage.has('hehe_attr_v1'), false);
+
+      // Expired consent triggers re-prompt
+      storage.set('hehe-consent-v1', JSON.stringify({
+        analytics: true,
+        marketing: true,
+        policyVersion: CONSENT_POLICY_VERSION,
+        updatedAt: Date.now() - CONSENT_EXPIRY_MS - 10_000,
+        expiresAt: Date.now() - 5000,
+        decided: true
+      }));
+      assert.equal(getConsent().decided, false);
+
+      // Older policy version triggers re-prompt
+      storage.set('hehe-consent-v1', JSON.stringify({
+        analytics: true,
+        marketing: true,
+        policyVersion: '2025-01',
+        updatedAt: Date.now(),
+        expiresAt: Date.now() + 100_000,
+        decided: true
+      }));
+      assert.equal(getConsent().decided, false);
     });
   } finally {
     globalThis.document = prevDoc;

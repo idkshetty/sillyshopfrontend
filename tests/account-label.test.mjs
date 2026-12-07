@@ -156,11 +156,14 @@ test('customer dashboard displays current cookie consent status and inline contr
   const profileHtml=accountMarkup(buyer,false,{
     tab:'profile',
     requests:[],
-    cookieConsent:{analytics:true,marketing:true,choice:'accept_all',decided:true,updatedAt:Date.now()}
+    cookieConsent:{analytics:true,marketing:true,choice:'accept_all',consentId:'rcpt_test_12345',policyVersion:'2026-12',decided:true,updatedAt:Date.now(),expiresAt:Date.now()+180*86400_000}
   });
   assert.match(profileHtml,/id="dashboard-cookie-preferences"/);
   assert.match(profileHtml,/Accepted all/);
+  assert.match(profileHtml,/rcpt_test_12345/);
+  assert.match(profileHtml,/Policy v2026-12/);
   assert.match(profileHtml,/id="dash-consent-analytics" checked/);
   assert.match(profileHtml,/id="dash-consent-marketing" checked/);
   assert.match(profileHtml,/data-action="dashboard-save-consent"/);
+  assert.match(profileHtml,/data-action="dashboard-withdraw-consent"/);
 });
