@@ -202,3 +202,47 @@ test('consent complies with EU/India equal-prominence UI, 180d expiry, policy re
     globalThis.document = prevDoc;
   }
 });
+
+test('consent animations: injects keyframes, reduced-motion guard, equal button classes, and animates banner dismissal', async () => {
+  const prevDoc = globalThis.document;
+  const { document } = parseHTML('<!doctype html><html><head></head><body></body></html>');
+  globalThis.document = document;
+  try {
+    await withMockBrowserEnv(() => {
+      globalThis.window.matchMedia = () => ({ matches: false });
+      globalThis.window.requestAnimationFrame = cb => setTimeout(cb, 0);
+
+      mountConsentBanner({ enabled: true });
+      const styleTag = document.getElementById('hehe-consent-css');
+      assert.ok(styleTag, 'consent CSS style tag should be mounted');
+      const css = styleTag.textContent;
+      for (const token of ['heheConsentIn', 'heheConsentOut', 'heheConsentPop', 'heheConsentDialogIn', 'heheConsentDialogOut']) {
+        assert.match(css, new RegExp(token), `expected animation keyframe ${token}`);
+      }
+      assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+
+      openConsentPreferences({ enabled: true });
+      const dlgButtons = document.querySelectorAll('.hehe-consent-dialog .hehe-consent-dlg-btn');
+      assert.equal(dlgButtons.length, 3);
+
+      const bar = document.querySelector('.hehe-consent-bar');
+      const acceptBtn = bar.querySelector('[data-consent-act="accept"]');
+      const essentialBtn = bar.querySelector('[data-consent-act="essential"]');
+      assert.ok(acceptBtn.classList.contains('is-equal-primary'));
+      assert.ok(essentialBtn.classList.contains('is-equal-primary'));
+
+      acceptBtn.click();
+      assert.equal(getConsent().analytics, true);
+      assert.equal(getConsent().marketing, true);
+      assert.ok(acceptBtn.classList.contains('is-pressed'));
+      assert.ok(bar.classList.contains('is-leaving'));
+      assert.equal(bar.dataset.leaving, '1');
+
+      const animEvt = new document.defaultView.Event('animationend');
+      bar.dispatchEvent(animEvt);
+      assert.equal(document.querySelector('.hehe-consent-bar'), null);
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});

@@ -32,6 +32,34 @@ function esc(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
+function canAnimateUi() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && typeof window.requestAnimationFrame === 'function'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function dismissBanner(target = bannerEl, { animate = false } = {}) {
+  if (!target) return;
+  if (target === bannerEl) bannerEl = null;
+  if (!animate || !canAnimateUi()) {
+    target.remove();
+    return;
+  }
+  target.dataset.leaving = '1';
+  target.classList.add('is-leaving');
+  let removed = false;
+  let timer = null;
+  const finish = () => {
+    if (removed) return;
+    removed = true;
+    if (timer) clearTimeout(timer);
+    target.remove();
+  };
+  target.addEventListener('animationend', finish, { once: true });
+  timer = setTimeout(finish, 280);
+}
+
 function generateConsentId() {
   try {
     if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
@@ -224,7 +252,8 @@ export function setConsent({
   expiresAt = 0,
   consentId = '',
   policyVersion = CONSENT_POLICY_VERSION,
-  source = 'user'
+  source = 'user',
+  _animateBannerExit = false
 } = {}) {
   const cleanAnalytics = Boolean(analytics);
   const cleanMarketing = Boolean(marketing);
@@ -254,8 +283,7 @@ export function setConsent({
     try { fn({ ...next, source }); } catch {}
   }
   if (bannerEl) {
-    bannerEl.remove();
-    bannerEl = null;
+    dismissBanner(bannerEl, { animate: Boolean(_animateBannerExit) });
   }
   return next;
 }
@@ -304,21 +332,49 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = 'hehe-consent-css';
   style.textContent = `
-    .hehe-consent-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9990;max-width:740px;margin:0 auto;padding:15px 18px;border-radius:16px;background:#181715;color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.32);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:.86rem;line-height:1.48}
-    .hehe-consent-copy{flex:1 1 300px}
+    @keyframes heheConsentIn{from{opacity:0;transform:translate3d(0,22px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes heheConsentOut{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,18px,0) scale(.97)}}
+    @keyframes heheConsentItemIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+    @keyframes heheConsentPop{0%{transform:scale(1)}45%{transform:scale(.94)}100%{transform:scale(1)}}
+    @keyframes heheConsentDialogIn{from{opacity:0;transform:translate3d(0,12px,0) scale(.96)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes heheConsentDialogOut{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,10px,0) scale(.96)}}
+    @keyframes heheConsentBackdropIn{from{opacity:0}to{opacity:1}}
+    @keyframes heheConsentBackdropOut{from{opacity:1}to{opacity:0}}
+    .hehe-consent-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9990;max-width:740px;margin:0 auto;padding:15px 18px;border-radius:16px;background:rgba(24,23,21,.96);backdrop-filter:blur(12px);border:1px solid rgba(250,248,245,.12);color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.34);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:.86rem;line-height:1.48;will-change:transform,opacity;animation:heheConsentIn 420ms cubic-bezier(.22,1,.36,1) both}
+    .hehe-consent-bar.is-leaving{animation:heheConsentOut 240ms cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+    .hehe-consent-copy{flex:1 1 300px;animation:heheConsentItemIn 340ms cubic-bezier(.22,1,.36,1) 60ms both}
     .hehe-consent-copy strong{display:block;font-size:.94rem;margin-bottom:3px}
     .hehe-consent-links{display:inline-flex;gap:10px;flex-wrap:wrap;margin-left:6px}
-    .hehe-consent-links a{color:#faf8f5;text-decoration:underline;text-underline-offset:3px}
+    .hehe-consent-links a{color:#faf8f5;text-decoration:underline;text-underline-offset:3px;transition:color 160ms ease,text-underline-offset 160ms ease}
+    .hehe-consent-links a:hover{color:#f3b297;text-underline-offset:5px}
     .hehe-consent-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    .hehe-consent-btn{border:1px solid rgba(255,255,255,.32);background:transparent;color:#faf8f5;padding:8px 14px;border-radius:999px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+    .hehe-consent-actions .hehe-consent-btn:nth-child(1){animation:heheConsentItemIn 300ms cubic-bezier(.22,1,.36,1) 105ms both}
+    .hehe-consent-actions .hehe-consent-btn:nth-child(2){animation:heheConsentItemIn 300ms cubic-bezier(.22,1,.36,1) 150ms both}
+    .hehe-consent-actions .hehe-consent-btn:nth-child(3){animation:heheConsentItemIn 300ms cubic-bezier(.22,1,.36,1) 195ms both}
+    .hehe-consent-btn{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.32);background:transparent;color:#faf8f5;padding:8px 14px;border-radius:999px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:transform 180ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 200ms ease,opacity 180ms ease}
     .hehe-consent-btn.is-equal-primary{background:#faf8f5;color:#181715;border-color:#faf8f5}
+    .hehe-consent-btn.is-equal-primary::after{content:"";position:absolute;inset:-40% -20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);transition:transform 460ms cubic-bezier(.22,1,.36,1);pointer-events:none}
+    .hehe-consent-btn.is-equal-primary:hover{transform:translateY(-1.5px);box-shadow:0 6px 16px rgba(0,0,0,.28);background:#fff;border-color:#fff}
+    .hehe-consent-btn.is-equal-primary:hover::after{transform:translateX(140%)}
+    .hehe-consent-btn:not(.is-equal-primary):hover{transform:translateY(-1.5px);background:rgba(250,248,245,.12);border-color:rgba(250,248,245,.62)}
+    .hehe-consent-btn:active{transform:translateY(0) scale(.96)}
+    .hehe-consent-btn.is-pressed{animation:heheConsentPop 180ms ease-out}
     .hehe-consent-btn:focus-visible{outline:2px solid #d96b43;outline-offset:2px}
-    .hehe-consent-btn:hover{opacity:.92}
     .hehe-consent-dialog{border:1px solid #e2ddd2;border-radius:18px;padding:22px;max-width:520px;width:calc(100vw - 32px);background:#fff;color:#181715;box-shadow:0 24px 60px rgba(0,0,0,.22)}
-    .hehe-consent-dialog::backdrop{background:rgba(24,23,21,.45)}
-    .hehe-consent-opt{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-top:1px solid #ece6dc}
+    .hehe-consent-dialog[open]{animation:heheConsentDialogIn 260ms cubic-bezier(.22,1,.36,1) both}
+    .hehe-consent-dialog[open]::backdrop{background:rgba(24,23,21,.45);backdrop-filter:blur(4px);animation:heheConsentBackdropIn 220ms ease-out both}
+    .hehe-consent-dialog.is-closing{animation:heheConsentDialogOut 170ms ease-in forwards}
+    .hehe-consent-dialog.is-closing::backdrop{animation:heheConsentBackdropOut 170ms ease-in forwards}
+    .hehe-consent-opt{display:flex;align-items:flex-start;gap:10px;padding:11px 8px;border-radius:10px;border-top:1px solid #ece6dc;transition:background-color 160ms ease,transform 160ms ease}
+    .hehe-consent-opt:hover{background:rgba(217,107,67,.06)}
+    .hehe-consent-opt input[type=checkbox]{accent-color:#181715;transition:transform 140ms ease;cursor:pointer}
+    .hehe-consent-opt input[type=checkbox]:active{transform:scale(.9)}
+    .hehe-consent-dlg-btn{transition:transform 160ms cubic-bezier(.22,1,.36,1),box-shadow 180ms ease,background-color 160ms ease,border-color 160ms ease}
+    .hehe-consent-dlg-btn:hover{transform:translateY(-1.5px);box-shadow:0 6px 14px rgba(24,23,21,.12)}
+    .hehe-consent-dlg-btn:active{transform:translateY(0) scale(.97)}
     .hehe-consent-meta{font-size:.76rem;color:#5a544c;margin-top:4px}
     @media (max-width:600px){.hehe-consent-bar{bottom:10px;left:10px;right:10px}.hehe-consent-actions{width:100%}.hehe-consent-btn{flex:1 1 auto;text-align:center}}
+    @media (prefers-reduced-motion:reduce){.hehe-consent-bar,.hehe-consent-bar.is-leaving,.hehe-consent-copy,.hehe-consent-actions .hehe-consent-btn,.hehe-consent-btn,.hehe-consent-btn.is-equal-primary::after,.hehe-consent-dialog[open],.hehe-consent-dialog[open]::backdrop,.hehe-consent-dialog.is-closing,.hehe-consent-dialog.is-closing::backdrop,.hehe-consent-opt,.hehe-consent-dlg-btn{animation:none!important;animation-duration:.01ms!important;transition-duration:.01ms!important;transform:none!important}.hehe-consent-btn.is-equal-primary::after{display:none}}
   `;
   document.head?.append(style);
 }
@@ -329,7 +385,8 @@ export function openConsentPreferences(copy = null) {
   ensureStyles();
   const c = activeCopy;
   const cur = getConsent();
-  if (!dialogEl || !dialogEl.isConnected) {
+  if (!dialogEl || dialogEl.ownerDocument !== document || !dialogEl.isConnected) {
+    dialogEl?.remove?.();
     dialogEl = document.createElement('dialog');
     dialogEl.className = 'hehe-consent-dialog';
     dialogEl.setAttribute('aria-labelledby', 'hehe-consent-dlg-title');
@@ -372,31 +429,48 @@ export function openConsentPreferences(copy = null) {
         <a href="#info/contact" class="text-link small" data-consent-dlg="grievance">${esc(c.grievanceLinkLabel)}</a>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="button small" data-consent-dlg="essential">${esc(c.essentialLabel)}</button>
-        <button type="button" class="button small" data-consent-dlg="accept">${esc(c.acceptLabel)}</button>
-        <button type="button" class="button outline small" data-consent-dlg="save">Save preferences</button>
+        <button type="button" class="button small hehe-consent-dlg-btn" data-consent-dlg="essential">${esc(c.essentialLabel)}</button>
+        <button type="button" class="button small hehe-consent-dlg-btn" data-consent-dlg="accept">${esc(c.acceptLabel)}</button>
+        <button type="button" class="button outline small hehe-consent-dlg-btn" data-consent-dlg="save">Save preferences</button>
       </div>
     </div>
   `;
   const closeDlg = () => {
-    if (typeof dialogEl.close === 'function' && dialogEl.open) dialogEl.close();
+    if (typeof dialogEl.close !== 'function' || !dialogEl.open) return;
+    if (!canAnimateUi()) {
+      dialogEl.close();
+      return;
+    }
+    dialogEl.classList.add('is-closing');
+    let closed = false;
+    let timer = null;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      if (timer) clearTimeout(timer);
+      dialogEl.classList.remove('is-closing');
+      if (dialogEl.open) dialogEl.close();
+    };
+    dialogEl.addEventListener('animationend', finish, { once: true });
+    timer = setTimeout(finish, 190);
   };
   dialogEl.querySelector('[data-consent-dlg="privacy"]')?.addEventListener('click', closeDlg);
   dialogEl.querySelector('[data-consent-dlg="grievance"]')?.addEventListener('click', closeDlg);
   dialogEl.querySelector('[data-consent-dlg="essential"]')?.addEventListener('click', () => {
-    setConsent({ analytics: false, marketing: false, choice: 'essential_only' });
+    setConsent({ analytics: false, marketing: false, choice: 'essential_only', _animateBannerExit: true });
     closeDlg();
   });
   dialogEl.querySelector('[data-consent-dlg="accept"]')?.addEventListener('click', () => {
-    setConsent({ analytics: true, marketing: true, choice: 'accept_all' });
+    setConsent({ analytics: true, marketing: true, choice: 'accept_all', _animateBannerExit: true });
     closeDlg();
   });
   dialogEl.querySelector('[data-consent-dlg="save"]')?.addEventListener('click', () => {
     const analytics = Boolean(dialogEl.querySelector('#consent-opt-analytics')?.checked);
     const marketing = Boolean(dialogEl.querySelector('#consent-opt-marketing')?.checked);
-    setConsent({ analytics, marketing });
+    setConsent({ analytics, marketing, _animateBannerExit: true });
     closeDlg();
   });
+  dialogEl.classList.remove('is-closing');
   if (typeof dialogEl.showModal === 'function' && !dialogEl.open) dialogEl.showModal();
 }
 
@@ -417,9 +491,25 @@ function renderBannerContents(el, c) {
       <button type="button" class="hehe-consent-btn is-equal-primary" data-consent-act="accept">${esc(c.acceptLabel)}</button>
     </div>
   `;
-  el.querySelector('[data-consent-act="accept"]')?.addEventListener('click', () => setConsent({ analytics: true, marketing: true, choice: 'accept_all' }));
-  el.querySelector('[data-consent-act="essential"]')?.addEventListener('click', () => setConsent({ analytics: false, marketing: false, choice: 'essential_only' }));
-  el.querySelector('[data-consent-act="custom"]')?.addEventListener('click', () => openConsentPreferences(activeCopy));
+  const acceptBtn = el.querySelector('[data-consent-act="accept"]');
+  const essentialBtn = el.querySelector('[data-consent-act="essential"]');
+  const customBtn = el.querySelector('[data-consent-act="custom"]');
+  acceptBtn?.addEventListener('click', () => {
+    if (el.dataset.leaving === '1') return;
+    acceptBtn.classList.add('is-pressed');
+    setConsent({ analytics: true, marketing: true, choice: 'accept_all', _animateBannerExit: true });
+  });
+  essentialBtn?.addEventListener('click', () => {
+    if (el.dataset.leaving === '1') return;
+    essentialBtn.classList.add('is-pressed');
+    setConsent({ analytics: false, marketing: false, choice: 'essential_only', _animateBannerExit: true });
+  });
+  customBtn?.addEventListener('click', () => {
+    if (el.dataset.leaving === '1') return;
+    customBtn.classList.add('is-pressed');
+    setTimeout(() => customBtn.classList.remove('is-pressed'), 180);
+    openConsentPreferences(activeCopy);
+  });
 }
 
 export function mountConsentBanner(copy = null) {
