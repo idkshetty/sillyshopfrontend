@@ -80,7 +80,7 @@ export function footerMarkup(c,options={}) {
     </div>
     <div class="footer-bottom">
       <span>${e(f.copyright.replaceAll('{year}',String(new Date().getFullYear()))).replace(e(c.brand.name),`<a href="#home" class="footer-brand-link">${e(brandName)}</a>`)}</span>
-      <div class="footer-bottom-links"><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a><button type="button" class="text-link footer-consent-btn" data-action="open-consent">Privacy &amp; cookies</button>${showSystemStatus?'<a href="status.html" target="_blank" rel="noopener">System status</a>':''}<span class="footer-locale-pill">${e(f.locale)}</span></div>
+      <div class="footer-bottom-links"><a href="handmade-art-gifts-india.html">Gift guides</a><a href="clay-fridge-magnets-india.html">Clay magnets</a><a href="miniature-paintings-india.html">Miniature paintings</a><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a><button type="button" class="text-link footer-consent-btn" data-action="open-consent">Privacy &amp; cookies</button>${showSystemStatus?'<a href="status.html" target="_blank" rel="noopener">System status</a>':''}<span class="footer-locale-pill">${e(f.locale)}</span></div>
     </div>
   </div>`;
 }
