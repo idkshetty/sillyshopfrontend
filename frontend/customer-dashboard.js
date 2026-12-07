@@ -6,6 +6,7 @@ import {steppedProgress} from './stepped-progress.js';
 import {pageSkeleton,skeletonMarkup} from './skeletons.js';
 import {DEFAULT_CONTENT} from './store-content.js';
 import {selectCarouselSlides,productCarouselMarkup} from './product-carousel.js';
+import {consentStatusSummary,getConsent,normalizeConsentCopy} from './modules/consent.js';
 const googleIcon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 262" aria-hidden="true"><path fill="#4285F4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622 38.755 30.023 2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"/><path fill="#34A853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055-34.523 0-63.824-22.773-74.269-54.25l-1.531.13-40.298 31.187-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"/><path fill="#FBBC05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82 0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602l42.356-32.782"/><path fill="#EB4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0 79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"/></svg>`;
 const statuses={details_received:'Details received',reviewed:'Reviewed by studio',contacted:'Studio contacted you',closed:'Closed',processing:'Preparing your order',packed:'Packed',shipped:'Shipped',out_for_delivery:'Out for delivery',delivered:'Delivered',cancel_requested:'Cancellation requested',cancelled:'Cancelled'};
 const date=value=>{const d=new Date(value?.seconds?value.seconds*1000:value);return Number.isNaN(+d)?'Just received':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});};
@@ -254,17 +255,52 @@ function emailVerificationBannerMarkup(user,state={}) {
     </div>
   </section>`;
 }
+function cookiePreferencesCardMarkup(state={}) {
+  const consent=state.cookieConsent?.decided?state.cookieConsent:(state.profile?.cookieConsent?.decided?state.profile.cookieConsent:getConsent());
+  const summary=consentStatusSummary(consent);
+  const copy=normalizeConsentCopy(state.content?.consent);
+  const when=summary.updatedAt?` · Updated ${date(summary.updatedAt)}`:'';
+  return `<div class="privacy-action-card" id="dashboard-cookie-preferences">
+        <div style="flex:1 1 280px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <strong>${e(copy.dialogTitle)}</strong>
+            <span class="secure-badge" data-cookie-status-pill>${e(summary.label)}</span>
+          </div>
+          <p class="small muted">${e(summary.detail)}${e(when)}</p>
+          <div style="display:grid;gap:6px;margin-top:10px">
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
+              <input type="checkbox" checked disabled style="margin-top:3px">
+              <span><strong>Essential (Always active)</strong> — Cart, login session &amp; checkout protection</span>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
+              <input type="checkbox" id="dash-consent-analytics" ${summary.analytics?'checked':''} style="margin-top:3px">
+              <span><strong>${e(copy.analyticsTitle)}</strong> — ${e(copy.analyticsDesc)}</span>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
+              <input type="checkbox" id="dash-consent-marketing" ${summary.marketing?'checked':''} style="margin-top:3px">
+              <span><strong>${e(copy.marketingTitle)}</strong> — ${e(copy.marketingDesc)}</span>
+            </label>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="button small" data-action="dashboard-save-consent" ${state.privacyBusy?'disabled':''}>Save cookie choices</button>
+          <button type="button" class="button outline small" data-action="dashboard-consent-accept" ${state.privacyBusy?'disabled':''}>${e(copy.acceptLabel)}</button>
+          <button type="button" class="button outline small" data-action="dashboard-consent-essential" ${state.privacyBusy?'disabled':''}>${e(copy.essentialLabel)}</button>
+        </div>
+      </div>`;
+}
 function privacyControlsPanelMarkup(state={}) {
   return `<section class="dashboard-panel privacy-data-panel" aria-labelledby="privacy-controls-heading">
     <div class="panel-heading">
       <div>
         <p class="eyebrow">Privacy &amp; your data (DPDP Act)</p>
-        <h2 id="privacy-controls-heading">Manage or delete your data</h2>
-        <p class="small muted">Export your saved profile and order history, clear saved address/reference uploads, or permanently close your account.</p>
+        <h2 id="privacy-controls-heading">Manage cookies or your data</h2>
+        <p class="small muted">View or change what cookies you allowed, export your saved profile and order history, clear saved address/reference uploads, or permanently close your account.</p>
       </div>
       <span class="secure-badge">Your rights</span>
     </div>
     <div class="privacy-actions-grid">
+      ${cookiePreferencesCardMarkup(state)}
       <div class="privacy-action-card">
         <div>
           <strong>Download a copy of your data</strong>
@@ -322,6 +358,7 @@ export function accountMarkup(user,admin,state={}) {
   const recentHtml=loadState||ordersListMarkup(requests.slice(0,3),{filter:'all',query:'',products,openFirst:false});
   const address=profile.address?`<p>${e(profile.address)}${profile.apartment?`, ${e(profile.apartment)}`:''}<br>${e(profile.city)}${profile.state?`, ${e(profile.state)}`:''} ${e(profile.postalCode)}</p>`:'<p>Add your delivery address for a quicker checkout next time.</p>';
   const filterTabs=[['all','View all'],['delivered','Delivered'],['in_progress','In progress'],['refunded','Cancelled']];
+  const consentSum=consentStatusSummary(state.cookieConsent?.decided?state.cookieConsent:(profile.cookieConsent?.decided?profile.cookieConsent:getConsent()));
   const content=tab==='profile'
     ?`${state.profileError?`<p class="notice" role="alert">${e(state.profileError)}</p>`:''}${profileForm(user,profile,state.states||[])}${privacyControlsPanelMarkup(state)}`
     :tab==='requests'
@@ -336,6 +373,6 @@ export function accountMarkup(user,admin,state={}) {
         </div>
         <div id="account-orders-list">${ordersHtml}</div>
         ${state.hasMore?'<button class="button outline" data-action="account-more">Load older orders</button>':''}`
-      :`<div class="dashboard-stats"><article>${icons.requests}<span>Latest request</span><strong>${requests[0]?`#${e(requests[0].id.slice(0,8).toUpperCase())}`:'No requests yet'}</strong><small>${requests[0]?e(statuses[requests[0].status]):'Your requests will appear here'}</small></article><article>${icons.profile}<span>Your details</span><strong>${profile.address?'Ready for next time':'Make checkout easier'}</strong><a href="#account/profile">${profile.address?'Manage your address':'Add delivery details'} →</a></article>${studioCard}</div><div class="section-heading"><h2>Recent orders</h2><a class="text-link" href="#account/requests">View all →</a></div><div id="account-recent-list">${recentHtml}</div><div class="dashboard-bottom"><section class="dashboard-panel"><p class="eyebrow">Delivery, made easier</p><h2>Your saved address</h2>${address}<a class="text-link" href="#account/profile">Manage details →</a></section><section class="dashboard-panel"><p class="eyebrow">Support</p><h2>Need help?</h2><p>Have a question about a piece or your request? The studio is here to help.</p><a class="text-link" href="#info/contact">Get in touch →</a></section></div>`;
+      :`<div class="dashboard-stats"><article>${icons.requests}<span>Latest request</span><strong>${requests[0]?`#${e(requests[0].id.slice(0,8).toUpperCase())}`:'No requests yet'}</strong><small>${requests[0]?e(statuses[requests[0].status]):'Your requests will appear here'}</small></article><article>${icons.profile}<span>Your details</span><strong>${profile.address?'Ready for next time':'Make checkout easier'}</strong><a href="#account/profile">${profile.address?'Manage your address':'Add delivery details'} →</a></article>${studioCard}</div><div class="section-heading"><h2>Recent orders</h2><a class="text-link" href="#account/requests">View all →</a></div><div id="account-recent-list">${recentHtml}</div><div class="dashboard-bottom"><section class="dashboard-panel"><p class="eyebrow">Delivery, made easier</p><h2>Your saved address</h2>${address}<a class="text-link" href="#account/profile">Manage details →</a></section><section class="dashboard-panel"><p class="eyebrow">Cookie &amp; privacy status</p><h2>${e(consentSum.label)}</h2><p>${e(consentSum.detail)}</p><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button type="button" class="text-link" data-action="open-consent">Change cookie choices</button><a class="text-link" href="#account/profile">Privacy controls →</a></div></section><section class="dashboard-panel"><p class="eyebrow">Support</p><h2>Need help?</h2><p>Have a question about a piece or your request? The studio is here to help.</p><a class="text-link" href="#info/contact">Get in touch →</a></section></div>`;
   return `<div class="wide-container customer-dashboard"><aside class="customer-sidebar"><a class="dashboard-identity" href="#account"><span class="customer-avatar">${e(initials)}</span><div><strong class="sidebar-greeting">Hey, ${e(name)}</strong><small class="sidebar-email">${e(user.email||'')}</small></div></a><nav aria-label="Account navigation">${[['overview','Account overview'],['requests','Order history'],['profile','My details']].map(([key,label])=>`<a href="#account${key==='overview'?'':'/'+key}" ${tab===key?'aria-current="page"':''}>${icons[key]}<span>${label}</span>${key==='requests'&&requests.length?`<span class="sidebar-nav-count">${requests.length}</span>`:''}</a>`).join('')}</nav><div class="customer-sidebar-bottom"><div class="customer-sidebar-links">${admin?'<a class="text-link" href="#admin">Open studio dashboard ↗</a>':''}<a class="text-link" href="#shop">Back to gallery ↗</a></div>${logoutMarkup()}</div></aside><section class="customer-main"><header class="dashboard-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${tab==='requests'?'<div class="dashboard-heading-actions"><button type="button" class="button outline small" data-action="account-refresh">Refresh ↻</button></div>':'<a class="button outline small" href="#shop">Continue shopping ↗</a>'}</header>${verifyBanner}${content}</section></div>`;
 }

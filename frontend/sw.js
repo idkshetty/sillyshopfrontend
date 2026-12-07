@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hehe-shell-v1';
+const CACHE_NAME = 'hehe-shell-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -54,7 +54,20 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (/\.(?:js|css|svg|png|webp|jpg|jpeg|woff2|webmanifest)$/i.test(url.pathname)) {
+  if (/\.(?:js|css)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  if (/\.(?:svg|png|webp|jpg|jpeg|woff2|webmanifest)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then(cached => {
         const net = fetch(req).then(res => {

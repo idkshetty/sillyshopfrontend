@@ -10,7 +10,9 @@ import {
   onConsentChange,
   mountConsentBanner,
   setConsentCopy,
-  openConsentPreferences
+  openConsentPreferences,
+  consentStatusSummary,
+  hydrateConsentFromProfile
 } from '../frontend/modules/consent.js';
 
 function withMockBrowserEnv(fn) {
@@ -100,6 +102,40 @@ test('consent banner supports Admin-editable copy, escapes HTML, and hides when 
 
       setConsentCopy({ enabled: false });
       assert.equal(document.querySelector('.hehe-consent-bar'), null);
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('consent banner shows to undecided users even under DNT/GPC, tracks choice status, and syncs from profile', async () => {
+  const prevDoc = globalThis.document;
+  const { document } = parseHTML('<!doctype html><html><head></head><body></body></html>');
+  globalThis.document = document;
+  try {
+    await withMockBrowserEnv(({ mockNav }) => {
+      mockNav.globalPrivacyControl = true;
+      mountConsentBanner({ enabled: true, title: 'Your privacy choices' });
+      const bar = document.querySelector('.hehe-consent-bar');
+      assert.ok(bar, 'banner should show to undecided visitors even with GPC active');
+      assert.match(bar.textContent, /Do Not Track \/ GPC detected/);
+      assert.equal(consentStatusSummary(getConsent()).label, 'Not chosen yet');
+
+      const remoteEvents = [];
+      const off = onConsentChange(e => remoteEvents.push(e));
+      const hydrated = hydrateConsentFromProfile({
+        analytics: true,
+        marketing: false,
+        choice: 'custom',
+        decided: true,
+        updatedAt: Date.now()
+      });
+      off();
+      assert.equal(hydrated.decided, true);
+      assert.equal(hydrated.choice, 'custom');
+      assert.equal(document.querySelector('.hehe-consent-bar'), null);
+      assert.equal(remoteEvents[0]?.source, 'profile');
+      assert.equal(consentStatusSummary(getConsent()).label, 'Custom preferences');
     });
   } finally {
     globalThis.document = prevDoc;

@@ -462,6 +462,11 @@ export async function observeCustomerOrdersSignal(uid,onSignal,onError){
 export async function loadCustomerRequests(cursor=null){return callBackend('loadCustomerRequests',{cursor});}
 export async function loadProfile(){return callBackend('getProfile');}
 export async function saveProfile(profile){return callBackend('saveProfile',{profile});}
+export async function saveCookieConsent(cookieConsent){
+  const a=await getAuthMod();
+  if(!a.currentUser||a.currentUser.isAnonymous)return null;
+  return callBackend('saveProfile',{cookieConsentOnly:true,cookieConsent});
+}
 export async function exportMyData(){return callBackend('exportMyData',{});}
 export async function deleteMySavedData(){return callBackend('deleteMySavedData',{});}
 export async function deleteMyAccount(confirm){return callBackend('deleteMyAccount',{confirm});}

@@ -28,12 +28,17 @@ import { customizationFields, setProductNote, addReferences, removeReference, re
 import { DEFAULT_PROMOS, normalizePromos, calculateDiscounts, nextBundleHint } from './promotions.js';
 import { hamsterLoaderMarkup } from './hamster-loader.js';
 import { applyRouteSEO } from './seo.js';
-import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy } from './modules/consent.js';
+import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 
 const cachedMods = Object.create(null);
 function loadMod(key, importer) {
-  if (!cachedMods[key]) cachedMods[key] = importer();
+  if (!cachedMods[key]) {
+    cachedMods[key] = Promise.resolve().then(importer).catch(err => {
+      delete cachedMods[key];
+      throw err;
+    });
+  }
   return cachedMods[key];
 }
 const loadDownloadsMod = () => loadMod('downloads', () => import('./downloads.js'));
@@ -1299,7 +1304,7 @@ function renderAccount() {
   stopProductCarousels();
   deliveryMap?.destroy(); deliveryMap = null;
   const verifyCooldownSec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
-  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
+  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
   mountProfileMap();
   if (user && !user.isAnonymous && !accountState.loaded && !accountState.loading) fetchCustomerAccount();
 }
@@ -1431,7 +1436,16 @@ async function fetchCustomerAccount(more = false) {
       accountState.requests = more ? [...accountState.requests, ...history.value.requests] : history.value.requests;
       accountState.cursor = history.value.cursor; accountState.hasMore = history.value.hasMore;
     } else accountState.error = store.friendlyError(history.reason);
-    if (profile.status === 'fulfilled') { accountState.profile = profile.value; accountState.profileError = ''; }
+    if (profile.status === 'fulfilled') {
+      accountState.profile = profile.value;
+      accountState.profileError = '';
+      if (accountState.profile?.cookieConsent?.decided) {
+        hydrateConsentFromProfile(accountState.profile.cookieConsent);
+      } else {
+        const localConsent = getSavedConsent();
+        if (localConsent?.decided) void store.saveCookieConsent(localConsent).catch(() => { });
+      }
+    }
     else accountState.profileError = store.friendlyError(profile.reason);
   } catch (error) {
     if (user?.uid === uid) accountState.error = store.friendlyError(error);
@@ -1646,18 +1660,24 @@ async function showProductCustomizations(id) {
     target.innerHTML = sections.join('') || '<p class="muted">No product notes or reference images were added.</p>';
   } catch (error) { target.textContent = store.friendlyError(error); }
 }
+function safeDestroyController(ctrl) {
+  try {
+    if (typeof ctrl === 'function') ctrl();
+    else ctrl?.destroy?.();
+  } catch { }
+}
 function destroyAdminControllers() {
-  contentEditor?.destroy(); contentEditor = null;
-  ordersMapController?.destroy(); ordersMapController = null;
-  labelTemplateController?.destroy(); labelTemplateController = null;
-  artistStudioController?.destroy(); artistStudioController = null;
-  settingsPreviewController?.destroy(); settingsPreviewController = null;
-  productsPreviewController?.destroy(); productsPreviewController = null;
-  promosAdminController?.destroy(); promosAdminController = null;
-  homeLayoutController?.destroy(); homeLayoutController = null;
-  networkAnalyticsController?.destroy(); networkAnalyticsController = null;
-  adminAccessController?.destroy(); adminAccessController = null;
-  emailerStatusController?.destroy(); emailerStatusController = null;
+  safeDestroyController(contentEditor); contentEditor = null;
+  safeDestroyController(ordersMapController); ordersMapController = null;
+  safeDestroyController(labelTemplateController); labelTemplateController = null;
+  safeDestroyController(artistStudioController); artistStudioController = null;
+  safeDestroyController(settingsPreviewController); settingsPreviewController = null;
+  safeDestroyController(productsPreviewController); productsPreviewController = null;
+  safeDestroyController(promosAdminController); promosAdminController = null;
+  safeDestroyController(homeLayoutController); homeLayoutController = null;
+  safeDestroyController(networkAnalyticsController); networkAnalyticsController = null;
+  safeDestroyController(adminAccessController); adminAccessController = null;
+  safeDestroyController(emailerStatusController); emailerStatusController = null;
   if (bannerPreviewObjectUrl) { URL.revokeObjectURL(bannerPreviewObjectUrl); bannerPreviewObjectUrl = ''; }
 }
 function hasUnsavedAdminChanges() {
@@ -1739,6 +1759,7 @@ async function renderAdminContent() {
   const gen = ++adminRenderGen;
   const host = $('admin-content');
   const guard = () => gen === adminRenderGen && route().page === 'admin' && host.isConnected;
+  try {
   if (adminTab === 'sales') {
     host.innerHTML = skeletonMarkup('cards', 'Loading sales analytics…');
     const { mountSalesDashboard } = await loadSalesMod();
@@ -2210,6 +2231,10 @@ async function renderAdminContent() {
         applySettingsCat(reqSec, { focus: true });
       }
     }
+  }
+  } catch (error) {
+    if (!guard()) return;
+    host.innerHTML = `<div class="empty-state"><h2>Could not load this admin section</h2><p class="small muted">${e(store.friendlyError(error))}</p><button type="button" class="button outline small" data-action="admin-tab" data-tab="${e(adminTab)}">Try again</button></div>`;
   }
 }
 function renderAdminReviewsList() {
@@ -3420,8 +3445,8 @@ document.addEventListener('click', async event => {
     else if (action === 'request-customizations') { await showProductCustomizations(id); }
     else if (action === 'remove-reference') { removeReference(id, target.dataset.fileId); refreshReferencePreviews(id); }
     else if (action === 'signout') { await animateLogout(target); await store.signOut(); location.hash = 'account'; }
-    else if (action === 'admin-tab') { if (!confirmLeaveAdminTab()) return; adminTab = target.dataset.tab; location.hash = 'admin/' + adminTab; }
-    else if (action === 'admin-policy-tab') { if (!confirmLeaveAdminTab()) return; activePolicyTab = target.dataset.policy || 'contact'; adminTab = 'policies'; location.hash = 'admin/' + activePolicyTab; }
+    else if (action === 'admin-tab') { if (!confirmLeaveAdminTab()) return; adminTab = target.dataset.tab; const nextHash = '#admin/' + adminTab; if (location.hash === nextHash) renderAdmin(); else location.hash = 'admin/' + adminTab; }
+    else if (action === 'admin-policy-tab') { if (!confirmLeaveAdminTab()) return; activePolicyTab = target.dataset.policy || 'contact'; adminTab = 'policies'; const nextHash = '#admin/' + activePolicyTab; if (location.hash === nextHash) renderAdmin(); else location.hash = 'admin/' + activePolicyTab; }
     else if (action === 'open-site-preview' && isAdmin) {
       const defaultPage = adminTab === 'artists' ? 'artists' : adminTab === 'policies' ? activePolicyTab : 'home';
       const { openSitePreviewModal } = await loadSitePreviewMod();
@@ -3609,6 +3634,20 @@ document.addEventListener('click', async event => {
     else if (action === 'set-filter-type') { filter.productType = target.dataset.type || ''; refreshFilterUI(Boolean(target.closest('.home-filter-panel'))); }
     else if (action === 'reset-filters') { filter = { sort: '', available: false, discounted: false, productType: '', search: '' }; if ($('home-search-input')) $('home-search-input').value = ''; refreshFilterUI(false); }
     else if (action === 'open-consent') { openConsentPreferences(siteContent.consent); }
+    else if (action === 'dashboard-consent-accept') {
+      setConsent({ analytics: true, marketing: true, choice: 'accept_all' });
+      toast('Cookie preferences updated: Accepted all.');
+    }
+    else if (action === 'dashboard-consent-essential') {
+      setConsent({ analytics: false, marketing: false, choice: 'essential_only' });
+      toast('Cookie preferences updated: Essential only.');
+    }
+    else if (action === 'dashboard-save-consent') {
+      const analytics = Boolean($('dash-consent-analytics')?.checked);
+      const marketing = Boolean($('dash-consent-marketing')?.checked);
+      setConsent({ analytics, marketing });
+      toast('Cookie preferences saved.');
+    }
     else if (action === 'retry') { catalogError = ''; await startCatalog(); }
   } catch (error) { const notice = $('save-address-prompt')?.querySelector('.notice') || $('auth-notice') || $('product-notice') || $('artist-notice'); if (notice) notice.textContent = store.friendlyError(error); else toast(store.friendlyError(error)); target.disabled = false; }
 });
@@ -4009,6 +4048,11 @@ if (typeof window !== 'undefined') {
       captureAttribution();
       sendSiteBeacon('visit');
     }
+    if (c?.source !== 'profile' && user && !user.isAnonymous) {
+      accountState.profile = { ...(accountState.profile || {}), cookieConsent: c };
+      void store.saveCookieConsent(c).catch(() => { });
+    }
+    if (route().page === 'account') renderAccount();
   });
   mountRumMonitor({
     isEnabled: () => hasAnalyticsConsent() && route().page !== 'admin',

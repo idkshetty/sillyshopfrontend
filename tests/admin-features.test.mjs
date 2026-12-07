@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parseHTML } from 'linkedom';
 import { ADMIN_NAV_GROUPS, normalizeAdminTab, orderCardMarkup, thermalPrinterDockMarkup } from '../frontend/admin-ui.js';
 import { ordersListMarkup } from '../frontend/customer-dashboard.js';
 import { reviewSection } from '../frontend/shop-effects.js';
@@ -187,4 +188,37 @@ test('pilot commerce, 1-of-1 artwork pool, search, abandoned recovery, and syste
 
   assert.doesNotMatch(footerMarkup(DEFAULT_CONTENT), /href="status\.html"/);
   assert.match(footerMarkup(DEFAULT_CONTENT, { showSystemStatus: true }), /href="status\.html"/);
+});
+
+test('new admin tab controllers return an object with a destroy() method', async () => {
+  const { mountAdminAccessTab } = await import('../frontend/modules/admin-access-ui.js');
+  const { mountEmailerStatusTab } = await import('../frontend/modules/emailer-status-ui.js');
+
+  const noContainerAccess = mountAdminAccessTab(null, { load: async () => ({}), save: async () => ({}), toast: () => {} });
+  const noContainerEmailer = mountEmailerStatusTab(null, { load: async () => ({}), onOpenOrder: () => {} });
+  assert.equal(typeof noContainerAccess.destroy, 'function');
+  assert.equal(typeof noContainerEmailer.destroy, 'function');
+  noContainerAccess.destroy();
+  noContainerEmailer.destroy();
+
+  const { document } = parseHTML('<!doctype html><html><body><div id="a"></div><div id="b"></div></body></html>');
+  const prevDoc = globalThis.document;
+  globalThis.document = document;
+  try {
+    const accessCtrl = mountAdminAccessTab(document.getElementById('a'), {
+      load: async () => ({ masterEmail: 'a@b.com', admins: [], isMasterAdmin: true }),
+      save: async () => ({}),
+      toast: () => {}
+    });
+    const emailerCtrl = mountEmailerStatusTab(document.getElementById('b'), {
+      load: async () => ({ emailer: {}, counts: {}, events: [] }),
+      onOpenOrder: () => {}
+    });
+    assert.equal(typeof accessCtrl.destroy, 'function');
+    assert.equal(typeof emailerCtrl.destroy, 'function');
+    accessCtrl.destroy();
+    emailerCtrl.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+  }
 });

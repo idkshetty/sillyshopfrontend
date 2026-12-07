@@ -27,7 +27,7 @@ function fmtIst(ms) {
 }
 
 export function mountEmailerStatusTab(container, { load, onOpenOrder }) {
-  if (!container) return () => {};
+  if (!container) return { destroy() {} };
   let destroyed = false;
   let loading = true;
   let error = '';
@@ -199,5 +199,5 @@ export function mountEmailerStatusTab(container, { load, onOpenOrder }) {
   }
 
   void refresh();
-  return () => { destroyed = true; };
+  return { destroy() { destroyed = true; } };
 }

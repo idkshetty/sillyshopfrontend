@@ -5,7 +5,7 @@ function cleanEmail(val = '') {
 }
 
 export function mountAdminAccessTab(container, { load, save, toast }) {
-  if (!container) return () => {};
+  if (!container) return { destroy() {} };
   let destroyed = false;
   let loading = true;
   let saving = false;
@@ -204,5 +204,5 @@ export function mountAdminAccessTab(container, { load, save, toast }) {
   }
 
   void refresh();
-  return () => { destroyed = true; };
+  return { destroy() { destroyed = true; } };
 }

@@ -142,3 +142,25 @@ test('friendlyError maps Firebase network and browser auth errors into clear gui
   const redirectAllowedAuth=accountMarkup(null,false,{allowRedirect:true});
   assert.match(redirectAllowedAuth,/data-action="signin-redirect"/);
 });
+test('customer dashboard displays current cookie consent status and inline controls on overview and profile tabs',()=>{
+  const buyer={uid:'buyer-cookie',displayName:'Asha Rao',email:'asha@example.com'};
+  const overviewHtml=accountMarkup(buyer,false,{
+    tab:'overview',
+    requests:[],
+    cookieConsent:{analytics:false,marketing:false,choice:'essential_only',decided:true,updatedAt:Date.now()}
+  });
+  assert.match(overviewHtml,/Cookie &amp; privacy status/);
+  assert.match(overviewHtml,/Essential only/);
+  assert.match(overviewHtml,/data-action="open-consent"/);
+
+  const profileHtml=accountMarkup(buyer,false,{
+    tab:'profile',
+    requests:[],
+    cookieConsent:{analytics:true,marketing:true,choice:'accept_all',decided:true,updatedAt:Date.now()}
+  });
+  assert.match(profileHtml,/id="dashboard-cookie-preferences"/);
+  assert.match(profileHtml,/Accepted all/);
+  assert.match(profileHtml,/id="dash-consent-analytics" checked/);
+  assert.match(profileHtml,/id="dash-consent-marketing" checked/);
+  assert.match(profileHtml,/data-action="dashboard-save-consent"/);
+});
