@@ -1,4 +1,5 @@
 import {contrastColorFor,shadeColor,validHexColor} from './commerce.js';
+import {loadScript} from './browser-library.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sampledColorCache = new Map();
@@ -449,8 +450,7 @@ async function animateOutcomeTruck(scene,success,orderedItems=[]){
   const svg=scene.querySelector('#ship-it');
   if(!svg)return;
   if(!reduced()&&!window.gsap){
-    const deadline=Date.now()+1000;
-    while(!window.gsap&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+    await loadScript('./assets/vendor/gsap.min.js').catch(()=>{});
   }
   const gsap=window.gsap;
   const cloud=scene.querySelector('.payment-drop-cloud');
@@ -780,62 +780,88 @@ export function reviewSection(images=[], customerReviews=[]) {
 
 export function mountReviews() {
   const root = document.querySelector('.reviews-section');
-  if (!root?.querySelector('#carousel') || !window.jQuery) return () => {};
-  const $ = window.jQuery;
-  const carousel = $(root).find('#carousel');
+  const carousel = root?.querySelector('#carousel');
+  if (!root || !carousel) return () => {};
   const pause = root.querySelector('#review-pause');
+  const posEl = root.querySelector('#review-position');
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = media.matches, hover = false, focus = false;
 
-  // The supplied carousel function; selectors are scoped to this carousel.
+  const setClasses = (el, cls) => {
+    if (el) el.className = cls;
+  };
+
   function moveToSelected(element) {
-    if (element == 'next') {
-      var selected = carousel.find('.selected').next();
-    } else if (element == 'prev') {
-      var selected = carousel.find('.selected').prev();
-    } else {
-      var selected = element;
-    }
-    var next = $(selected).next();
-    var prev = $(selected).prev();
-    var prevSecond = $(prev).prev();
-    var nextSecond = $(next).next();
-    $(selected).removeClass().addClass('selected');
-    $(prev).removeClass().addClass('prev');
-    $(next).removeClass().addClass('next');
-    $(nextSecond).removeClass().addClass('nextRightSecond');
-    $(prevSecond).removeClass().addClass('prevLeftSecond');
-    $(nextSecond).nextAll().removeClass().addClass('hideRight');
-    $(prevSecond).prevAll().removeClass().addClass('hideLeft');
+    const curSelected = carousel.querySelector('.selected');
+    const selected = element === 'next'
+      ? curSelected?.nextElementSibling
+      : element === 'prev'
+        ? curSelected?.previousElementSibling
+        : element;
+    if (!selected) return;
+    const next = selected.nextElementSibling;
+    const prev = selected.previousElementSibling;
+    const prevSecond = prev?.previousElementSibling;
+    const nextSecond = next?.nextElementSibling;
+    setClasses(selected, 'selected');
+    setClasses(prev, 'prev');
+    setClasses(next, 'next');
+    setClasses(nextSecond, 'nextRightSecond');
+    setClasses(prevSecond, 'prevLeftSecond');
+    let p = nextSecond?.nextElementSibling;
+    while (p) { setClasses(p, 'hideRight'); p = p.nextElementSibling; }
+    let q = prevSecond?.previousElementSibling;
+    while (q) { setClasses(q, 'hideLeft'); q = q.previousElementSibling; }
   }
 
   function update() {
-    carousel.children().each((_, card) => card.setAttribute('aria-hidden', String(!card.classList.contains('selected'))));
-    root.querySelector('#review-position').textContent = `${Number(carousel.find('.selected').attr('data-review')) + 1} / 7`;
-    pause.textContent = paused ? 'Play animation' : 'Pause animation';
-    pause.setAttribute('aria-pressed', String(paused));
+    const cards = Array.from(carousel.children);
+    for (const card of cards) {
+      card.setAttribute('aria-hidden', String(!card.classList.contains('selected')));
+    }
+    const sel = carousel.querySelector('.selected');
+    if (posEl && sel) posEl.textContent = `${Number(sel.getAttribute('data-review') || 0) + 1} / ${cards.length}`;
+    if (pause) {
+      pause.textContent = paused ? 'Play animation' : 'Pause animation';
+      pause.setAttribute('aria-pressed', String(paused));
+    }
   }
+
   function advance(direction) {
-    // Recycle an invisible end card; the original class choreography stays intact.
-    if (direction === 'next') carousel.append(carousel.children().first());
-    else carousel.prepend(carousel.children().last());
+    if (direction === 'next' && carousel.firstElementChild) {
+      carousel.append(carousel.firstElementChild);
+    } else if (direction === 'prev' && carousel.lastElementChild) {
+      carousel.prepend(carousel.lastElementChild);
+    }
     moveToSelected(direction);
     update();
   }
-  carousel.on('keydown', event => {
+
+  const onKeyDown = event => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       advance(event.key === 'ArrowRight' ? 'next' : 'prev');
     }
-  });
-  carousel.children().on('click', function () {
-    const selected = $(this);
-    while (selected.index() > 3) carousel.append(carousel.children().first());
-    while (selected.index() < 3) carousel.prepend(carousel.children().last());
-    moveToSelected(selected);
+  };
+  const onClick = event => {
+    const clicked = event.target?.closest?.('[data-review]');
+    if (!clicked || !carousel.contains(clicked)) return;
+    let idx = Array.from(carousel.children).indexOf(clicked);
+    while (idx > 3 && carousel.firstElementChild) {
+      carousel.append(carousel.firstElementChild);
+      idx = Array.from(carousel.children).indexOf(clicked);
+    }
+    while (idx < 3 && carousel.lastElementChild) {
+      carousel.prepend(carousel.lastElementChild);
+      idx = Array.from(carousel.children).indexOf(clicked);
+    }
+    moveToSelected(clicked);
     update();
-  });
-  pause.onclick = () => { paused = !paused; update(); };
+  };
+
+  carousel.addEventListener('keydown', onKeyDown);
+  carousel.addEventListener('click', onClick);
+  if (pause) pause.onclick = () => { paused = !paused; update(); };
   root.onmouseenter = () => hover = true;
   root.onmouseleave = () => hover = false;
   root.onfocusin = () => focus = true;
@@ -848,8 +874,8 @@ export function mountReviews() {
   update();
   return () => {
     clearInterval(interval);
-    carousel.off();
-    carousel.children().off();
+    carousel.removeEventListener('keydown', onKeyDown);
+    carousel.removeEventListener('click', onClick);
     media.removeEventListener('change', change);
   };
 }

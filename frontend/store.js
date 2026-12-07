@@ -1,5 +1,5 @@
 import {backendURL} from './backend-config.js';
-import {firebaseConfig,ADMIN_EMAILS,MASTER_ADMIN_EMAIL,APP_CHECK_SITE_KEY} from './firebase-config.js';
+import {firebaseConfig,APP_CHECK_SITE_KEY} from './firebase-config.js';
 import {normalizeProduct,sortArtworks,validateCustomer} from './commerce.js';
 import {normalizeArtists} from './artists.js';
 import {normalizeSettings} from './store-settings.js';
@@ -59,21 +59,6 @@ async function realtimeBackend(){
  if(!realtimePromise)realtimePromise=(async()=>{const {app}=await backend();const r=await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js');let url=firebaseConfig.databaseURL;
  if(!url){const config=await loadPublicConfig();url=config.databaseURL;}
  if(!url)throw new Error('Set FIREBASE_DB_URL on the backend.');return {r,db:r.getDatabase(app,url)};})().catch(error=>{realtimePromise=null;throw error;});return realtimePromise;
-}
-const LEGACY_PUBLIC_CACHE_CLEARED=(()=>{
-  try{
-    if(typeof localStorage!=='undefined'){
-      for(const k of Object.keys(localStorage)){
-        if(k.startsWith('silly-public-v2:'))localStorage.removeItem(k);
-      }
-    }
-  }catch{}
-  return true;
-})();
-function cachedPublic(path,onData){
-  void LEGACY_PUBLIC_CACHE_CLEARED;
-  const publish=value=>{onData(value);};
-  return {publish,initialJson:''};
 }
 const PUBLIC_STORE_REFRESH_MS=20000;
 const publicSubscribers=new Map();
@@ -160,8 +145,8 @@ async function refreshPublicStore(){
   try{await fetchPublicStore({force:true,rev});}catch{}
 }
 async function observePublic(path,onData,onError){
-  const {publish,initialJson}=cachedPublic(path,onData);
-  const sub={publish,onError,lastJson:initialJson};
+  const publish=value=>{onData(value);};
+  const sub={publish,onError,lastJson:''};
   if(!publicSubscribers.has(path))publicSubscribers.set(path,new Set());
   publicSubscribers.get(path).add(sub);
   ensurePublicPolling();
@@ -222,27 +207,27 @@ export async function observeAuth(callback) {
     const current=++version;
     let admin = false, masterAdmin = false;
     if (user && !user.isAnonymous) {
-      const email=(user.email||'').toLowerCase();
+      let claimAdmin = false;
       try {
         const res=await Promise.race([
           user.getIdTokenResult(),
           new Promise(resolve=>setTimeout(()=>resolve({claims:{}}),3000))
         ]);
-        const claims=res?.claims||{};
-        admin = claims.admin === true || (user.emailVerified && ADMIN_EMAILS.includes(email));
-        masterAdmin = user.emailVerified && email === MASTER_ADMIN_EMAIL;
+        claimAdmin = res?.claims?.admin === true;
       } catch {}
+      try {
+        const me = await Promise.race([
+          callBackend('currentUser'),
+          new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),5000))
+        ]);
+        admin = Boolean(me?.admin);
+        masterAdmin = Boolean(me?.masterAdmin);
+      } catch {
+        admin = claimAdmin;
+        masterAdmin = false;
+      }
     }
     if(current===version&&auth.currentUser?.uid===user?.uid)callback(user,admin,masterAdmin);
-    if(user&&!user.isAnonymous){
-      try{
-        const me=await callBackend('currentUser');
-        const nextAdmin=Boolean(me?.admin),nextMaster=Boolean(me?.masterAdmin);
-        if(current===version&&auth.currentUser?.uid===user?.uid&&(nextAdmin!==admin||nextMaster!==masterAdmin)){
-          callback(user,nextAdmin,nextMaster);
-        }
-      }catch{}
-    }
   });
 }
 export function signIn({ redirect = false } = {}) {
@@ -400,20 +385,17 @@ export async function observeProducts(admin,onData,onError){
 export async function saveProduct(product,id){
   const existingUpdatedAt=id?(adminProducts.find(p=>p.id===id)?.updatedAt??product?.updatedAt??null):null;
   const result=await callBackend('saveProduct',{product,id:id||null,expectedUpdatedAt:existingUpdatedAt});
-  try{localStorage.removeItem('silly-public-v2:products');}catch{}
   void refreshPublicStore();
   for(const refresh of productListeners)await refresh();
   return result.id;
 }
 export async function archiveProduct(id){
   await callBackend('archiveProduct',{id});
-  try{localStorage.removeItem('silly-public-v2:products');}catch{}
   void refreshPublicStore();
   for(const refresh of productListeners)await refresh();
 }
 export async function deleteProduct(id){
   await callBackend('deleteProduct',{id});
-  try{localStorage.removeItem('silly-public-v2:products');}catch{}
   void refreshPublicStore();
   for(const refresh of productListeners)await refresh();
 }
@@ -439,10 +421,20 @@ export async function saveCheckout(id,customer,cart,displayedProducts,customizat
  return callBackend('createRequest',{requestId:id,customer,cart:cart.map(item=>{const matched=displayedProducts.find(p=>p.id===item.id);return {id:item.id,quantity:item.quantity,...(item.attachmentId?{attachmentId:item.attachmentId}:{}),unitPrice:matched?.unitPrice??matched?.price};}),customizations:extras,payAtCheckout,promoCode:String(promoCode||'').trim().toUpperCase(),...(attribution?{attribution}:{})});
 }
 export async function loadSystemHealth({forceFresh=false}={}){
- const res=await fetch(`${backendURL()}/health/deep${forceFresh?'?refresh=1':''}`,{cache:'no-store',signal:AbortSignal.timeout(9000)});
- if(!res.ok)throw new Error(`HTTP ${res.status}`);
- return res.json();
+  const headers={};
+  try{
+    if(sdk?.auth?.currentUser&&!sdk.auth.currentUser.isAnonymous){
+      const tok=await getFreshIdToken(sdk.auth.currentUser).catch(()=>'');
+      if(tok)headers.Authorization='Bearer '+tok;
+    }
+  }catch{}
+  const res=await fetch(`${backendURL()}/health/deep${forceFresh?'?refresh=1':''}`,{headers,cache:'no-store',signal:AbortSignal.timeout(9000)});
+  if(!res.ok)throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
+export async function loadAdminAccess(){return callBackend('loadAdminAccess',{});}
+export async function saveAdminAccess(payload){return callBackend('saveAdminAccess',payload);}
+export async function loadEmailStatus(opts={}){return callBackend('loadEmailStatus',opts);}
 async function prepareCustomizations(requestId,uid,customizations) {
   const result=[];
   for(const entry of customizations){
@@ -502,10 +494,6 @@ export async function observeStockSchedule(onData,onError){
   return observePublic('stockSchedule',v=>onData(v&&typeof v==='object'?v:null),onError);
 }
 export async function refreshPublicStoreNow(){
-  try{
-    localStorage.removeItem('silly-public-v2:products');
-    localStorage.removeItem('silly-public-v2:stockSchedule');
-  }catch{}
   try{await fetchPublicStore({force:true});}catch{}
 }
 export async function triggerStockRefreshCheck(){

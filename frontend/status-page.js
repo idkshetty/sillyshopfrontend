@@ -1,4 +1,4 @@
-import { observeAuth, loadSystemHealth } from './store.js?v=20261205a';
+import { observeAuth, loadSystemHealth } from './store.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({

@@ -21,7 +21,9 @@ export const ADMIN_NAV_GROUPS = [
       ['reviews', 'Buyer reviews'],
       ['sales', 'Sales'],
       ['analytics', 'Network & analytics'],
+      ['emailer', 'Emailer & queue'],
       ['audit', 'Activity log'],
+      ['access', 'Team & access'],
       ['backup', 'Backup & export']
     ]
   },
@@ -252,6 +254,59 @@ const STAGE_LABELS = {
   closed: 'Closed'
 };
 
+const EMAIL_STATE_LABEL = {
+  sent: 'Sent',
+  pending: 'Queued',
+  mailforge_queued: 'Queued on Pi',
+  awaiting_review: 'Awaiting Pi review',
+  sending: 'Sending',
+  manual_review: 'Manual review',
+  skipped: 'Skipped (unverified)',
+  cancelled: 'Cancelled'
+};
+
+function summarizeOrderEmails(events = [], paymentStatus = 'not_started') {
+  if (!Array.isArray(events) || !events.length) {
+    const unpaid = !['captured', 'refunded'].includes(paymentStatus);
+    return {
+      pillText: unpaid ? 'Mail: not queued' : 'Mail: pending',
+      pillClass: 'is-unpaid',
+      detailHtml: `<p class="small muted">${unpaid ? 'Order emails are queued only after verified payment.' : 'No email events recorded yet.'}</p>`
+    };
+  }
+  const customerEvents = events.filter(ev => ev.audience !== 'admin');
+  const adminEvents = events.filter(ev => ev.audience === 'admin');
+  const latestCust = customerEvents[0] || null;
+  const custState = latestCust?.state || '';
+  const adminSent = adminEvents.filter(ev => ev.state === 'sent').length;
+  const hasReview = events.some(ev => ev.state === 'manual_review');
+  const custText = latestCust ? `Customer: ${EMAIL_STATE_LABEL[custState] || custState}` : 'Customer: —';
+  const adminText = adminEvents.length ? ` · Admins: ${adminSent}/${adminEvents.length} sent` : '';
+  const pillClass = hasReview ? 'is-unpaid' : (custState === 'sent' && (!adminEvents.length || adminSent === adminEvents.length) ? 'is-paid' : 'is-refunded');
+
+  const rowsHtml = events.map(ev => {
+    const who = ev.audience === 'admin' ? `Admin (${ev.recipient || 'allowlist'})` : `Customer (${ev.recipient || 'verified account'})`;
+    const st = EMAIL_STATE_LABEL[ev.state] || ev.state || 'pending';
+    const when = ev.sentAt ? new Date(ev.sentAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : (ev.createdAt ? new Date(ev.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+    return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px dashed #e5ddd0;font-size:0.82rem">
+      <span><strong>${e(who)}</strong> · ${e(ev.kind || 'update')}</span>
+      <span><span class="status-pill ${ev.state === 'sent' ? 'is-paid' : ev.state === 'manual_review' ? 'is-unpaid' : 'is-refunded'}">${e(st)}</span>${when ? ` <span class="muted">${e(when)}</span>` : ''}${ev.lastError ? ` · <span class="muted">${e(ev.lastError)}</span>` : ''}</span>
+    </div>`;
+  }).join('');
+
+  return {
+    pillText: `${custText}${adminText}`,
+    pillClass,
+    detailHtml: `<div class="order-email-log" style="margin:10px 0;padding:10px 12px;border:1px solid #e2ddd2;border-radius:10px;background:#faf8f5">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <strong style="font-size:0.84rem">Email delivery status</strong>
+        <span class="small muted">${events.length} event${events.length === 1 ? '' : 's'}</span>
+      </div>
+      ${rowsHtml}
+    </div>`
+  };
+}
+
 export function orderCardMarkup(o, {
   selected = false,
   open = false,
@@ -264,7 +319,8 @@ export function orderCardMarkup(o, {
   hasPin = false,
   shippingNote = '',
   isMasterAdmin = false,
-  refByProductId = {}
+  refByProductId = {},
+  emailEvents = null
 } = {}) {
   const c = o.customer || {};
   const ref = o.id.slice(0, 8).toUpperCase();
@@ -291,6 +347,7 @@ export function orderCardMarkup(o, {
     : (!o.quote && ['details_received', 'reviewed', 'contacted'].includes(o.status));
 
   const attachSummary = [...new Set((o.items || []).map(it => String(it?.attachmentLabel || '').trim()).filter(Boolean))].join(', ');
+  const emailSummary = Array.isArray(emailEvents) ? summarizeOrderEmails(emailEvents, o.paymentStatus) : null;
   return `<article class="order-card ${selected ? 'is-label-selected' : ''} ${highlighted ? 'is-highlighted' : ''} ${open ? 'is-open' : ''}" data-order-id="${e(o.id)}">
     <div class="order-card-summary">
       <div class="order-summary-main">
@@ -305,6 +362,7 @@ export function orderCardMarkup(o, {
         ${attachSummary ? `<span class="order-attach-pill" title="Selected back attachment">${e(attachSummary)}</span>` : ''}
         <span class="status-pill ${paidCls}">${paidLabel}</span>
         <span class="status-pill order-stage-pill">${e(stageLabel)}</span>
+        ${emailSummary ? `<span class="status-pill ${emailSummary.pillClass}" title="Email delivery status">${e(emailSummary.pillText)}</span>` : ''}
         ${printBadge}
         ${printable ? `<button type="button" class="button outline small order-summary-print" data-action="print-label" data-id="${e(o.id)}">Print label ↗</button>` : ''}
         ${canUncancel && o.paymentStatus === 'captured' ? `<button type="button" class="button outline small order-summary-uncancel" data-action="uncancel-order" data-id="${e(o.id)}">Un-cancel</button>` : ''}
@@ -325,6 +383,7 @@ export function orderCardMarkup(o, {
       <div id="request-custom-${e(o.id)}" class="request-customizations"></div>
       <p>Estimated subtotal: <strong>${money(o.estimatedSubtotal)}</strong>${shippingNote}</p>
       ${c.notes ? `<p><strong>Note:</strong> ${e(c.notes)}</p>` : ''}
+      ${emailSummary ? emailSummary.detailHtml : ''}
       <div class="order-label-actions">
         ${canDownloadInvoice ? `<button type="button" class="button outline small" data-action="download-invoice" data-id="${e(o.id)}">Download invoice</button>` : ''}
         ${printable ? `<button type="button" class="button outline small" data-action="print-label" data-id="${e(o.id)}">Print label ↗</button>` : ''}

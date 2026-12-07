@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "mailOutbox",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "provider", "order": "ASCENDING" },
+        { "fieldPath": "nextAttemptAt", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "checkoutRequests",
       "queryScope": "COLLECTION",
       "fields": [

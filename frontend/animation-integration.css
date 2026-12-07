@@ -1,5 +1,5 @@
 /* Local Font Awesome 5 solid glyphs used by the supplied cart markup. */
-@font-face{font-family:'Font Awesome 5 Free';font-style:normal;font-weight:900;font-display:block;src:url('assets/vendor/fa-solid-900.woff2') format('woff2')}
+@font-face{font-family:'Font Awesome 5 Free';font-style:normal;font-weight:900;font-display:swap;src:url('assets/vendor/fa-solid-900.woff2') format('woff2')}
 .fas{font-family:'Font Awesome 5 Free';font-weight:900;font-style:normal;line-height:1;display:inline-block;font-variant:normal;text-rendering:auto;-webkit-font-smoothing:antialiased}
 .fa-shopping-cart::before{content:'\f07a'}
 .fa-box::before{content:'\f466'}

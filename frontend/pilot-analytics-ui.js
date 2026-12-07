@@ -170,6 +170,30 @@ export function pilotTimelineSvgMarkup(timeline = [], windowInfo = {}) {
   </div>`;
 }
 
+export function pilotRumMarkup(rum = {}) {
+  const vitals = rum?.vitals || {};
+  const errors = Array.isArray(rum?.errors) ? rum.errors : [];
+  const samples = Number(rum?.vitalsSamples || 0);
+  const errCount = Number(rum?.errorCount || 0);
+  const fmtMs = v => (v === null || v === undefined ? '—' : `${Math.round(Number(v))} ms`);
+  const fmtCls = v => (v === null || v === undefined ? '—' : String(v));
+  return `<section class="pilot-card">
+      <h3>Real User Performance (Web Vitals p75)</h3>
+      <p class="pilot-sub">Observed Core Web Vitals (${samples} sampled ${samples === 1 ? 'session' : 'sessions'}) &amp; runtime errors (${errCount}).</p>
+      <div class="pilot-kpis-mini">
+        <div><span>LCP (p75)</span><strong>${escHtml(fmtMs(vitals.lcp))}</strong></div>
+        <div><span>INP (p75)</span><strong>${escHtml(fmtMs(vitals.inp))}</strong></div>
+        <div><span>CLS (p75)</span><strong>${escHtml(fmtCls(vitals.cls))}</strong></div>
+        <div><span>FCP (p75)</span><strong>${escHtml(fmtMs(vitals.fcp))}</strong></div>
+        <div><span>TTFB (p75)</span><strong>${escHtml(fmtMs(vitals.ttfb))}</strong></div>
+        <div><span>JS Errors</span><strong>${errCount}</strong></div>
+      </div>
+      ${errors.length ? `<div class="pilot-bars-list" style="margin-top:10px">${errors.slice(0, 5).map(err => `<div class="pilot-bar-row">
+        <div class="pilot-bar-head"><span><strong>${escHtml(err.message)}</strong>${err.source ? ` <small class="pilot-muted">(${escHtml(err.source)})</small>` : ''}</span><strong>${err.count || 1}×</strong></div>
+      </div>`).join('')}</div>` : '<p class="pilot-muted">No client-side JavaScript errors reported in this window.</p>'}
+    </section>`;
+}
+
 export function pilotEngagementMarkup(traffic = {}) {
   const eng = traffic.engagement || {};
   const funnel = eng.scrollFunnel || {};
@@ -220,6 +244,7 @@ export function pilotEngagementMarkup(traffic = {}) {
         <div class="pilot-bar-track"><div class="pilot-bar-fill" style="width:${Math.max(4, Math.round((t.clicks / maxTargetClicks) * 100))}%"></div></div>
       </div>`).join('')}</div>` : '<p class="pilot-muted">No element click hotspots recorded in this window yet.</p>'}
     </section>
+    ${pilotRumMarkup(traffic.rum)}
   </div>`;
 }
 

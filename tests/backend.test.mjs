@@ -1,29 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {isAdmin,isMasterAdmin,isCustomer,verifySignature,verifiedPayment,quoteItems,canTransition} from '../backend/core.js';
+import {isAdmin,isMasterAdmin,isCustomer,verifySignature,verifiedPayment,quoteItems,canTransition,setDynamicAdminConfig,resetDynamicAdminConfig,getAdminNotificationEmails,getEffectiveAdminEmails} from '../backend/core.js';
 import {summarizeSales} from '../frontend/sales-dashboard.js';
 import {labelForRequest} from '../frontend/label-data.js';
-import {API_ORIGINS} from '../backend/origins.js';
+import {API_ORIGINS,PROD_API_ORIGINS} from '../backend/origins.js';
+import {anonymizeIp} from '../backend/manager.js';
+import {renderSitemapXml} from '../backend/sitemap.js';
 import {availableStatuses,statusHelp,statusChangeError} from '../frontend/order-workflow.js';
 test('API origins allow local development and production but reject lookalike hosts',()=>{
   const allowed=origin=>API_ORIGINS.some(rule=>typeof rule==='string'?rule===origin:rule.test(origin));
   for(const origin of ['http://localhost:4173','http://127.0.0.1:5500','https://localhost','http://[::1]:8080','https://www.sillysensei.com','https://shopatsillysensei.web.app'])assert(allowed(origin),origin);
   for(const origin of ['http://localhost.evil.com:5500','https://www.sillysensei.com.evil.com','null','file://localhost','https://attacker.example'])assert(!allowed(origin),origin);
 });
-test('admin authorization allows the 3 studio emails and restricts master admin to vishnudeviprasadshetty@gmail.com',()=>{
-  for(const email of ['Supritachat.25@gmail.com','abhishekredddy500@gmail.com','vishnudeviprasadshetty@gmail.com']){
-    assert.equal(isAdmin({email,email_verified:true}),true);
+test('admin authorization allows dynamically configured studio emails and restricts master admin',()=>{
+  setDynamicAdminConfig({
+    masterEmail:'vishnudeviprasadshetty@gmail.com',
+    admins:[
+      {email:'Supritachat.25@gmail.com',notifyOnOrder:true},
+      {email:'abhishekredddy500@gmail.com',notifyOnOrder:false},
+      {email:'vishnudeviprasadshetty@gmail.com',notifyOnOrder:true}
+    ]
+  });
+  try{
+    for(const email of ['Supritachat.25@gmail.com','abhishekredddy500@gmail.com','vishnudeviprasadshetty@gmail.com']){
+      assert.equal(isAdmin({email,email_verified:true}),true);
+    }
+    assert.equal(isMasterAdmin({email:'vishnudeviprasadshetty@gmail.com',email_verified:true}),true);
+    assert.equal(isMasterAdmin({email:'VISHNUDEVIPRASADSHETTY@GMAIL.COM',email_verified:true}),true);
+    for(const token of [{email:'Supritachat.25@gmail.com',email_verified:true},{email:'abhishekredddy500@gmail.com',email_verified:true},{email:'vishnudeviprasadshetty@gmail.com',email_verified:false},{admin:true},{email:'attacker@example.com',email_verified:true}])assert.equal(isMasterAdmin(token),false);
+    for(const token of [{email:'Supritachat.25@gmail.com'},{email:'attacker@example.com',email_verified:true},{admin:'true'},{}])assert.equal(isAdmin(token),false);
+    assert.deepEqual(getAdminNotificationEmails(),['supritachat.25@gmail.com','vishnudeviprasadshetty@gmail.com']);
+    assert.equal(getEffectiveAdminEmails().length,3);
+    assert.equal(isCustomer({email_verified:true}),true);
+    assert.equal(isCustomer({email_verified:false,firebase:{sign_in_provider:'password'}}),true);
+    assert.equal(isCustomer({firebase:{sign_in_provider:'anonymous'}}),false);
+    assert.equal(isCustomer({email_verified:false,firebase:{sign_in_provider:'google.com'}}),false);
+    assert.equal(isAdmin({email:'vishnudeviprasadshetty@gmail.com',email_verified:false,firebase:{sign_in_provider:'password'}}),false);
+  }finally{
+    resetDynamicAdminConfig();
   }
-  assert.equal(isMasterAdmin({email:'vishnudeviprasadshetty@gmail.com',email_verified:true}),true);
-  assert.equal(isMasterAdmin({email:'VISHNUDEVIPRASADSHETTY@GMAIL.COM',email_verified:true}),true);
-  for(const token of [{email:'Supritachat.25@gmail.com',email_verified:true},{email:'abhishekredddy500@gmail.com',email_verified:true},{email:'vishnudeviprasadshetty@gmail.com',email_verified:false},{admin:true},{email:'attacker@example.com',email_verified:true}])assert.equal(isMasterAdmin(token),false);
-  for(const token of [{email:'Supritachat.25@gmail.com'},{email:'attacker@example.com',email_verified:true},{admin:'true'},{}])assert.equal(isAdmin(token),false);
-  assert.equal(isCustomer({email_verified:true}),true);
-  assert.equal(isCustomer({email_verified:false,firebase:{sign_in_provider:'password'}}),true);
-  assert.equal(isCustomer({firebase:{sign_in_provider:'anonymous'}}),false);
-  assert.equal(isCustomer({email_verified:false,firebase:{sign_in_provider:'google.com'}}),false);
-  assert.equal(isAdmin({email:'vishnudeviprasadshetty@gmail.com',email_verified:false,firebase:{sign_in_provider:'password'}}),false);
+});
+test('anonymizeIp masks IPv4 to /24 and IPv6 to /48, prod CORS blocks localhost, and sitemap excludes hidden pieces',()=>{
+  assert.equal(anonymizeIp('203.0.113.42'),'203.0.113.0');
+  assert.equal(anonymizeIp('2001:0db8:85a3:0000:0000:8a2e:0370:7334'),'2001:0db8:85a3::');
+  assert.equal(anonymizeIp(''),'');
+  const prodAllowed=origin=>PROD_API_ORIGINS.some(rule=>typeof rule==='string'?rule===origin:rule.test(origin));
+  assert.equal(prodAllowed('https://hehe.cafe'),true);
+  assert.equal(prodAllowed('http://localhost:4173'),false);
+  const xml=renderSitemapXml({
+    siteOrigin:'https://hehe.cafe',
+    publicStore:{
+      products:{
+        p1:{id:'p1',title:'Visible Art',artist:'Suprita Chatterjee',visible:true,archived:false,updatedAt:1700000000000},
+        p2:{id:'p2',title:'Hidden Art',artist:'Hidden Creator',visible:false,archived:false},
+        p3:{id:'p3',title:'Archived Art',artist:'Suprita Chatterjee',visible:true,archived:true}
+      },
+      artists:[{id:'suprita-chatterjee',name:'Suprita Chatterjee'}]
+    }
+  });
+  assert.match(xml,/https:\/\/hehe\.cafe\/product\/p1/);
+  assert.match(xml,/https:\/\/hehe\.cafe\/artist\/suprita-chatterjee/);
+  assert.doesNotMatch(xml,/product\/p2/);
+  assert.doesNotMatch(xml,/product\/p3/);
+  assert.equal(xml.includes('#'),false);
 });
 test('payment and webhook signatures reject changed bodies, malformed signatures and wrong keys',()=>{
   const body='order_abc|pay_123',secret='unit-test-only',signature=createHmac('sha256',secret).update(body).digest('hex');

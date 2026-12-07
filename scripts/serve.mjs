@@ -42,14 +42,14 @@ async function sendNotFound(req,res){
 http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');let relative=decodeURIComponent(url.pathname);
-    if(relative.startsWith('/api/')||relative.startsWith('/share/')||relative==='/config'||relative==='/health'||relative.startsWith('/health/')||relative==='/status-data'||relative.startsWith('/webhooks/')||['/public-store','/site-track','/cart-track','/stock-refresh-check'].includes(relative)){
+    if(relative.startsWith('/api/')||relative.startsWith('/share/')||relative==='/config'||relative==='/sitemap.xml'||relative==='/health'||relative.startsWith('/health/')||relative==='/status-data'||relative.startsWith('/webhooks/')||['/public-store','/site-track','/cart-track','/stock-refresh-check'].includes(relative)){
       proxyToBackend(req,res);
       return;
     }
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});res.end();return;}
     if(['/manager','/manager/','/manager/index.html'].includes(relative.toLowerCase())){await sendNotFound(req,res);return;}
     if(relative==='/')relative='/index.html';
-    else if(['/shop','/admin','/checkout','/auction','/status'].includes(relative.toLowerCase()))relative+='.html';
+    else if(['/shop','/admin','/checkout','/status'].includes(relative.toLowerCase()))relative+='.html';
     else if(relative.endsWith('/'))relative+='index.html';
     let filename=path.resolve(root,'.'+relative);
     let lower=relative.toLowerCase(),segments=lower.split('/');

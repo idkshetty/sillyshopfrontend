@@ -72,7 +72,7 @@ export function productCardMarkup(p, content = DEFAULT_CONTENT, { index = 99, se
   return `<article class="product-card ${soldOut ? 'is-sold-out-card' : ''} ${diy ? 'is-diy-kit-card' : ''}" data-product-card data-product-id="${e(p.id)}" data-bg-color="${e(bgColor)}" style="${themeStyle}">
     <a class="product-card-image" href="#product/${e(p.id)}">
       <div class="artwork-mat-frame">
-        <img src="${e(prog.src)}"${prog.hdSrc ? ` data-hd-src="${e(prog.hdSrc)}"` : ''}${prog.fallbackSrc ? ` data-fallback-src="${e(prog.fallbackSrc)}"` : ''} alt="${e(p.title)} by ${e(artist)}" ${loadAttr} decoding="async" data-artwork-img>
+        <img src="${e(prog.src)}"${prog.hdSrc ? ` data-hd-src="${e(prog.hdSrc)}"` : ''}${prog.fallbackSrc ? ` data-fallback-src="${e(prog.fallbackSrc)}"` : ''} alt="${e(p.title)} by ${e(artist)}" width="600" height="600" ${loadAttr} decoding="async" data-artwork-img>
       </div>
       ${!soldOut && p.tag ? `<span class="badge unique-badge">${e(p.tag)}</span>` : (!soldOut && diy ? `<span class="badge unique-badge diy-kit-badge">${e(diyCfg.badgeText)}</span>` : '')}
     </a>
@@ -281,7 +281,7 @@ export function artistsPageMarkup(artists = [], products = [], content = DEFAULT
   </div>`;
 }
 
-export function artistDetailMarkup(artist, artistProducts = [], content = DEFAULT_CONTENT) {
+export function artistDetailMarkup(artist, artistProducts = [], content = DEFAULT_CONTENT, { settings = null } = {}) {
   const photo = safeImage(artist.coverImage || artist.photo, 'https://iili.io/ofJ6Nr7.jpg');
   const bannerImg = artist.bannerImage ? safeImage(artist.bannerImage, '') : '';
   const count = artistProducts.length;
@@ -320,7 +320,7 @@ export function artistDetailMarkup(artist, artistProducts = [], content = DEFAUL
             ${artist.quote ? `<blockquote class="artist-quote">“<span class="artist-quote-text">${e(artist.quote)}</span>”</blockquote>` : ''}
             <div class="artist-banner-meta">
               <span>${count} ${count === 1 ? 'artwork' : 'artworks'} on hehe.cafe</span>
-              <button type="button" class="button outline small artist-share-btn" data-action="share-page" data-share-kind="artist" data-share-title="${e(`${artist.name} on hehe.cafe`)}" data-share-subtitle="${e(`${artist.style || 'Independent Studio Artist'} · ${count} ${count === 1 ? 'artwork' : 'artworks'}`)}" data-share-image="${e(bannerImg || photo)}" data-share-text="${e(artist.oneLiner || `Explore original handmade artworks by ${artist.name} on hehe.cafe`)}" data-share-url="${e(shareURL('artist', artist.id))}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg><span>Share artist ↗</span></button>
+              <button type="button" class="button outline small artist-share-btn" data-action="share-page" data-share-kind="artist" data-share-title="${e(`${artist.name} on hehe.cafe`)}" data-share-subtitle="${e(`${artist.style || 'Independent Studio Artist'} · ${count} ${count === 1 ? 'artwork' : 'artworks'}`)}" data-share-image="${e(bannerImg || photo)}" data-share-text="${e(artist.oneLiner || `Explore original handmade artworks by ${artist.name} on hehe.cafe`)}" data-share-url="${e(shareURL('artist', artist.id, { shareOrigin: settings?.shareOrigin || '' }))}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg><span>Share artist ↗</span></button>
               ${artist.instagram ? `<a class="text-link" href="${e(artist.instagram)}" target="_blank" rel="noopener">Instagram ↗</a>` : ''}
               ${artist.website ? `<a class="text-link" href="${e(artist.website)}" target="_blank" rel="noopener">Website ↗</a>` : ''}
               <a class="text-link" href="#artists">← All artists</a>

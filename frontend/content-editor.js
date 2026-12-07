@@ -5,7 +5,7 @@ import {mergeArtistsWithProducts} from './artists.js';
 import {escapeHTML as e,filterProducts} from './commerce.js';
 import {isInlineImage} from './image-data.js';
 import {mountInlineEditing,readInlinePref,writeInlinePref,inlineToolbarMarkup,inlineHintMarkup,flashControl} from './inline-edit.js';
-import {accountMarkup} from './customer-dashboard.js?v=20261205d';
+import {accountMarkup} from './customer-dashboard.js';
 
 export function previewPageOptions(artists=[],products=[]){
   const artistList=mergeArtistsWithProducts(artists,products,{includeHidden:true});

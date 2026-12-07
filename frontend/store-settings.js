@@ -259,7 +259,8 @@ export const DEFAULT_SETTINGS = {
   diyKitEnabled: false,
   diyKit: { ...DEFAULT_DIY_KIT },
   metaPixelId: '',
-  ga4MeasurementId: ''
+  ga4MeasurementId: '',
+  shareOrigin: ''
 };
 
 export const FALLBACK_BANNER_ARTWORKS = [
@@ -478,6 +479,15 @@ export function normalizeSettings(value = {}) {
   result.metaPixelId = /^\d{8,20}$/.test(rawPixel) ? rawPixel : '';
   const rawGa4 = String(value.ga4MeasurementId || '').trim().toUpperCase();
   result.ga4MeasurementId = /^G-[A-Z0-9]{6,16}$/.test(rawGa4) ? rawGa4 : '';
+  let cleanShareOrigin = '';
+  const rawShareOrigin = String(value.shareOrigin || '').trim();
+  if (rawShareOrigin) {
+    try {
+      const parsedShare = new URL(rawShareOrigin);
+      if (parsedShare.protocol === 'https:') cleanShareOrigin = parsedShare.origin;
+    } catch {}
+  }
+  result.shareOrigin = cleanShareOrigin;
   return result;
 }
 export function bannerSlidesFor(products = [], settings = DEFAULT_SETTINGS) {
@@ -524,7 +534,7 @@ export function bannerMarkup(settings = DEFAULT_SETTINGS, products = []) {
   return `<section class="store-banner hehe-hero-banner ${showCta ? `has-cta-${e(ctaPos)}` : ''}" data-hero-banner style="${themeStyle};--banner-bg:${e(first.bgColor)}">
     <div class="hero-bg-stage" aria-hidden="true">
       ${slides.map((s, idx) => `<div class="hero-bg-slide ${idx === 0 ? 'is-active' : ''}" data-hero-slide="${idx}" data-bg-color="${e(s.bgColor)}" data-title="${e(s.title)}" data-artist="${e(s.artist)}" data-artist-slug="${e(artistSlug(s.artist))}" data-price="${e(s.price ? money(s.price) : '')}" data-href="#product/${e(s.id)}">
-        <img src="${e(s.image)}"${s.hdImage ? ` data-hd-src="${e(s.hdImage)}"` : ''}${s.fallbackImage ? ` data-fallback-src="${e(s.fallbackImage)}"` : ''} alt="" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-artwork-img>
+        <img src="${e(s.image)}"${s.hdImage ? ` data-hd-src="${e(s.hdImage)}"` : ''}${s.fallbackImage ? ` data-fallback-src="${e(s.fallbackImage)}"` : ''} alt="" width="1200" height="750" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-artwork-img>
       </div>`).join('')}
     </div>
     <div class="hero-banner-overlay">
@@ -727,6 +737,9 @@ export function settingsForm(s) {
         </label>
         <label class="field">Google Analytics 4 ID (optional)
           <input name="ga4MeasurementId" maxlength="20" placeholder="e.g. G-XXXXXXXXXX" value="${e(s.ga4MeasurementId || '')}">
+        </label>
+        <label class="field wide">Branded social share origin (optional, requires Cloudflare Worker route or custom domain)
+          <input name="shareOrigin" type="url" maxlength="120" placeholder="e.g. https://share.hehe.cafe or https://hehe.cafe" value="${e(s.shareOrigin || '')}">
         </label>
       </div>
     </div>

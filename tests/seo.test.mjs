@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { buildRouteSEO, applyRouteSEO, absoluteAssetUrl, SITE_ORIGIN } from '../frontend/seo.js';
 import { DEFAULT_CONTENT } from '../frontend/store-content.js';
+import { shareURL } from '../frontend/backend-config.js';
 
 test('absoluteAssetUrl resolves relative assets and falls back on data URIs', () => {
   assert.equal(absoluteAssetUrl('assets/artwork-2.jpg'), `${SITE_ORIGIN}/assets/artwork-2.jpg`);
@@ -91,4 +92,62 @@ test('static crawl files and HTML metadata are properly configured for hehe.cafe
   const checkoutHtml = readFileSync(new URL('../frontend/checkout.html', import.meta.url), 'utf8');
   assert.match(adminHtml, /content="noindex, nofollow"/);
   assert.match(checkoutHtml, /content="noindex, nofollow"/);
+});
+
+test('Phase 1 SEO supports Review/AggregateRating, content.seo overrides, path URLs, missing-route noindex, and branded shareURL', () => {
+  const sampleProducts = [
+    { id: 'p1', title: 'Two Cats', artist: 'Suprita Chatterjee', productType: 'Fridge Magnet', price: 250, stock: 1, visible: true, images: ['assets/artwork-1.jpg'] }
+  ];
+  const sampleArtists = [
+    { id: 'suprita-chatterjee', name: 'Suprita Chatterjee', oneLiner: 'Tiny worlds', coverImage: 'assets/artwork-1.jpg' }
+  ];
+  const customContent = {
+    ...DEFAULT_CONTENT,
+    seo: {
+      homeTitle: 'Custom Studio Title',
+      homeDescription: 'Custom Studio Description'
+    }
+  };
+  const homeSeo = buildRouteSEO({
+    page: 'home',
+    products: sampleProducts,
+    artists: sampleArtists,
+    content: customContent,
+    reviews: [
+      { id: 'rev1', rating: 5, comment: 'Lovely craftsmanship', authorName: 'Ananya' },
+      { id: 'rev2', rating: 4, comment: 'Great print', authorName: 'Rohan' }
+    ]
+  });
+  assert.equal(homeSeo.title, 'Custom Studio Title');
+  assert.equal(homeSeo.description, 'Custom Studio Description');
+  assert.equal(homeSeo.jsonLd.aggregateRating.ratingValue, '4.5');
+  assert.equal(homeSeo.jsonLd.aggregateRating.reviewCount, '2');
+  assert.equal(homeSeo.jsonLd.review.length, 2);
+
+  const prodPathSeo = buildRouteSEO({
+    page: 'product',
+    id: 'p1',
+    products: sampleProducts,
+    artists: sampleArtists,
+    content: customContent,
+    usePathUrl: true
+  });
+  assert.equal(prodPathSeo.canonical, `${SITE_ORIGIN}/product/p1`);
+
+  const artistPathSeo = buildRouteSEO({
+    page: 'artist',
+    id: 'suprita-chatterjee',
+    products: sampleProducts,
+    artists: sampleArtists,
+    content: customContent,
+    usePathUrl: true
+  });
+  assert.equal(artistPathSeo.canonical, `${SITE_ORIGIN}/artist/suprita-chatterjee`);
+
+  assert.equal(buildRouteSEO({ page: 'product', id: 'missing-id', products: sampleProducts, content: customContent }).robots, 'noindex, nofollow');
+  assert.equal(buildRouteSEO({ page: 'unknown-slug', products: sampleProducts, content: customContent }).robots, 'noindex, nofollow');
+
+  assert.equal(shareURL('artist', 'suprita-chatterjee', { shareOrigin: 'https://share.hehe.cafe/' }), 'https://share.hehe.cafe/share/artist/suprita-chatterjee');
+  assert.equal(shareURL('product', 'p1', { shareOrigin: 'https://share.hehe.cafe' }), 'https://share.hehe.cafe/share/product/p1');
+  assert.match(shareURL('artist', 'suprita-chatterjee'), /workers\.dev\/share\/artist\/suprita-chatterjee$/);
 });

@@ -197,32 +197,32 @@ function artImgTag(a, idx = 0, extra = '') {
 const mgrHdCache = new Set();
 const mgrHdObserver = typeof IntersectionObserver === 'function'
   ? new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const img = entry.target;
-        mgrHdObserver.unobserve(img);
-        const hdSrc = img.dataset.hdSrc;
-        if (!hdSrc || img.dataset.hdLoaded === '1') continue;
-        if (mgrHdCache.has(hdSrc)) {
-          img.dataset.hdLoaded = '1';
-          if (img.getAttribute('src') !== hdSrc) img.src = hdSrc;
-          continue;
-        }
-        const loader = new Image();
-        loader.decoding = 'async';
-        loader.onload = () => {
-          const apply = () => {
-            mgrHdCache.add(hdSrc);
-            if (!img.isConnected) return;
-            img.dataset.hdLoaded = '1';
-            img.src = hdSrc;
-          };
-          if (typeof loader.decode === 'function') loader.decode().then(apply, apply);
-          else apply();
-        };
-        loader.src = hdSrc;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const img = entry.target;
+      mgrHdObserver.unobserve(img);
+      const hdSrc = img.dataset.hdSrc;
+      if (!hdSrc || img.dataset.hdLoaded === '1') continue;
+      if (mgrHdCache.has(hdSrc)) {
+        img.dataset.hdLoaded = '1';
+        if (img.getAttribute('src') !== hdSrc) img.src = hdSrc;
+        continue;
       }
-    }, { rootMargin: '360px 0px' })
+      const loader = new Image();
+      loader.decoding = 'async';
+      loader.onload = () => {
+        const apply = () => {
+          mgrHdCache.add(hdSrc);
+          if (!img.isConnected) return;
+          img.dataset.hdLoaded = '1';
+          img.src = hdSrc;
+        };
+        if (typeof loader.decode === 'function') loader.decode().then(apply, apply);
+        else apply();
+      };
+      loader.src = hdSrc;
+    }
+  }, { rootMargin: '360px 0px' })
   : null;
 if (mgrHdObserver && typeof MutationObserver === 'function') {
   new MutationObserver(() => {
@@ -1024,10 +1024,10 @@ function renderTrafficActiveBrowsingMarkup() {
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
     <p class="mgr-eyebrow" style="margin-bottom:8px">${esc(heading)}</p>
     <div style="display:flex;flex-wrap:wrap;gap:6px">${list.slice(0, 16).map(v => {
-      const place = [v.city, v.region, v.country].filter(Boolean).join(', ') || 'Unknown';
-      const inOut = `${fmtHm(v.inTimeAt || v.firstSeenAt)}–${v.isActive ? 'Live' : fmtHm(v.outTimeAt || v.lastSeenAt)}`;
-      return `<span class="mgr-dest-tag">${v.ip ? `${esc(v.ip)} · ` : ''}${esc(place)} · ${esc(v.device)} · ${esc(inOut)} · ${esc(v.lastPath || '#home')}</span>`;
-    }).join('')}</div>
+    const place = [v.city, v.region, v.country].filter(Boolean).join(', ') || 'Unknown';
+    const inOut = `${fmtHm(v.inTimeAt || v.firstSeenAt)}–${v.isActive ? 'Live' : fmtHm(v.outTimeAt || v.lastSeenAt)}`;
+    return `<span class="mgr-dest-tag">${v.ip ? `${esc(v.ip)} · ` : ''}${esc(place)} · ${esc(v.device)} · ${esc(inOut)} · ${esc(v.lastPath || '#home')}</span>`;
+  }).join('')}</div>
   </div>`;
 }
 
@@ -1114,14 +1114,14 @@ function renderTrafficTab() {
     </div>
 
     <div id="mgr-traffic-controls">${pilotControlsMarkup({
-      preset: state.trafficPreset,
-      device: state.trafficDevice,
-      fromLocal: state.trafficFromLocal || toDatetimeLocalValue(Date.now() - 3600000),
-      toLocal: state.trafficToLocal || toDatetimeLocalValue(Date.now()),
-      rangeText: state.siteTraffic?.window?.rangeText || '',
-      showHeatmapBtn: true,
-      heatmapHref: 'https://hehe.cafe/#home?heatmap=1'
-    })}</div>
+    preset: state.trafficPreset,
+    device: state.trafficDevice,
+    fromLocal: state.trafficFromLocal || toDatetimeLocalValue(Date.now() - 3600000),
+    toLocal: state.trafficToLocal || toDatetimeLocalValue(Date.now()),
+    rangeText: state.siteTraffic?.window?.rangeText || '',
+    showHeatmapBtn: true,
+    heatmapHref: 'https://hehe.cafe/#home?heatmap=1'
+  })}</div>
 
     <div id="mgr-traffic-kpis">${renderTrafficKpisMarkup()}</div>
 
@@ -1166,7 +1166,7 @@ function syncTrafficGlobe() {
     return;
   }
   const locations = Array.isArray(state.siteTraffic?.topLocations) ? state.siteTraffic.topLocations : [];
-    if (!trafficGlobeController || !host.contains(trafficGlobeController.getCanvas())) {
+  if (!trafficGlobeController || !host.contains(trafficGlobeController.getCanvas())) {
     trafficGlobeController?.destroy();
     trafficGlobeController = mountTrafficGlobe(host, {
       locations,
@@ -1244,20 +1244,20 @@ function renderArtworksTab(isAdmin) {
       <div class="mgr-drop-zone" data-drop-target="pickup_bin">Pickup Bin (Assign Café / Order)</div>
       <div class="mgr-drop-zone" data-drop-target="live_online">Add to hehe.cafe Artworks</div>
       ${activeCafes.map(c => {
-        const count = state.cafeStock.filter(s => s.cafeId === c.id && ['at_cafe', 'return_requested'].includes(s.status)).length;
-        return `<div class="mgr-drop-zone" data-drop-cafe="${esc(c.id)}">${esc(c.name)} <small class="mgr-muted">(${count})</small></div>`;
-      }).join('')}
+    const count = state.cafeStock.filter(s => s.cafeId === c.id && ['at_cafe', 'return_requested'].includes(s.status)).length;
+    return `<div class="mgr-drop-zone" data-drop-cafe="${esc(c.id)}">${esc(c.name)} <small class="mgr-muted">(${count})</small></div>`;
+  }).join('')}
     </div>` : '';
 
   const boardHtml = isKanban
     ? `<div class="mgr-kanban">${KANBAN_COLUMNS.map(([stage, label]) => {
-        const colItems = filtered.filter(a => a.stage === stage);
-        return `<section class="mgr-kanban-col" data-drop-stage="${esc(stage)}">
+      const colItems = filtered.filter(a => a.stage === stage);
+      return `<section class="mgr-kanban-col" data-drop-stage="${esc(stage)}">
           <div class="mgr-kanban-col-head"><span>${esc(label)}</span><span>${colItems.length}</span></div>
           ${colItems.map(a => {
-            const checked = state.selectedArtIds.has(a.id);
-            const ref = getRefCode(a);
-            return `<article class="mgr-kcard ${checked ? 'is-selected' : ''}" draggable="true" data-drag-art="${esc(a.id)}">
+        const checked = state.selectedArtIds.has(a.id);
+        const ref = getRefCode(a);
+        return `<article class="mgr-kcard ${checked ? 'is-selected' : ''}" draggable="true" data-drag-art="${esc(a.id)}">
               <div class="mgr-kcard-top">
                 ${a.images?.[0] ? artImgTag(a, 0, 'alt="" loading="lazy"') : ''}
                 <div style="min-width:0;flex:1">
@@ -1282,14 +1282,14 @@ function renderArtworksTab(isAdmin) {
                 </div>
               </div>
             </article>`;
-          }).join('') || '<p class="mgr-muted" style="font-size:11.5px;margin:4px 0">Drop pieces here</p>'}
+      }).join('') || '<p class="mgr-muted" style="font-size:11.5px;margin:4px 0">Drop pieces here</p>'}
         </section>`;
-      }).join('')}</div>`
+    }).join('')}</div>`
     : (filtered.length
       ? `<div class="mgr-art-grid">${filtered.map(a => {
-          const checked = state.selectedArtIds.has(a.id);
-          const ref = getRefCode(a);
-          return `<article class="mgr-art-card ${checked ? 'is-selected' : ''}" ${isAdmin ? `draggable="true" data-drag-art="${esc(a.id)}"` : ''}>
+        const checked = state.selectedArtIds.has(a.id);
+        const ref = getRefCode(a);
+        return `<article class="mgr-art-card ${checked ? 'is-selected' : ''}" ${isAdmin ? `draggable="true" data-drag-art="${esc(a.id)}"` : ''}>
             <div class="mgr-art-thumb">
               ${a.images?.[0] ? artImgTag(a, 0, `alt="${esc(a.title)}" loading="lazy"`) : ''}
               ${isAdmin ? `<label class="mgr-card-check"><input type="checkbox" data-select-art="${esc(a.id)}" ${checked ? 'checked' : ''}><span>Select</span></label>` : ''}
@@ -1320,7 +1320,7 @@ function renderArtworksTab(isAdmin) {
               </div>` : ''}
             </div>
           </article>`;
-        }).join('')}</div>`
+      }).join('')}</div>`
       : '<div class="mgr-panel"><p class="mgr-muted">No artworks match this filter yet.</p></div>');
 
   const bulkBarHtml = isAdmin && selCount > 0
@@ -1348,9 +1348,9 @@ function renderArtworksTab(isAdmin) {
     ${dropDockHtml}
     ${!isKanban ? `<div class="mgr-chips">
       ${STAGES.map(([k, label]) => {
-        const count = k === 'all' ? state.artworks.length : state.artworks.filter(a => a.stage === k).length;
-        return `<button type="button" class="mgr-chip ${state.stageFilter === k ? 'is-active' : ''}" data-action="set-stage-filter" data-stage="${k}">${esc(label)} (${count})</button>`;
-      }).join('')}
+    const count = k === 'all' ? state.artworks.length : state.artworks.filter(a => a.stage === k).length;
+    return `<button type="button" class="mgr-chip ${state.stageFilter === k ? 'is-active' : ''}" data-action="set-stage-filter" data-stage="${k}">${esc(label)} (${count})</button>`;
+  }).join('')}
     </div>` : ''}
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
       <input id="mgr-art-search" type="search" value="${esc(state.artSearch)}" placeholder="Filter by #Ref, title, genre, artist, or café…" style="width:100%;max-width:380px;padding:7px 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface)">
@@ -1384,10 +1384,10 @@ function renderBinsTab(isAdmin) {
         <span class="mgr-pill is-delivery_bin">${items.length} ${items.length === 1 ? 'piece' : 'pieces'}</span>
       </div>
       ${items.map(item => {
-        const curStep = item.binStatus || 'selected';
-        const curIdx = Math.max(0, BIN_STEP_LABELS.findIndex(([k]) => k === curStep));
-        const ref = getRefCode(item);
-        return `<div class="mgr-bin-item">
+    const curStep = item.binStatus || 'selected';
+    const curIdx = Math.max(0, BIN_STEP_LABELS.findIndex(([k]) => k === curStep));
+    const ref = getRefCode(item);
+    return `<div class="mgr-bin-item">
           <div class="mgr-bin-row">
             ${item.images?.[0] ? artImgTag(item, 0, 'alt=""') : ''}
             <div style="flex:1;min-width:0">
@@ -1416,7 +1416,7 @@ function renderBinsTab(isAdmin) {
             ${isAdmin ? `<button type="button" class="mgr-btn outline small" data-action="open-bin-modal" data-id="${esc(item.id)}">Change target</button>` : ''}
           </div>
         </div>`;
-      }).join('')}
+  }).join('')}
     </section>`).join('')}</div>` : '<div class="mgr-panel"><p class="mgr-muted">No artworks queued in pickup bins yet. Drag an artwork onto Pickup Bin in the Artworks tab or select items and put them in a bin.</p></div>'}`;
 }
 
@@ -1528,8 +1528,8 @@ function renderCafeDetailView(cafe) {
         </div>
       </div>
       ${batches.length ? batches.map(b => {
-        const hasActive = b.activeItems.length > 0;
-        return `<div class="mgr-batch-card">
+    const hasActive = b.activeItems.length > 0;
+    return `<div class="mgr-batch-card">
           <div class="mgr-batch-head">
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1553,7 +1553,7 @@ function renderCafeDetailView(cafe) {
             </div>`).join('')}
           </div>
         </div>`;
-      }).join('') : '<p class="mgr-muted">No batches dispatched to this café yet.</p>'}
+  }).join('') : '<p class="mgr-muted">No batches dispatched to this café yet.</p>'}
     </section>`;
 }
 
@@ -1625,9 +1625,9 @@ function renderCafesTab(isAdmin) {
     </div>
 
     ${state.cafes.length ? `<div class="mgr-cafe-grid">${state.cafes.map(c => {
-      const stat = cafeStatsById.get(c.id) || { activeStock: 0, oldestActiveDays: 0, soldUnits: 0, returnedUnits: 0, soldRevenue: 0, sellThroughPct: 0 };
-      const cActive = activeStock.filter(s => s.cafeId === c.id).length;
-      return `<article class="mgr-cafe-card">
+    const stat = cafeStatsById.get(c.id) || { activeStock: 0, oldestActiveDays: 0, soldUnits: 0, returnedUnits: 0, soldRevenue: 0, sellThroughPct: 0 };
+    const cActive = activeStock.filter(s => s.cafeId === c.id).length;
+    return `<article class="mgr-cafe-card">
         <div class="mgr-cafe-card-top">
           <div>
             <h2 style="font-size:15.5px">${esc(c.name)}</h2>
@@ -1649,7 +1649,7 @@ function renderCafesTab(isAdmin) {
           </div>
         </div>
       </article>`;
-    }).join('')}</div>` : '<div class="mgr-panel"><p class="mgr-muted">Add your first partner café above.</p></div>'}
+  }).join('')}</div>` : '<div class="mgr-panel"><p class="mgr-muted">Add your first partner café above.</p></div>'}
 
     <section class="mgr-panel">
       <h2>Active shelf inventory across cafés (${activeStock.length})</h2>
@@ -1851,8 +1851,8 @@ function render() {
         ${navItems.map(([id, label, count]) => `<button type="button" class="mgr-nav-btn ${state.tab === id ? 'is-active' : ''}" data-action="nav-tab" data-tab="${id}">
           <span class="mgr-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || ''}</svg><span>${esc(label)}</span></span>
           ${count !== null && count !== undefined
-            ? `<span class="mgr-nav-count" data-nav-badge="${esc(id)}" ${count > 0 || id === 'artworks' || id === 'site' || id === 'bins' || id === 'cafes' ? '' : 'hidden'}>${count > 0 || id === 'artworks' || id === 'site' || id === 'bins' || id === 'cafes' ? count : ''}</span>`
-            : ''}
+      ? `<span class="mgr-nav-count" data-nav-badge="${esc(id)}" ${count > 0 || id === 'artworks' || id === 'site' || id === 'bins' || id === 'cafes' ? '' : 'hidden'}>${count > 0 || id === 'artworks' || id === 'site' || id === 'bins' || id === 'cafes' ? count : ''}</span>`
+      : ''}
         </button>`).join('')}
       </nav>
       <div class="mgr-sidebar-foot">
@@ -1882,8 +1882,8 @@ function render() {
       <svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[id] || ''}</svg>
       <span>${esc(label)}</span>
       ${count !== null && count !== undefined
-        ? `<span class="mgr-bnav-dot" data-nav-badge="${esc(id)}" ${count > 0 ? '' : 'hidden'}>${count > 0 ? count : ''}</span>`
-        : ''}
+          ? `<span class="mgr-bnav-dot" data-nav-badge="${esc(id)}" ${count > 0 ? '' : 'hidden'}>${count > 0 ? count : ''}</span>`
+          : ''}
     </button>`).join('')}
   </nav>`;
   syncTrafficGlobe();
@@ -1977,8 +1977,8 @@ function renderStockSchedulePanel(rawSched) {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span class="mgr-schedule-clock" data-mgr-schedule-clock>${esc(clockLabel)}</span>
           ${s.autoRefreshEnabled && !s.paused
-            ? '<button type="button" class="mgr-btn outline small" data-action="schedule-pause">Pause refresh</button>'
-            : `<button type="button" class="mgr-btn accent small" data-action="schedule-resume">${s.paused ? 'Resume refresh' : 'Start auto-refresh'}</button>`}
+      ? '<button type="button" class="mgr-btn outline small" data-action="schedule-pause">Pause refresh</button>'
+      : `<button type="button" class="mgr-btn accent small" data-action="schedule-resume">${s.paused ? 'Resume refresh' : 'Start auto-refresh'}</button>`}
           <button type="button" class="mgr-btn outline small" data-action="schedule-toggle-timer" data-show="${s.showTimerOnSite ? '0' : '1'}">${s.showTimerOnSite ? 'Hide timer on site' : 'Show timer on site'}</button>
         </div>
       </div>
@@ -2052,16 +2052,16 @@ function renderSiteStockTab() {
       ${filtered.length ? `<div class="mgr-table-wrap"><table class="mgr-table">
         <thead><tr><th>Artwork</th><th>Ref #</th><th>Price</th><th>Site status</th><th>Buyer</th><th>Cycles</th><th>Actions</th></tr></thead>
         <tbody>${filtered.map(p => {
-          const statusBadge = p.realSold
-            ? '<span class="mgr-pill is-sold">Sold</span>'
-            : p.visible
-              ? '<span class="mgr-pill is-live_online">In stock</span>'
-              : '<span class="mgr-pill is-curated">Warehouse / Hidden</span>';
-          const buyerHtml = p.realSold
-            ? (p.buyer ? buyerDetailsMarkup(p.buyer, { compact: true }) : '<span class="mgr-muted">Manual / studio sale</span>')
-            : '<span class="mgr-muted">—</span>';
-          const imgSrc = p.backupImages?.[0] || p.images?.[0] || '';
-          return `<tr>
+    const statusBadge = p.realSold
+      ? '<span class="mgr-pill is-sold">Sold</span>'
+      : p.visible
+        ? '<span class="mgr-pill is-live_online">In stock</span>'
+        : '<span class="mgr-pill is-curated">Warehouse / Hidden</span>';
+    const buyerHtml = p.realSold
+      ? (p.buyer ? buyerDetailsMarkup(p.buyer, { compact: true }) : '<span class="mgr-muted">Manual / studio sale</span>')
+      : '<span class="mgr-muted">—</span>';
+    const imgSrc = p.backupImages?.[0] || p.images?.[0] || '';
+    return `<tr>
             <td>
               <div style="display:flex;align-items:center;gap:10px;min-width:190px">
                 ${imgSrc ? `<img src="${esc(imgSrc)}" alt="" style="width:42px;height:42px;border-radius:7px;object-fit:cover;border:1px solid var(--line);flex-shrink:0">` : ''}
@@ -2084,7 +2084,7 @@ function renderSiteStockTab() {
               </div>
             </td>
           </tr>`;
-        }).join('')}</tbody>
+  }).join('')}</tbody>
       </table></div>` : '<p class="mgr-muted">No site stock records match this filter. Click "Sync from site" or "+ Import from warehouse" above.</p>'}
     </section>`;
 }
@@ -2135,8 +2135,8 @@ function renderCustomersTab() {
       ${filteredBuyers.length ? `<div class="mgr-table-wrap"><table class="mgr-table">
         <thead><tr><th>Buyer</th><th>Contact</th><th>Shipping location</th><th>Orders</th><th>Total spent</th><th>Purchased artworks</th></tr></thead>
         <tbody>${filteredBuyers.map(b => {
-          const wa = waPhoneHref(b.phone);
-          return `<tr>
+      const wa = waPhoneHref(b.phone);
+      return `<tr>
             <td><strong>${esc(b.name || 'Customer')}</strong><div class="mgr-art-meta">Last order ${fmtDateTime(b.lastOrderAt)}</div></td>
             <td>
               <div class="mgr-contact-links" style="display:grid;gap:2px">
@@ -2153,7 +2153,7 @@ function renderCustomersTab() {
               <div style="display:flex;flex-wrap:wrap;gap:5px">${(b.items || []).map(it => `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface-soft);font-size:11.5px">${refPillMarkup(it.refNumber, findArtIdByRef(it.refNumber, it.title))}<span>${esc(it.title)}</span></span>`).join('')}</div>
             </td>
           </tr>`;
-        }).join('')}</tbody>
+    }).join('')}</tbody>
       </table></div>` : '<p class="mgr-muted">No recorded buyers match this search yet.</p>'}
     </section>`;
   } else {
@@ -2172,14 +2172,14 @@ function renderCustomersTab() {
     const stageLabels = { browsing: 'Browsing', bag_open: 'Opened bag', checkout: 'Started checkout', ordered: 'Ordered' };
     contentHtml = filteredBags.length
       ? `<div class="mgr-bag-grid">${filteredBags.map(b => {
-          const wa = waPhoneHref(b.phone);
-          const statusCls = b.liveStatus === 'abandoned' ? 'is-abandoned' : b.liveStatus === 'active' ? 'is-active' : 'is-converted';
-          const statusText = b.liveStatus === 'abandoned'
-            ? `Abandoned · ${fmtIdleDuration(b.minutesIdle)}`
-            : b.liveStatus === 'active'
-              ? `In bag · ${fmtIdleDuration(b.minutesIdle)}`
-              : 'Checked out';
-          return `<article class="mgr-bag-card ${b.liveStatus === 'abandoned' ? 'is-abandoned' : ''}">
+        const wa = waPhoneHref(b.phone);
+        const statusCls = b.liveStatus === 'abandoned' ? 'is-abandoned' : b.liveStatus === 'active' ? 'is-active' : 'is-converted';
+        const statusText = b.liveStatus === 'abandoned'
+          ? `Abandoned · ${fmtIdleDuration(b.minutesIdle)}`
+          : b.liveStatus === 'active'
+            ? `In bag · ${fmtIdleDuration(b.minutesIdle)}`
+            : 'Checked out';
+        return `<article class="mgr-bag-card ${b.liveStatus === 'abandoned' ? 'is-abandoned' : ''}">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
               <div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
@@ -2215,7 +2215,7 @@ function renderCustomersTab() {
               ${b.convertedOrderId ? `<span class="mgr-pill is-sold">Order #${esc(String(b.convertedOrderId).slice(-8).toUpperCase())}</span>` : ''}
             </div>
           </article>`;
-        }).join('')}</div>`
+      }).join('')}</div>`
       : '<div class="mgr-panel"><p class="mgr-muted">No tracked bags match this filter yet. Live storefront visitors who add items to their bag will appear here automatically.</p></div>';
   }
 
@@ -2577,19 +2577,19 @@ function renderReconcileModalBody() {
       </div>
       <div class="mgr-recon-list">
         ${items.map(s => {
-          const isRet = rm.returnedIds.has(s.id);
-          const priceVal = rm.priceOverrides[s.id] ?? s.price ?? 0;
-          return `<div class="mgr-recon-row ${isRet ? 'is-returning' : 'is-inferred-sold'}">
+    const isRet = rm.returnedIds.has(s.id);
+    const priceVal = rm.priceOverrides[s.id] ?? s.price ?? 0;
+    return `<div class="mgr-recon-row ${isRet ? 'is-returning' : 'is-inferred-sold'}">
             <label style="display:flex;align-items:center;gap:8px;flex:1;min-width:190px;cursor:pointer">
               <input type="checkbox" data-recon-toggle="${esc(s.id)}" style="width:16px;height:16px;accent-color:var(--danger)" ${isRet ? 'checked' : ''}>
               <span class="mgr-ref-pill">#${esc(s.refNumber || '—')}</span>
               <span><strong>${esc(s.title)}</strong><br><small class="mgr-muted">${esc(s.artistName)} · ${esc(s.genre)}</small></span>
             </label>
             ${isRet
-              ? '<span class="mgr-pill is-returned">Returning unsold</span>'
-              : `<div style="display:flex;align-items:center;gap:6px"><span class="mgr-pill is-live_online">Auto-Sold</span><input type="number" min="1" step="0.01" data-recon-price="${esc(s.id)}" value="${priceVal}" style="width:90px;padding:5px 7px;border:1px solid var(--line-strong);border-radius:6px;font:500 12px Inter,sans-serif" title="Final sale price (₹)"></div>`}
+        ? '<span class="mgr-pill is-returned">Returning unsold</span>'
+        : `<div style="display:flex;align-items:center;gap:6px"><span class="mgr-pill is-live_online">Auto-Sold</span><input type="number" min="1" step="0.01" data-recon-price="${esc(s.id)}" value="${priceVal}" style="width:90px;padding:5px 7px;border:1px solid var(--line-strong);border-radius:6px;font:500 12px Inter,sans-serif" title="Final sale price (₹)"></div>`}
           </div>`;
-        }).join('')}
+  }).join('')}
       </div>
       <label class="mgr-field">Return note / reason<input name="returnReason" maxlength="250" value="${esc(rm.returnReason || 'Unsold batch rotation')}"></label>
       <div class="mgr-recon-summary">
@@ -3690,7 +3690,7 @@ function hasManagerAccess() {
   if (!location.pathname.includes('/manager/' + MANAGER_ACCESS_SLUG)) return false;
   const paramKey = new URLSearchParams(location.search).get('k');
   if (paramKey === MANAGER_ACCESS_KEY) {
-    try { sessionStorage.setItem(MANAGER_GATE_STORAGE_KEY, MANAGER_ACCESS_KEY); } catch {}
+    try { sessionStorage.setItem(MANAGER_GATE_STORAGE_KEY, MANAGER_ACCESS_KEY); } catch { }
     return true;
   }
   try {

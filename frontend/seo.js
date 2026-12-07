@@ -8,6 +8,7 @@ const DEFAULT_DESC = 'Collect original handmade clay fridge magnets, miniature p
 const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1';
 const NOINDEX_FOLLOW = 'noindex, follow';
 const NOINDEX_NOFOLLOW = 'noindex, nofollow';
+const KNOWN_PAGES = new Set(['home', 'shop', 'collection', 'search', 'product', 'artists', 'artist', 'about', 'info', 'admin', 'account', 'checkout']);
 
 /** Resolve a storefront image path into a crawler-safe HTTPS URL. */
 export function absoluteAssetUrl(src, origin = SITE_ORIGIN) {
@@ -25,9 +26,13 @@ function summarize(text = '', fallback = DEFAULT_DESC, maxLen = 160) {
   return `${base.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-function productOfferNode(p, origin = SITE_ORIGIN) {
+function routeUrl(pathSuffix, hashFallback, usePathUrl = false) {
+  return usePathUrl ? `${SITE_ORIGIN}${pathSuffix}` : `${SITE_ORIGIN}/${hashFallback}`;
+}
+
+function productOfferNode(p, origin = SITE_ORIGIN, usePathUrl = false) {
   const artist = String(p.artist || 'Suprita Chatterjee').trim() || 'Suprita Chatterjee';
-  const url = `${origin}/#product/${encodeURIComponent(p.id)}`;
+  const url = usePathUrl ? `${origin}/product/${encodeURIComponent(p.id)}` : `${origin}/#product/${encodeURIComponent(p.id)}`;
   return {
     '@type': 'Product',
     name: p.title || 'Original Artwork',
@@ -59,22 +64,61 @@ function productOfferNode(p, origin = SITE_ORIGIN) {
   };
 }
 
+function storeReviewsSchema(reviews = []) {
+  const valid = (Array.isArray(reviews) ? reviews : [])
+    .filter(r => r && Number(r.rating) >= 1 && Number(r.rating) <= 5 && String(r.comment || '').trim());
+  if (!valid.length) return {};
+  const sum = valid.reduce((n, r) => n + Number(r.rating), 0);
+  const avg = Math.round((sum / valid.length) * 10) / 10;
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: String(avg),
+      reviewCount: String(valid.length),
+      bestRating: '5',
+      worstRating: '1'
+    },
+    review: valid.slice(0, 5).map(r => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: String(r.authorName || 'Collector').slice(0, 60) },
+      reviewRating: { '@type': 'Rating', ratingValue: String(Math.round(Number(r.rating))), bestRating: '5', worstRating: '1' },
+      reviewBody: summarize(r.comment, '', 300)
+    }))
+  };
+}
+
 /** Build title, meta descriptions, robots directives, OG tags & JSON-LD for a storefront route. */
-export function buildRouteSEO({ page = 'home', id = '', products = [], artists = [], content = {} } = {}) {
+export function buildRouteSEO({ page = 'home', id = '', products = [], artists = [], content = {}, reviews = [], usePathUrl = false } = {}) {
   const visibleProducts = (Array.isArray(products) ? products : []).filter(p => p && p.visible !== false && !p.archived);
   const visibleArtists = Array.isArray(artists) ? artists.filter(Boolean) : [];
   const canonical = `${SITE_ORIGIN}/`;
+  const seoTitleOverride = String(content?.seo?.homeTitle || '').trim();
+  const seoDescOverride = String(content?.seo?.homeDescription || '').trim();
+  const seoOgOverride = String(content?.seo?.ogImage || '').trim();
+  const resolvedDefaultTitle = seoTitleOverride || DEFAULT_TITLE;
+  const resolvedDefaultDesc = seoDescOverride || DEFAULT_DESC;
+  const resolvedDefaultOg = seoOgOverride ? absoluteAssetUrl(seoOgOverride) : DEFAULT_OG_IMAGE;
+
   const base = {
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESC,
+    title: resolvedDefaultTitle,
+    description: resolvedDefaultDesc,
     robots: INDEX_ROBOTS,
     canonical,
     ogUrl: canonical,
     ogType: 'website',
-    ogImage: DEFAULT_OG_IMAGE,
+    ogImage: resolvedDefaultOg,
     ogImageAlt: 'Two Cats in a Meadow Frame — handmade clay magnet by Suprita Chatterjee at hehe.cafe',
     jsonLd: null
   };
+
+  if (!KNOWN_PAGES.has(page)) {
+    return {
+      ...base,
+      title: 'Page not found | hehe.cafe',
+      robots: NOINDEX_NOFOLLOW,
+      jsonLd: null
+    };
+  }
 
   if (['admin', 'account', 'checkout'].includes(page)) {
     const pageName = page === 'admin' ? 'Studio Admin' : page === 'checkout' ? 'Checkout' : 'Your Account';
@@ -93,7 +137,7 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
     return {
       ...base,
       title: q ? `Search: ${q} | hehe.cafe` : 'Search Artworks | hehe.cafe',
-      description: q ? `Browse handmade artworks matching "${q}" at hehe.cafe.` : DEFAULT_DESC,
+      description: q ? `Browse handmade artworks matching "${q}" at hehe.cafe.` : resolvedDefaultDesc,
       robots: NOINDEX_FOLLOW
     };
   }
@@ -103,19 +147,21 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
     if (!p) {
       return {
         ...base,
-        title: 'Artwork | hehe.cafe',
-        description: DEFAULT_DESC
+        title: 'Artwork not found | hehe.cafe',
+        description: resolvedDefaultDesc,
+        robots: NOINDEX_NOFOLLOW
       };
     }
     const artist = String(p.artist || 'Suprita Chatterjee').trim() || 'Suprita Chatterjee';
     const productType = String(p.productType || 'Handmade Artwork').trim();
-    const productUrl = `${SITE_ORIGIN}/#product/${encodeURIComponent(p.id)}`;
+    const productUrl = routeUrl(`/product/${encodeURIComponent(p.id)}`, `#product/${encodeURIComponent(p.id)}`, usePathUrl);
     const priceLabel = Number.isFinite(Number(p.price)) ? `₹${p.price}` : '';
     const descFallback = `${p.title} (${productType}) by ${artist}.${p.material ? ` ${p.material}.` : ''} Shipped via India Post for ₹${SHIPPING_CHARGE}.`;
     return {
       ...base,
       title: `${p.title} by ${artist}${priceLabel ? ` — ${priceLabel}` : ''} | hehe.cafe`,
       description: summarize(p.description, descFallback),
+      canonical: usePathUrl ? productUrl : canonical,
       ogType: 'product',
       ogUrl: productUrl,
       ogImage: absoluteAssetUrl(p.images?.[0]),
@@ -124,14 +170,14 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
         '@context': 'https://schema.org',
         '@graph': [
           {
-            ...productOfferNode(p),
+            ...productOfferNode(p, SITE_ORIGIN, usePathUrl),
             '@id': productUrl
           },
           {
             '@type': 'BreadcrumbList',
             itemListElement: [
               { '@type': 'ListItem', position: 1, name: 'hehe.cafe', item: canonical },
-              { '@type': 'ListItem', position: 2, name: 'All artworks', item: `${SITE_ORIGIN}/#shop` },
+              { '@type': 'ListItem', position: 2, name: 'All artworks', item: routeUrl('/shop', '#shop', usePathUrl) },
               { '@type': 'ListItem', position: 3, name: p.title, item: productUrl }
             ]
           }
@@ -141,16 +187,18 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
   }
 
   if (page === 'artists') {
+    const artistsUrl = routeUrl('/artists', '#artists', usePathUrl);
     return {
       ...base,
       title: 'Independent Artists — Meet the Makers | hehe.cafe',
       description: summarize(content?.artists?.description, 'Meet the independent Indian artists crafting handmade clay magnets, miniature paintings, and studio editions at hehe.cafe.'),
-      ogUrl: `${SITE_ORIGIN}/#artists`,
+      canonical: usePathUrl ? artistsUrl : canonical,
+      ogUrl: artistsUrl,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: 'Independent Artists | hehe.cafe',
-        url: `${SITE_ORIGIN}/#artists`,
+        url: artistsUrl,
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: visibleArtists.slice(0, 20).map((a, idx) => ({
@@ -161,7 +209,7 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
               name: a.name,
               description: summarize(a.oneLiner || a.about, a.style || 'Independent Studio Artist'),
               image: absoluteAssetUrl(a.coverImage || a.photo),
-              url: `${SITE_ORIGIN}/#artist/${encodeURIComponent(a.id || artistSlug(a.name))}`
+              url: routeUrl(`/artist/${encodeURIComponent(a.id || artistSlug(a.name))}`, `#artist/${encodeURIComponent(a.id || artistSlug(a.name))}`, usePathUrl)
             }
           }))
         }
@@ -174,15 +222,17 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
     if (!artist) {
       return {
         ...base,
-        title: 'Artist Profile | hehe.cafe'
+        title: 'Artist not found | hehe.cafe',
+        robots: NOINDEX_NOFOLLOW
       };
     }
-    const artistUrl = `${SITE_ORIGIN}/#artist/${encodeURIComponent(artist.id || id)}`;
+    const artistUrl = routeUrl(`/artist/${encodeURIComponent(artist.id || id)}`, `#artist/${encodeURIComponent(artist.id || id)}`, usePathUrl);
     const sameAs = [artist.instagram, artist.website].filter(u => typeof u === 'string' && /^https:\/\//i.test(u));
     return {
       ...base,
       title: `${artist.name} — ${artist.style || 'Independent Studio Artist'} | hehe.cafe`,
       description: summarize(artist.about || artist.oneLiner, `Original handmade artworks by ${artist.name} on hehe.cafe.`),
+      canonical: usePathUrl ? artistUrl : canonical,
       ogType: 'profile',
       ogUrl: artistUrl,
       ogImage: absoluteAssetUrl(artist.coverImage || artist.photo),
@@ -205,7 +255,7 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
             '@type': 'BreadcrumbList',
             itemListElement: [
               { '@type': 'ListItem', position: 1, name: 'hehe.cafe', item: canonical },
-              { '@type': 'ListItem', position: 2, name: 'Artists', item: `${SITE_ORIGIN}/#artists` },
+              { '@type': 'ListItem', position: 2, name: 'Artists', item: routeUrl('/artists', '#artists', usePathUrl) },
               { '@type': 'ListItem', position: 3, name: artist.name, item: artistUrl }
             ]
           }
@@ -216,16 +266,24 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
 
   if (page === 'info') {
     const validPolicy = ['contact', 'shipping', 'refunds', 'privacy', 'terms'].includes(id);
-    const title = (validPolicy && content?.pages?.[`${id}Title`]) || 'Studio Information';
-    const rawBody = (validPolicy && content?.pages?.[`${id}Body`]) || '';
+    if (!validPolicy) {
+      return {
+        ...base,
+        title: 'Page not found | hehe.cafe',
+        robots: NOINDEX_NOFOLLOW
+      };
+    }
+    const title = content?.pages?.[`${id}Title`] || 'Studio Information';
+    const rawBody = content?.pages?.[`${id}Body`] || '';
     const cleanedBody = String(rawBody).replace(/^Last updated:.*$/im, '').trim();
-    const infoUrl = validPolicy ? `${SITE_ORIGIN}/#info/${id}` : canonical;
+    const infoUrl = routeUrl(`/info/${id}`, `#info/${id}`, usePathUrl);
     return {
       ...base,
       title: `${title} | hehe.cafe`,
       description: summarize(cleanedBody, `${title} for hehe.cafe online art storefront.`),
+      canonical: usePathUrl ? infoUrl : canonical,
       ogUrl: infoUrl,
-      jsonLd: validPolicy ? {
+      jsonLd: {
         '@context': 'https://schema.org',
         '@graph': [
           {
@@ -241,42 +299,48 @@ export function buildRouteSEO({ page = 'home', id = '', products = [], artists =
             ]
           }
         ]
-      } : null
+      }
     };
   }
 
   if (page === 'about') {
+    const aboutUrl = routeUrl('/about', '#about', usePathUrl);
     return {
       ...base,
       title: 'About hehe.cafe — Artist-Direct Handmade Art Gallery in India',
-      description: summarize(content?.story?.text1, DEFAULT_DESC),
-      ogUrl: `${SITE_ORIGIN}/#about`,
+      description: summarize(content?.story?.text1, resolvedDefaultDesc),
+      canonical: usePathUrl ? aboutUrl : canonical,
+      ogUrl: aboutUrl,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'AboutPage',
         name: 'About hehe.cafe',
-        url: `${SITE_ORIGIN}/#about`
+        url: aboutUrl
       }
     };
   }
 
   const isShop = ['shop', 'collection'].includes(page);
+  const targetUrl = isShop ? routeUrl('/shop', '#shop', usePathUrl) : canonical;
   const items = visibleProducts.slice(0, 20).map((p, idx) => ({
     '@type': 'ListItem',
     position: idx + 1,
-    item: productOfferNode(p)
+    item: productOfferNode(p, SITE_ORIGIN, usePathUrl)
   }));
+  const reviewNodes = storeReviewsSchema(reviews);
   return {
     ...base,
-    title: isShop ? 'All Artworks — Handmade Clay Magnets & Original Paintings | hehe.cafe' : DEFAULT_TITLE,
-    description: isShop ? summarize(content?.home?.shopDescription, DEFAULT_DESC) : DEFAULT_DESC,
-    ogUrl: isShop ? `${SITE_ORIGIN}/#shop` : canonical,
+    title: isShop ? 'All Artworks — Handmade Clay Magnets & Original Paintings | hehe.cafe' : resolvedDefaultTitle,
+    description: isShop ? summarize(content?.home?.shopDescription, resolvedDefaultDesc) : resolvedDefaultDesc,
+    canonical: usePathUrl ? targetUrl : canonical,
+    ogUrl: targetUrl,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: isShop ? 'All Artworks | hehe.cafe' : 'hehe.cafe Online Art Gallery',
-      url: isShop ? `${SITE_ORIGIN}/#shop` : canonical,
-      description: DEFAULT_DESC,
+      url: targetUrl,
+      description: resolvedDefaultDesc,
+      ...reviewNodes,
       mainEntity: {
         '@type': 'ItemList',
         numberOfItems: visibleProducts.length,
