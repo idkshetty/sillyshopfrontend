@@ -39,12 +39,15 @@ class LanyardBody {
     this.lastTick = 0;
     this.destroyed = false;
 
+    this.root._lanyardBody = this;
     this.root.classList.add('has-lanyard-physics');
     this.bindEvents();
 
-    // Subtle natural entrance sway when mounted
-    const dir = index % 2 === 0 ? 1 : -1;
-    this.impulse(dir * (36 + (index % 3) * 10), dir * 3.5);
+    // Subtle natural entrance sway when mounted (skip when FLIP flight is landing)
+    if (this.root.closest('.artist-detail-page')?.dataset.artistFlightActive !== '1') {
+      const dir = index % 2 === 0 ? 1 : -1;
+      this.impulse(dir * (36 + (index % 3) * 10), dir * 3.5);
+    }
   }
 
   get strapLength() {
@@ -67,6 +70,7 @@ class LanyardBody {
   tick = now => {
     this.rafId = 0;
     if (this.destroyed || !this.root.isConnected) return;
+    if (this.root.dataset.flightBusy === '1') return;
 
     const dt = Math.min(0.033, Math.max(0.004, (now - this.lastTick) / 1000));
     this.lastTick = now;
@@ -118,7 +122,7 @@ class LanyardBody {
   };
 
   applyTransform() {
-    if (!this.pass) return;
+    if (!this.pass || this.root.dataset.flightBusy === '1') return;
     // Strap rotates a fraction of the badge's swing from its top anchor
     const strapAngle = this.angle * 0.30;
     const strapRad = (strapAngle * Math.PI) / 180;

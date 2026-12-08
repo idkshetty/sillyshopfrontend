@@ -3039,31 +3039,18 @@ function launchArtistPassTransition(card, href) {
   routeScrollMemory.set(routeScrollKey(href), 0);
   if (!card || !href || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   const passEl = card.querySelector('.artist-lanyard-pass') || card;
+  const prevTransform = passEl.style.transform;
+  passEl.style.transform = '';
   const fromRect = passEl.getBoundingClientRect();
+  passEl.style.transform = prevTransform;
   if (fromRect.width < 10 || fromRect.height < 10) return false;
   if (pendingArtistPassFlight) {
     clearTimeout(pendingArtistPassFlight.timer);
-    pendingArtistPassFlight.flight?.remove();
-    if (pendingArtistPassFlight.sourceEl?.isConnected) pendingArtistPassFlight.sourceEl.style.visibility = '';
     pendingArtistPassFlight = null;
   }
-  const flight = passEl.cloneNode(true);
-  flight.classList.add('artist-pass-flight');
-  flight.style.left = `${fromRect.left}px`;
-  flight.style.top = `${fromRect.top}px`;
-  flight.style.width = `${fromRect.width}px`;
-  flight.style.height = `${fromRect.height}px`;
-  flight.style.borderRadius = getComputedStyle(passEl).borderRadius || '24px';
-  document.body.append(flight);
-  passEl.style.visibility = 'hidden';
   pendingArtistPassFlight = {
-    flight,
-    sourceEl: passEl,
     fromRect,
     timer: setTimeout(() => {
-      if (!pendingArtistPassFlight) return;
-      pendingArtistPassFlight.flight?.remove();
-      if (pendingArtistPassFlight.sourceEl?.isConnected) pendingArtistPassFlight.sourceEl.style.visibility = '';
       pendingArtistPassFlight = null;
     }, 1400)
   };
@@ -3073,47 +3060,72 @@ function launchArtistPassTransition(card, href) {
 
 function completeArtistPassFlight() {
   if (!pendingArtistPassFlight) return;
-  const { flight, sourceEl, fromRect, timer } = pendingArtistPassFlight;
+  const { fromRect, timer } = pendingArtistPassFlight;
   clearTimeout(timer);
   pendingArtistPassFlight = null;
-  const destPass = document.querySelector('.artist-pass-stage .artist-lanyard-pass');
-  const destStrap = document.querySelector('.artist-pass-stage .lanyard-strap');
+  const destWrap = document.querySelector('.artist-pass-stage .artist-lanyard-wrap');
+  const destPass = destWrap?.querySelector('.artist-lanyard-pass');
+  const destStrap = destWrap?.querySelector('.lanyard-strap');
+  const destOverlay = destPass?.querySelector('.artist-lanyard-overlay');
   const details = document.querySelector('.artist-pass-details');
   const works = document.querySelector('.artist-works-reveal');
-  if (!destPass) {
-    if (sourceEl?.isConnected) sourceEl.style.visibility = '';
-    flight.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.catch(() => { }).finally(() => flight.remove());
+  const detailPage = document.querySelector('.artist-detail-page');
+  if (!destWrap || !destPass) return;
+
+  destWrap.dataset.flightBusy = '1';
+  if (detailPage) detailPage.dataset.artistFlightActive = '1';
+
+  // Mark detail cards as already revealed so scroll-reveal doesn't double-animate
+  details?.querySelectorAll('.artist-profile-banner, .artist-custom-section-card').forEach(el => {
+    el.classList.add('is-revealed', 'is-reveal-settled');
+  });
+
+  const toRect = destPass.getBoundingClientRect();
+  if (toRect.width < 10 || toRect.height < 10) {
+    delete destWrap.dataset.flightBusy;
+    if (detailPage) delete detailPage.dataset.artistFlightActive;
     return;
   }
-  details?.classList.add('is-flight-entering');
-  works?.classList.add('is-flight-entering');
-  destPass.style.visibility = 'hidden';
-  if (destStrap) destStrap.style.opacity = '0';
-  const toRect = destPass.getBoundingClientRect();
-  const fromRadius = flight.style.borderRadius || getComputedStyle(flight).borderRadius || '24px';
-  const toRadius = getComputedStyle(destPass).borderRadius || '24px';
-  const anim = flight.animate([
-    { left: `${fromRect.left}px`, top: `${fromRect.top}px`, width: `${fromRect.width}px`, height: `${fromRect.height}px`, borderRadius: fromRadius },
-    { left: `${toRect.left}px`, top: `${toRect.top}px`, width: `${toRect.width}px`, height: `${toRect.height}px`, borderRadius: toRadius }
-  ], { duration: 440, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    details?.classList.remove('is-flight-entering');
-    works?.classList.remove('is-flight-entering');
-    if (destStrap) {
-      destStrap.style.transition = 'opacity .28s ease .16s';
-      destStrap.style.opacity = '1';
-    }
-  }));
+
+  const dx = fromRect.left - toRect.left;
+  const dy = fromRect.top - toRect.top;
+  const sx = fromRect.width / toRect.width;
+  const sy = fromRect.height / toRect.height;
+
+  destPass.style.transformOrigin = 'top left';
+  const anim = destPass.animate(
+    [
+      { transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)' }
+    ],
+    { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'none' }
+  );
+
+  destOverlay?.animate(
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 300, delay: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+  );
+
+  destStrap?.animate(
+    [{ opacity: 0, transform: 'translate3d(0, -16px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
+    { duration: 360, delay: 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+  );
+
+  details?.animate(
+    [{ opacity: 0, transform: 'translate3d(24px, 0, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
+    { duration: 460, delay: 90, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+  );
+
+  works?.animate(
+    [{ opacity: 0, transform: 'translate3d(0, 22px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
+    { duration: 500, delay: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+  );
+
   anim.finished.catch(() => { }).finally(() => {
-    destPass.style.visibility = '';
-    if (destStrap) {
-      destStrap.style.opacity = '';
-      destStrap.style.transition = '';
-    }
-    details?.classList.remove('is-flight-entering');
-    works?.classList.remove('is-flight-entering');
-    if (sourceEl?.isConnected) sourceEl.style.visibility = '';
-    flight.remove();
+    destPass.style.transformOrigin = '';
+    delete destWrap.dataset.flightBusy;
+    if (detailPage) delete detailPage.dataset.artistFlightActive;
+    destWrap._lanyardBody?.impulse(22, 1.5);
   });
 }
 
@@ -3974,15 +3986,34 @@ window.addEventListener('hashchange', () => {
   $('mobile-menu').hidden = true;
   document.querySelector('[data-action="menu"]').setAttribute('aria-expanded', 'false');
   if (!smoothCheckoutNav) closeDialogs();
-  render();
-  const { page } = route();
-  if (['product', 'checkout', 'info'].includes(page) && !routeScrollMemory.get(nextKey)) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+  const nextPage = route().page;
+  const useViewTransition = typeof document.startViewTransition === 'function'
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    && !pendingArtistPassFlight
+    && !$('main').dataset.smoothNav
+    && !smoothCheckoutNav
+    && nextPage !== 'admin'
+    && lastRenderedPage !== 'admin';
+  const commitRouteChange = () => {
+    render();
+    const { page } = route();
+    if (['product', 'checkout', 'info'].includes(page) && !routeScrollMemory.get(nextKey)) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } else {
+      restoreRouteScroll(nextKey, { fallbackTop: 0 });
+    }
+    completeArtistPassFlight();
+    if (!smoothCheckoutNav) $('main').focus({ preventScroll: true });
+  };
+  if (useViewTransition) {
+    try {
+      document.startViewTransition(() => { commitRouteChange(); });
+    } catch {
+      commitRouteChange();
+    }
   } else {
-    restoreRouteScroll(nextKey, { fallbackTop: 0 });
+    commitRouteChange();
   }
-  completeArtistPassFlight();
-  if (!smoothCheckoutNav) $('main').focus({ preventScroll: true });
 });
 window.addEventListener('storage', event => { if (event.key === cartKey) { try { const value = JSON.parse(event.newValue); cart = Array.isArray(value) ? value : []; reconcileCart(); updateCartBadge(); if ($('cart-dialog').open) renderCart(); if (route().page === 'checkout') { captureCheckout(); renderCheckout(); } } catch { } } });
 document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement && !event.target.closest('.leaflet-container') && !event.target.dataset.fallback) { event.target.dataset.fallback = '1'; event.target.src = 'assets/paintings.svg'; } }, true);
