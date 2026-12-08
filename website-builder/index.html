@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteFrame Studio — Multi-Page Website Builder &amp; URL Cloner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/builder-ui.css" />
+  <link rel="stylesheet" href="styles/canvas-skeleton.css" />
+</head>
+<body class="builder-app">
+  <!-- Shopify-Style Top Editor Bar -->
+  <header class="builder-topbar" role="banner">
+    <div class="topbar-left">
+      <div class="store-identity">
+        <span class="store-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <span class="store-name">SiteFrame</span>
+        <span class="status-pill"><span class="status-dot"></span><span>Live</span></span>
+      </div>
+
+      <div class="topbar-divider" aria-hidden="true"></div>
+
+      <label class="sr-only" for="page-switcher">Active Page</label>
+      <select id="page-switcher" class="topbar-select" title="Switch storefront page"></select>
+
+      <label class="sr-only" for="theme-preset-select">Theme Preset</label>
+      <select id="theme-preset-select" class="topbar-select" title="Switch theme preset">
+        <option value="">Themes (10)…</option>
+        <option value="kinfolk">Kinfolk Paper</option>
+        <option value="swiss">Swiss Grid</option>
+        <option value="aesop">Aesop Apothecary</option>
+        <option value="tokyo">Tokyo Streetwear</option>
+        <option value="espresso">Espresso Luxury</option>
+        <option value="nordic">Nordic Mist</option>
+        <option value="terracotta">Terracotta Ceramics</option>
+        <option value="botanical">Botanical Studio</option>
+        <option value="midnight">Midnight Tech</option>
+        <option value="matcha">Matcha Cream</option>
+      </select>
+    </div>
+
+    <div class="topbar-center" role="group" aria-label="Viewport and animation controls">
+      <div class="device-segmented">
+        <button type="button" class="device-btn is-active" data-viewport="desktop" title="Desktop view" aria-label="Desktop view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <button type="button" class="device-btn" data-viewport="tablet" title="Tablet view" aria-label="Tablet view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        </button>
+        <button type="button" class="device-btn" data-viewport="mobile" title="Mobile view" aria-label="Mobile view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        </button>
+      </div>
+      <button type="button" class="icon-tool-btn" id="btn-replay-anim" title="Replay section animations" aria-label="Replay animations">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button type="button" class="icon-tool-btn" id="btn-preview" title="Fullscreen preview" aria-label="Toggle fullscreen preview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="history-group">
+        <button type="button" class="icon-tool-btn" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" class="icon-tool-btn" id="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+        </button>
+      </div>
+      <button type="button" class="polaris-btn polaris-btn--accent" id="btn-open-clone">Clone URL</button>
+      <button type="button" class="polaris-btn" id="btn-reset" title="Reset theme to defaults">Reset</button>
+      <button type="button" class="polaris-btn polaris-btn--primary" id="btn-export">Publish / Export</button>
+    </div>
+  </header>
+
+  <!-- Main Editor Workspace: Rail | Left Sidebar | Canvas | Right Inspector -->
+  <div class="builder-shell">
+    <!-- Far-Left Shopify Navigation Rail -->
+    <nav class="editor-rail" aria-label="Editor modes">
+      <button type="button" class="rail-btn is-active" data-rail-tab="sections" title="Sections">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="12" width="18" height="9" rx="1.5"/></svg>
+        <span>Sections</span>
+      </button>
+      <button type="button" class="rail-btn" data-rail-tab="pages" title="Pages & URL Clones">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+        <span>Pages</span>
+      </button>
+      <button type="button" class="rail-btn" data-rail-tab="theme" title="Theme & Background">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span>Theme</span>
+      </button>
+    </nav>
+
+    <!-- Left Panel: Sections Tree | Pages Manager | Theme Overview -->
+    <aside class="editor-panel editor-panel--left" aria-label="Template structure">
+      <div class="panel-title-bar">
+        <h2 id="left-panel-title">Home</h2>
+        <span class="panel-subtle-tag" id="section-count">0 sections</span>
+      </div>
+
+      <!-- Tab 1: Sections -->
+      <div class="panel-scroll" id="left-panel-sections">
+        <div class="tree-group">
+          <div class="tree-group-label">Global Canvas</div>
+          <button type="button" class="tree-row tree-row--page is-selected" id="structure-page-root">
+            <span class="tree-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg>
+            </span>
+            <span class="tree-label">Page Background &amp; Texture</span>
+          </button>
+        </div>
+
+        <div class="tree-group">
+          <div class="tree-group-label">Header Group</div>
+          <ul class="tree-list" id="tree-header-list" role="listbox" aria-label="Header sections"></ul>
+        </div>
+
+        <div class="tree-group">
+          <div class="tree-group-label">
+            <span>Template</span>
+            <span class="tree-hint">Drag to reorder</span>
+          </div>
+          <ul class="tree-list" id="tree-template-list" role="listbox" aria-label="Template sections"></ul>
+          <button type="button" class="add-section-trigger" id="btn-open-section-picker">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add section</span>
+          </button>
+        </div>
+
+        <div class="tree-group">
+          <div class="tree-group-label">Footer Group</div>
+          <ul class="tree-list" id="tree-footer-list" role="listbox" aria-label="Footer sections"></ul>
+        </div>
+      </div>
+
+      <!-- Tab 2: Pages -->
+      <div class="panel-scroll" id="left-panel-pages" hidden>
+        <div class="theme-quick-intro">
+          <p>Switch between storefront pages, create new custom pages, or clone any live website URL with its animations.</p>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="polaris-btn polaris-btn--full" id="btn-new-page">+ New Page</button>
+            <button type="button" class="polaris-btn polaris-btn--accent polaris-btn--full" id="btn-clone-from-pages">Clone URL</button>
+          </div>
+        </div>
+        <div class="tree-group">
+          <div class="tree-group-label">Storefront Pages</div>
+          <div class="page-list" id="page-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Theme -->
+      <div class="panel-scroll" id="left-panel-theme" hidden>
+        <div class="theme-quick-intro">
+          <p>Pick a curated theme or customize the global background, texture, and typography in the inspector.</p>
+          <button type="button" class="polaris-btn polaris-btn--full" id="btn-focus-page-bg">Edit Global Page Background</button>
+        </div>
+        <div class="tree-group">
+          <div class="tree-group-label">Curated Themes (10)</div>
+          <div class="theme-gallery" id="theme-gallery"></div>
+        </div>
+        <div class="tree-group">
+          <div class="tree-group-label">Active Color Schemes</div>
+          <div class="scheme-list" id="theme-scheme-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center: Live Storefront Canvas -->
+    <main class="canvas-stage" aria-label="Live storefront preview">
+      <div class="canvas-viewport-wrap" id="canvas-frame" data-viewport="desktop">
+        <div class="site-root" id="site-root"></div>
+      </div>
+    </main>
+
+    <!-- Right Panel: Shopify-Style Accordion Inspector -->
+    <aside class="editor-panel editor-panel--right" aria-label="Settings inspector">
+      <div class="panel-title-bar">
+        <div class="inspector-head-meta">
+          <h2 id="inspector-title">Page Background</h2>
+          <span class="inspector-subtitle" id="inspector-subtitle">Global canvas</span>
+        </div>
+        <span class="inspector-badge" id="inspector-target-pill">Global</span>
+      </div>
+      <div class="panel-scroll inspector-scroll" id="inspector-body"></div>
+    </aside>
+  </div>
+
+  <!-- Add Section Picker Modal -->
+  <div class="modal-backdrop" id="section-picker-modal" hidden>
+    <div class="modal-dialog modal-dialog--narrow" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="modal-header">
+        <h3 id="picker-title">Add section</h3>
+        <button type="button" class="icon-tool-btn" id="btn-close-picker" aria-label="Close">✕</button>
+      </div>
+      <div class="picker-search-wrap">
+        <input type="search" id="picker-search" class="polaris-input" placeholder="Search sections (e.g. hero, product, faq, contact)…" />
+      </div>
+      <div class="picker-grid" id="picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Clone Website from URL Modal -->
+  <div class="modal-backdrop" id="clone-modal" hidden>
+    <div class="modal-dialog modal-dialog--narrow" role="dialog" aria-modal="true" aria-labelledby="clone-modal-title">
+      <div class="modal-header">
+        <h3 id="clone-modal-title">Clone Website from URL</h3>
+        <button type="button" class="icon-tool-btn" id="btn-close-clone" aria-label="Close">✕</button>
+      </div>
+      <div class="clone-modal-body">
+        <div class="control-row">
+          <label class="control-label" for="clone-url-input">Website URL</label>
+          <input type="url" id="clone-url-input" class="polaris-input" placeholder="https://example.com" />
+        </div>
+        <div class="clone-status" id="clone-status">
+          Enter any public website URL. SiteFrame fetches its HTML, linked stylesheets, assets, and <code>@keyframes</code> animations into a new editable page where you can also override its background color &amp; texture.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="polaris-btn" id="btn-cancel-clone">Cancel</button>
+        <button type="button" class="polaris-btn polaris-btn--accent" id="btn-run-clone">Clone Website</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publish / Export Modal -->
+  <div class="modal-backdrop" id="export-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+      <div class="modal-header">
+        <h3 id="export-modal-title">Publish &amp; Export Active Page</h3>
+        <button type="button" class="icon-tool-btn" id="btn-close-export" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-export-tab="html" role="tab">Standalone HTML + CSS + Animations</button>
+        <button type="button" class="tab-btn" data-export-tab="json" role="tab">Full Multi-Page Theme JSON</button>
+      </div>
+      <textarea class="export-code" id="export-output" readonly spellcheck="false"></textarea>
+      <div class="modal-footer">
+        <label class="polaris-btn" style="margin-right:auto; cursor:pointer;">
+          Import JSON
+          <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+        </label>
+        <button type="button" class="polaris-btn" id="btn-copy-export">Copy Code</button>
+        <button type="button" class="polaris-btn polaris-btn--primary" id="btn-download-export">Download File</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="scripts/app.js"></script>
+</body>
+</html>
