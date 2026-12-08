@@ -1595,6 +1595,10 @@ async function submitBanners(event) {
   };
   const value = Object.fromEntries(data); delete value.bannerFile;
   value.bannerImage = readSettingsImageValue(form, 'bannerImage', storeSettings.bannerImage);
+  value.pageTextureMode = data.get('pageTextureMode') === 'none' ? 'none' : 'texture';
+  value.navbarTextureMode = ['frosty', 'texture', 'none'].includes(String(data.get('navbarTextureMode') || '')) ? String(data.get('navbarTextureMode')) : 'frosty';
+  value.pageTextureImage = data.has('pageTextureImage') ? readSettingsImageValue(form, 'pageTextureImage', storeSettings.pageTextureImage || DEFAULT_SETTINGS.pageTextureImage) : (storeSettings.pageTextureImage || DEFAULT_SETTINGS.pageTextureImage);
+  value.navbarTextureImage = data.has('navbarTextureImage') ? readSettingsImageValue(form, 'navbarTextureImage', storeSettings.navbarTextureImage || DEFAULT_SETTINGS.navbarTextureImage) : (storeSettings.navbarTextureImage || DEFAULT_SETTINGS.navbarTextureImage);
   value.announcementVisible = data.get('announcementVisible') === 'on'; value.bannerVisible = data.get('bannerVisible') === 'on';
   value.bannerShowArtist = data.get('bannerShowArtist') === 'on';
   value.bannerButtonVisible = data.get('bannerButtonVisible') === 'on';
@@ -2259,12 +2263,23 @@ async function renderAdminContent() {
         const statusEl = bannerFormEl.querySelector(`[data-upload-status="${CSS.escape(target)}"]`);
         if (statusEl) { statusEl.classList.remove('is-error'); statusEl.textContent = 'Default restored'; }
         settingsDirty = true;
-        applySurfaceTextures(draftSettingsFromForm());
+        const draftTex = draftSettingsFromForm();
+        applySurfaceTextures(draftTex);
+        const texPill = bannerFormEl.querySelector('[data-texture-status-pill]');
+        if (texPill) texPill.textContent = draftTex.navbarTextureMode === 'frosty' ? 'Frosty nav' : draftTex.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
         settingsPreviewController?.update();
       });
       bannerFormEl.addEventListener('change', ev => {
-        if (['pageTextureMode', 'navbarTextureMode', 'pageTextureImage', 'navbarTextureImage'].includes(ev.target?.name)) {
-          applySurfaceTextures(draftSettingsFromForm());
+        if (['pageTextureMode', 'navbarTextureMode', 'pageTextureImage', 'navbarTextureImage'].includes(ev.target?.name) || ['pageTextureImage', 'navbarTextureImage'].includes(ev.target?.dataset?.settingsUpload)) {
+          const syncTex = () => {
+            const draftTex = draftSettingsFromForm();
+            applySurfaceTextures(draftTex);
+            const texPill = bannerFormEl.querySelector('[data-texture-status-pill]');
+            if (texPill) texPill.textContent = draftTex.navbarTextureMode === 'frosty' ? 'Frosty nav' : draftTex.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
+            settingsPreviewController?.update();
+          };
+          syncTex();
+          if (ev.target?.dataset?.settingsUpload) setTimeout(syncTex, 350);
         }
       });
       const reqSec = new URLSearchParams((location.hash.split('?')[1] || '')).get('sec');

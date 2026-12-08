@@ -537,6 +537,119 @@ body[data-page-texture="none"] .site-footer {
 }
 
 /* ============================================================
+   ADMIN PAGE — ALWAYS CLEAN & FLAT (NO PAGE OR NAVBAR TEXTURE)
+   ============================================================ */
+body[data-page="admin"],
+body[data-page="admin"] .site-header,
+body[data-page="admin"] .site-header.is-scrolled,
+body[data-page="admin"] .site-footer,
+body[data-page="admin"] .mobile-menu {
+  background: var(--canvas, #faf8f5) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body[data-page="admin"] .site-header {
+  border-bottom: 2px solid var(--rule-terracotta, #d96b43) !important;
+  box-shadow: none !important;
+}
+
+body[data-page="admin"] .site-header.is-scrolled {
+  box-shadow: 0 6px 18px -12px rgba(24, 23, 21, 0.14) !important;
+}
+
+/* ============================================================
+   STOREFRONT EDITOR — SMALL SCREEN RESPONSIVE POLISH
+   ============================================================ */
+@media (max-width: 760px) {
+  .settings-workspace,
+  .settings-workspace .banner-editor,
+  .settings-workspace .settings-acc-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .settings-top-bar .admin-mode-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+
+  .settings-top-bar .admin-mode-tab {
+    text-align: center;
+    padding: 9px 8px;
+    font-size: 12px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .settings-acc-sum {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .settings-acc-sum > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .settings-acc-sum strong {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .settings-acc-sum small {
+    display: block;
+    line-height: 1.35;
+  }
+
+  .settings-acc-right {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .settings-acc-body {
+    padding: 12px;
+  }
+
+  .settings-workspace .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .back-attach-admin-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .settings-image-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .settings-sticky-save {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .settings-sticky-save .button,
+  .settings-top-save .button {
+    width: 100%;
+  }
+
+  .settings-top-save {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+}
+
+/* ============================================================
    PHOTOREALISTIC LANYARD STRAP + SPRING-PENDULUM BADGE PHYSICS
    ============================================================ */
 .artist-lanyard-card,

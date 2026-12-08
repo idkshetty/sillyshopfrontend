@@ -576,11 +576,12 @@ export function settingsToolbarMarkup(s) {
       </div>
     </div>
     <div class="settings-cat-row" role="group" aria-label="Filter settings by section">
-      <button type="button" class="pilot-chip is-active" data-settings-cat="all">All (7)</button>
+      <button type="button" class="pilot-chip is-active" data-settings-cat="all">All (8)</button>
       <button type="button" class="pilot-chip" data-settings-cat="banner">Hero banner</button>
       <button type="button" class="pilot-chip" data-settings-cat="attachments">Back attachments ${s.backAttachmentsEnabled ? '· ON' : ''}</button>
       <button type="button" class="pilot-chip" data-settings-cat="diy">DIY Paint Kit ${s.diyKitEnabled ? '· ON' : ''}</button>
       <button type="button" class="pilot-chip" data-settings-cat="layout">Homepage layout</button>
+      <button type="button" class="pilot-chip" data-settings-cat="textures">Textures</button>
       <button type="button" class="pilot-chip" data-settings-cat="pages">Pages &amp; grid</button>
       <button type="button" class="pilot-chip" data-settings-cat="announcement">Announcement</button>
       <button type="button" class="pilot-chip" data-settings-cat="reviews">Reviews</button>
@@ -733,7 +734,7 @@ export function settingsForm(s) {
   <details class="settings-acc-card" name="settings-sections" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
     <summary class="settings-acc-sum">
       <div><strong>Page &amp; navbar textures</strong><small>Toggle page texture (2 modes), navbar style (3 modes: frosty glass, texture, none) &amp; swap texture images</small></div>
-      ${accRight(`<span class="settings-status-pill is-on">${e(navTexMode === 'frosty' ? 'Frosty nav' : navTexMode === 'texture' ? 'Textured nav' : 'Flat nav')}</span>`)}
+      ${accRight(`<span class="settings-status-pill is-on" data-texture-status-pill>${e(navTexMode === 'frosty' ? 'Frosty nav' : navTexMode === 'texture' ? 'Textured nav' : 'Flat nav')}</span>`)}
     </summary>
     <div class="settings-acc-body">
       <div class="form-grid">
