@@ -611,7 +611,7 @@ export function settingsForm(s) {
     return `<label class="field wide">${label}<input name="${e(fieldName)}" maxlength="100000" data-saved-image="${saved}" data-default-image="${e(defImg)}" data-image-url="${e(fieldName)}" placeholder="${saved ? 'Uploaded photo saved · paste URL or upload new below' : 'https://… or upload below'}" value="${saved ? '' : e(currentVal || '')}"></label>`;
   };
   return `<form id="banner-form" class="settings-note banner-editor">
-  <details class="settings-acc-card" name="settings-sections" open data-settings-sec="banner" data-settings-keywords="hero banner headline subtitle artist cta button position offset fallback image explore artworks">
+  <details class="settings-acc-card" open data-settings-sec="banner" data-settings-keywords="hero banner headline subtitle artist cta button position offset fallback image explore artworks">
     <summary class="settings-acc-sum">
       <div><strong>Homepage hero banner</strong><small>Headline, subtitle, artist link, CTA button placement &amp; fallback photo</small></div>
       ${accRight(pill(s.bannerVisible !== false))}
@@ -662,7 +662,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="attachments" data-settings-keywords="back attachment magnet magnetic strip sticky tape desk buddy stand bag checkout customization">
+  <details class="settings-acc-card" data-settings-sec="attachments" data-settings-keywords="back attachment magnet magnetic strip sticky tape desk buddy stand bag checkout customization">
     <summary class="settings-acc-sum">
       <div><strong>Back attachment customization</strong><small>Let shoppers choose Magnet, Sticky Tape, or Desk Buddy Stand in Art Bag</small></div>
       ${accRight(pill(s.backAttachmentsEnabled === true))}
@@ -693,7 +693,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="diy" data-settings-keywords="diy paint kit category spotlight homepage banner line art price">
+  <details class="settings-acc-card" data-settings-sec="diy" data-settings-keywords="diy paint kit category spotlight homepage banner line art price">
     <summary class="settings-acc-sum">
       <div><strong>DIY Paint Kit category &amp; spotlight</strong><small>Show/hide the DIY Kit product category, filter tab &amp; homepage card</small></div>
       ${accRight(pill(s.diyKitEnabled === true))}
@@ -719,7 +719,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="layout" data-settings-keywords="homepage section order promo blocks reorder custom section">
+  <details class="settings-acc-card" data-settings-sec="layout" data-settings-keywords="homepage section order promo blocks reorder custom section">
     <summary class="settings-acc-sum">
       <div><strong>Homepage section order &amp; promo blocks</strong><small>Reorder sections and manage custom homepage promotional cards</small></div>
       ${accRight(`<span class="settings-status-pill is-on">${(s.promoBlocks||[]).length} promos</span>`)}
@@ -731,7 +731,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
+  <details class="settings-acc-card" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
     <summary class="settings-acc-sum">
       <div><strong>Page &amp; navbar textures</strong><small>Toggle page texture (2 modes), navbar style (3 modes: frosty glass, texture, none) &amp; swap texture images</small></div>
       ${accRight(`<span class="settings-status-pill is-on" data-texture-status-pill>${e(navTexMode === 'frosty' ? 'Frosty nav' : navTexMode === 'texture' ? 'Textured nav' : 'Flat nav')}</span>`)}
@@ -775,7 +775,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable">
+  <details class="settings-acc-card" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable">
     <summary class="settings-acc-sum">
       <div><strong>Storefront visibility &amp; mobile grid</strong><small>About page link, story block, and mobile 1-per-row breakpoint</small></div>
       ${accRight()}
@@ -802,7 +802,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="announcement" data-settings-keywords="announcement top bar banner text link">
+  <details class="settings-acc-card" data-settings-sec="announcement" data-settings-keywords="announcement top bar banner text link">
     <summary class="settings-acc-sum">
       <div><strong>Announcement bar</strong><small>Top slim notice bar across storefront pages</small></div>
       ${accRight(pill(s.announcementVisible === true))}
@@ -813,7 +813,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" name="settings-sections" data-settings-sec="reviews" data-settings-keywords="customer reviews collector cards photos screenshots">
+  <details class="settings-acc-card" data-settings-sec="reviews" data-settings-keywords="customer reviews collector cards photos screenshots">
     <summary class="settings-acc-sum">
       <div><strong>Customer reviews gallery</strong><small>Up to 7 collector screenshots shown on the homepage</small></div>
       ${accRight(pill(s.reviewsVisible === true))}

@@ -45,7 +45,12 @@ export function mountSitePreviewPanel(container, {
     }
     if (!target) return;
     target.setAttribute('data-edit-highlight', 'true');
-    if (scroll) target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    const win = doc.defaultView;
+    if (scroll && win) {
+      const rect = target.getBoundingClientRect();
+      const top = Math.max(0, win.scrollY + rect.top - (win.innerHeight || 500) * 0.35);
+      win.scrollTo({ top, behavior: 'smooth' });
+    }
   };
 
   const computeOptions = () => {

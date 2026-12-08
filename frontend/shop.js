@@ -161,6 +161,29 @@ function applyMobileBreakpoint() {
     document.body.dataset.viewportMode = width <= bp ? 'mobile' : width <= 900 ? 'tablet' : 'desktop';
   }
 }
+const SURFACE_TEXTURES_KEY = 'hehe-surface-textures-v1';
+function readSavedSurfaceTextures() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SURFACE_TEXTURES_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+      pageTextureMode: raw.pageTextureMode === 'none' ? 'none' : 'texture',
+      navbarTextureMode: ['frosty', 'texture', 'none'].includes(raw.navbarTextureMode) ? raw.navbarTextureMode : 'frosty',
+      ...(typeof raw.pageTextureImage === 'string' && raw.pageTextureImage.trim() ? { pageTextureImage: raw.pageTextureImage.trim() } : {}),
+      ...(typeof raw.navbarTextureImage === 'string' && raw.navbarTextureImage.trim() ? { navbarTextureImage: raw.navbarTextureImage.trim() } : {})
+    };
+  } catch { return null; }
+}
+function writeSavedSurfaceTextures(s = storeSettings) {
+  try {
+    localStorage.setItem(SURFACE_TEXTURES_KEY, JSON.stringify({
+      pageTextureMode: s?.pageTextureMode === 'none' ? 'none' : 'texture',
+      navbarTextureMode: ['frosty', 'texture', 'none'].includes(s?.navbarTextureMode) ? s.navbarTextureMode : 'frosty',
+      pageTextureImage: s?.pageTextureImage || DEFAULT_SETTINGS.pageTextureImage,
+      navbarTextureImage: s?.navbarTextureImage || DEFAULT_SETTINGS.navbarTextureImage
+    }));
+  } catch { }
+}
 function applySurfaceTextures(s = storeSettings) {
   const pageMode = s?.pageTextureMode === 'none' ? 'none' : 'texture';
   const navMode = ['frosty', 'texture', 'none'].includes(s?.navbarTextureMode) ? s.navbarTextureMode : 'frosty';
@@ -171,6 +194,8 @@ function applySurfaceTextures(s = storeSettings) {
   document.documentElement.style.setProperty('--page-texture-url', `url("${String(pageImg).replace(/"/g, '\\"')}")`);
   document.documentElement.style.setProperty('--nav-texture-url', `url("${String(navImg).replace(/"/g, '\\"')}")`);
 }
+const savedSurfaceTex = readSavedSurfaceTextures();
+if (savedSurfaceTex) storeSettings = normalizeSettings({ ...storeSettings, ...savedSurfaceTex });
 applyAboutPageVisibility();
 applyMobileBreakpoint();
 applySurfaceTextures();
@@ -1674,6 +1699,7 @@ async function submitBanners(event) {
       if (file?.size) value.bannerImage = await store.uploadImage(file, 'store-banner');
       else if (value.bannerImage && safeImage(value.bannerImage, '') !== value.bannerImage) throw new Error('Use an HTTPS image URL or choose an image file.');
       await store.saveSettings(normalizeSettings(value)); storeSettings = normalizeSettings(value);
+      writeSavedSurfaceTextures(storeSettings);
       applyStoreBanners();
       settingsDirty = false;
       setNotice('Settings saved cleanly and live on hehe.cafe.', true);
@@ -2134,31 +2160,28 @@ async function renderAdminContent() {
         if (ctrl) highlightBannerControl(ctrl);
       });
       bannerFormEl.addEventListener('click', ev => {
+        if (ev.target.closest('summary, select, option')) return;
         const ctrl = ev.target.closest('[data-action="pick-banner-cta-pos"],[data-action="pick-banner-cta-style"],[data-action="reset-banner-cta-pos"],input[type=checkbox],input[type=file]');
-        if (ctrl) highlightBannerControl(ctrl);
-        setTimeout(() => { if ($('banner-form')) settingsPreviewController?.update(); }, 60);
+        if (ctrl) {
+          highlightBannerControl(ctrl);
+          setTimeout(() => { if ($('banner-form')) settingsPreviewController?.update(); }, 60);
+        }
       });
       const adminRoot = $('admin-content');
-      const applySettingsCat = (catKey = 'all', { focus = false } = {}) => {
+      const applySettingsCat = (catKey = 'all') => {
         adminRoot.querySelectorAll('[data-settings-cat]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.settingsCat === catKey));
         const cards = [...bannerFormEl.querySelectorAll('.settings-acc-card')];
         if (catKey === 'all') {
-          let anyOpen = false;
           cards.forEach(card => {
             card.hidden = false;
-            card.setAttribute('name', 'settings-sections');
-            if (card.open) { if (anyOpen) card.open = false; else anyOpen = true; }
+            card.removeAttribute('name');
           });
-          if (!anyOpen && cards[0]) cards[0].open = true;
           return;
         }
         cards.forEach(card => {
           const match = card.dataset.settingsSec === catKey;
           card.hidden = !match;
-          if (match) {
-            card.open = true;
-            if (focus) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
+          if (match) card.open = true;
         });
       };
       const settingsSearch = adminRoot.querySelector('[data-settings-search]');
@@ -2188,6 +2211,8 @@ async function renderAdminContent() {
       bannerFormEl._inlineImages = {};
       if (isInlineImage(storeSettings.bannerImage)) bannerFormEl._inlineImages.bannerImage = storeSettings.bannerImage;
       if (isInlineImage(storeSettings.diyKit?.image)) bannerFormEl._inlineImages.diyKitImage = storeSettings.diyKit.image;
+      if (isInlineImage(storeSettings.pageTextureImage)) bannerFormEl._inlineImages.pageTextureImage = storeSettings.pageTextureImage;
+      if (isInlineImage(storeSettings.navbarTextureImage)) bannerFormEl._inlineImages.navbarTextureImage = storeSettings.navbarTextureImage;
       for (const opt of normalizeBackAttachments(storeSettings.backAttachmentOptions)) {
         if (isInlineImage(opt.image)) bannerFormEl._inlineImages[`attach_${opt.id}_image`] = opt.image;
       }
@@ -2211,6 +2236,12 @@ async function renderAdminContent() {
             bannerFormEl.querySelectorAll(`[data-image-preview="${CSS.escape(target)}"]`).forEach(img => { img.src = url; });
             if (statusEl) statusEl.textContent = 'Photo ready · click Save';
             settingsDirty = true;
+            if (target === 'pageTextureImage' || target === 'navbarTextureImage') {
+              const draftTex = draftSettingsFromForm();
+              storeSettings = normalizeSettings({ ...storeSettings, pageTextureMode: draftTex.pageTextureMode, navbarTextureMode: draftTex.navbarTextureMode, pageTextureImage: draftTex.pageTextureImage, navbarTextureImage: draftTex.navbarTextureImage });
+              writeSavedSurfaceTextures(storeSettings);
+              applySurfaceTextures(storeSettings);
+            }
             settingsPreviewController?.update();
           } catch (err) {
             if (statusEl) { statusEl.classList.add('is-error'); statusEl.textContent = err?.message || 'Could not upload photo.'; }
@@ -2245,6 +2276,14 @@ async function renderAdminContent() {
         if (statusEl) { statusEl.classList.remove('is-error'); statusEl.textContent = ''; }
         if (/^(?:https:\/\/|assets\/)/i.test(val)) {
           bannerFormEl.querySelectorAll(`[data-image-preview="${CSS.escape(target)}"]`).forEach(img => { img.src = val; });
+          if (target === 'pageTextureImage' || target === 'navbarTextureImage') {
+            const draftTex = draftSettingsFromForm();
+            storeSettings = normalizeSettings({ ...storeSettings, pageTextureMode: draftTex.pageTextureMode, navbarTextureMode: draftTex.navbarTextureMode, pageTextureImage: draftTex.pageTextureImage, navbarTextureImage: draftTex.navbarTextureImage });
+            writeSavedSurfaceTextures(storeSettings);
+            applySurfaceTextures(storeSettings);
+            settingsDirty = true;
+            settingsPreviewController?.update();
+          }
         }
       });
       bannerFormEl.addEventListener('click', ev => {
@@ -2264,22 +2303,23 @@ async function renderAdminContent() {
         if (statusEl) { statusEl.classList.remove('is-error'); statusEl.textContent = 'Default restored'; }
         settingsDirty = true;
         const draftTex = draftSettingsFromForm();
-        applySurfaceTextures(draftTex);
+        storeSettings = normalizeSettings({ ...storeSettings, pageTextureMode: draftTex.pageTextureMode, navbarTextureMode: draftTex.navbarTextureMode, pageTextureImage: draftTex.pageTextureImage, navbarTextureImage: draftTex.navbarTextureImage });
+        writeSavedSurfaceTextures(storeSettings);
+        applySurfaceTextures(storeSettings);
         const texPill = bannerFormEl.querySelector('[data-texture-status-pill]');
-        if (texPill) texPill.textContent = draftTex.navbarTextureMode === 'frosty' ? 'Frosty nav' : draftTex.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
+        if (texPill) texPill.textContent = storeSettings.navbarTextureMode === 'frosty' ? 'Frosty nav' : storeSettings.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
         settingsPreviewController?.update();
       });
       bannerFormEl.addEventListener('change', ev => {
-        if (['pageTextureMode', 'navbarTextureMode', 'pageTextureImage', 'navbarTextureImage'].includes(ev.target?.name) || ['pageTextureImage', 'navbarTextureImage'].includes(ev.target?.dataset?.settingsUpload)) {
-          const syncTex = () => {
-            const draftTex = draftSettingsFromForm();
-            applySurfaceTextures(draftTex);
-            const texPill = bannerFormEl.querySelector('[data-texture-status-pill]');
-            if (texPill) texPill.textContent = draftTex.navbarTextureMode === 'frosty' ? 'Frosty nav' : draftTex.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
-            settingsPreviewController?.update();
-          };
-          syncTex();
-          if (ev.target?.dataset?.settingsUpload) setTimeout(syncTex, 350);
+        if (['pageTextureMode', 'navbarTextureMode', 'pageTextureImage', 'navbarTextureImage'].includes(ev.target?.name)) {
+          const draftTex = draftSettingsFromForm();
+          storeSettings = normalizeSettings({ ...storeSettings, pageTextureMode: draftTex.pageTextureMode, navbarTextureMode: draftTex.navbarTextureMode, pageTextureImage: draftTex.pageTextureImage, navbarTextureImage: draftTex.navbarTextureImage });
+          writeSavedSurfaceTextures(storeSettings);
+          applySurfaceTextures(storeSettings);
+          const texPill = bannerFormEl.querySelector('[data-texture-status-pill]');
+          if (texPill) texPill.textContent = storeSettings.navbarTextureMode === 'frosty' ? 'Frosty nav' : storeSettings.navbarTextureMode === 'texture' ? 'Textured nav' : 'Flat nav';
+          settingsDirty = true;
+          settingsPreviewController?.update();
         }
       });
       const reqSec = new URLSearchParams((location.hash.split('?')[1] || '')).get('sec');
@@ -4054,10 +4094,16 @@ function settingsLoadFailed() {
 }
 let lastSettingsJson = '';
 store.observeSettings(settings => {
-  const nextJson = JSON.stringify(settings);
+  const localTex = readSavedSurfaceTextures();
+  const isRemoteDefaultTex = settings.pageTextureMode === DEFAULT_SETTINGS.pageTextureMode && settings.navbarTextureMode === DEFAULT_SETTINGS.navbarTextureMode && settings.pageTextureImage === DEFAULT_SETTINGS.pageTextureImage && settings.navbarTextureImage === DEFAULT_SETTINGS.navbarTextureImage;
+  const merged = localTex && isRemoteDefaultTex
+    ? normalizeSettings({ ...settings, ...localTex })
+    : settings;
+  if (!isRemoteDefaultTex) writeSavedSurfaceTextures(merged);
+  const nextJson = JSON.stringify(merged);
   if (nextJson === lastSettingsJson && settingsReady) return;
   lastSettingsJson = nextJson;
-  storeSettings = settings; settingsReady = true; settingsError = ''; applyStoreBanners();
+  storeSettings = merged; settingsReady = true; settingsError = ''; applyStoreBanners();
   initMarketingPixels(storeSettings);
   if (liveSiteEditor?.isActive?.()) return;
   const page = route().page;
