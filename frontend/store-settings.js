@@ -260,7 +260,11 @@ export const DEFAULT_SETTINGS = {
   diyKit: { ...DEFAULT_DIY_KIT },
   metaPixelId: '',
   ga4MeasurementId: '',
-  shareOrigin: ''
+  shareOrigin: '',
+  pageTextureMode: 'texture',
+  pageTextureImage: 'assets/bg-wall-texture.webp',
+  navbarTextureMode: 'frosty',
+  navbarTextureImage: 'assets/bg-wall-texture.webp'
 };
 
 export const FALLBACK_BANNER_ARTWORKS = [
@@ -488,6 +492,10 @@ export function normalizeSettings(value = {}) {
     } catch {}
   }
   result.shareOrigin = cleanShareOrigin;
+  result.pageTextureMode = value.pageTextureMode === 'none' ? 'none' : 'texture';
+  result.pageTextureImage = validImageSource(value.pageTextureImage) ? String(value.pageTextureImage).trim() : DEFAULT_SETTINGS.pageTextureImage;
+  result.navbarTextureMode = ['frosty', 'texture', 'none'].includes(value.navbarTextureMode) ? value.navbarTextureMode : 'frosty';
+  result.navbarTextureImage = validImageSource(value.navbarTextureImage) ? String(value.navbarTextureImage).trim() : DEFAULT_SETTINGS.navbarTextureImage;
   return result;
 }
 export function bannerSlidesFor(products = [], settings = DEFAULT_SETTINGS) {
@@ -586,6 +594,10 @@ export function settingsForm(s) {
   const ctaStyle = s.bannerButtonStyle || 'light';
   const mobileBp = Number.isInteger(s.mobileBreakpoint) ? s.mobileBreakpoint : 580;
   const diy = normalizeDiyKit(s.diyKit);
+  const pageTexMode = s.pageTextureMode === 'none' ? 'none' : 'texture';
+  const navTexMode = ['frosty', 'texture', 'none'].includes(s.navbarTextureMode) ? s.navbarTextureMode : 'frosty';
+  const pageTexImg = s.pageTextureImage || DEFAULT_SETTINGS.pageTextureImage;
+  const navTexImg = s.navbarTextureImage || DEFAULT_SETTINGS.navbarTextureImage;
   const pill = (on, txtOn = 'ON', txtOff = 'OFF') => `<span class="settings-status-pill ${on ? 'is-on' : 'is-off'}">${on ? txtOn : txtOff}</span>`;
   const accRight = (badgeHtml = '') => `<span class="settings-acc-right">${badgeHtml}<span class="settings-acc-chevron" aria-hidden="true">▾</span></span>`;
   const imageUploadRow = (fieldName, saved, defImg, inputName = '') => `<div class="field wide settings-image-actions">
@@ -715,6 +727,50 @@ export function settingsForm(s) {
       <input type="hidden" name="homeSectionOrderJson" value="${e(JSON.stringify(s.homeSectionOrder||DEFAULT_HOME_SECTIONS))}">
       <input type="hidden" name="promoBlocksJson" value="${e(JSON.stringify(s.promoBlocks||[]))}">
       <div id="home-layout-editor-slot"></div>
+    </div>
+  </details>
+
+  <details class="settings-acc-card" name="settings-sections" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
+    <summary class="settings-acc-sum">
+      <div><strong>Page &amp; navbar textures</strong><small>Toggle page texture (2 modes), navbar style (3 modes: frosty glass, texture, none) &amp; swap texture images</small></div>
+      ${accRight(`<span class="settings-status-pill is-on">${e(navTexMode === 'frosty' ? 'Frosty nav' : navTexMode === 'texture' ? 'Textured nav' : 'Flat nav')}</span>`)}
+    </summary>
+    <div class="settings-acc-body">
+      <div class="form-grid">
+        <label class="field">Page background mode
+          <select name="pageTextureMode">
+            <option value="texture" ${pageTexMode === 'texture' ? 'selected' : ''}>Texture (on)</option>
+            <option value="none" ${pageTexMode === 'none' ? 'selected' : ''}>No texture (clean flat)</option>
+          </select>
+        </label>
+        <label class="field">Navbar style mode
+          <select name="navbarTextureMode">
+            <option value="frosty" ${navTexMode === 'frosty' ? 'selected' : ''}>Frosty glass (blur)</option>
+            <option value="texture" ${navTexMode === 'texture' ? 'selected' : ''}>Texture</option>
+            <option value="none" ${navTexMode === 'none' ? 'selected' : ''}>No texture (clean solid)</option>
+          </select>
+        </label>
+      </div>
+      <div class="back-attach-admin-card" style="margin-top:12px">
+        <div class="back-attach-admin-head">
+          <img class="back-attach-admin-thumb" data-image-preview="pageTextureImage" src="${e(safeImage(pageTexImg, DEFAULT_SETTINGS.pageTextureImage))}" alt="Page texture preview">
+          <div><strong>Page background texture</strong><p class="small muted" style="margin:2px 0 0">Used when Page background mode is set to Texture.</p></div>
+        </div>
+        <div class="form-grid" style="margin-top:8px">
+          ${imageUrlField('Page texture image URL', 'pageTextureImage', pageTexImg, DEFAULT_SETTINGS.pageTextureImage)}
+          ${imageUploadRow('pageTextureImage', isInlineImage(pageTexImg), DEFAULT_SETTINGS.pageTextureImage)}
+        </div>
+      </div>
+      <div class="back-attach-admin-card" style="margin-top:12px">
+        <div class="back-attach-admin-head">
+          <img class="back-attach-admin-thumb" data-image-preview="navbarTextureImage" src="${e(safeImage(navTexImg, DEFAULT_SETTINGS.navbarTextureImage))}" alt="Navbar texture preview">
+          <div><strong>Navbar texture</strong><p class="small muted" style="margin:2px 0 0">Used when Navbar style mode is set to Texture.</p></div>
+        </div>
+        <div class="form-grid" style="margin-top:8px">
+          ${imageUrlField('Navbar texture image URL', 'navbarTextureImage', navTexImg, DEFAULT_SETTINGS.navbarTextureImage)}
+          ${imageUploadRow('navbarTextureImage', isInlineImage(navTexImg), DEFAULT_SETTINGS.navbarTextureImage)}
+        </div>
+      </div>
     </div>
   </details>
 

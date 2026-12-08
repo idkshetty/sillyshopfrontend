@@ -30,6 +30,7 @@ import { hamsterLoaderMarkup } from './hamster-loader.js';
 import { applyRouteSEO } from './seo.js';
 import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
+import { mountScrollReveal } from './modules/scroll-reveal.js';
 
 const cachedMods = Object.create(null);
 function loadMod(key, importer) {
@@ -65,7 +66,7 @@ let siteContent = normalizeContent(DEFAULT_CONTENT), contentDraft = null, conten
 let storePromos = { ...DEFAULT_PROMOS };
 let appliedPromoCode = '', promoFeedback = '';
 let requestedAdminPage = location.hash.startsWith('#admin/') ? location.hash.slice(1) : 'admin';
-let deliveryMap, stopReviews = () => { }, stopHeroBanner = () => { }, stopArtistPrompt = () => { }, stopProductCarousels = () => { };
+let deliveryMap, stopReviews = () => { }, stopHeroBanner = () => { }, stopArtistPrompt = () => { }, stopProductCarousels = () => { }, stopScrollReveal = () => { };
 
 const $ = id => document.getElementById(id);
 const CHECKBOX_SVG_MARKUP = `<span class="check" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M1,9 L1,3.5 C1,2 2,1 3.5,1 L14.5,1 C16,1 17,2 17,3.5 L17,14.5 C17,16 16,17 14.5,17 L3.5,17 C2,17 1,16 1,14.5 L1,9 Z"></path><polyline points="1 9 7 14 15 4"></polyline></svg></span>`;
@@ -160,8 +161,19 @@ function applyMobileBreakpoint() {
     document.body.dataset.viewportMode = width <= bp ? 'mobile' : width <= 900 ? 'tablet' : 'desktop';
   }
 }
+function applySurfaceTextures(s = storeSettings) {
+  const pageMode = s?.pageTextureMode === 'none' ? 'none' : 'texture';
+  const navMode = ['frosty', 'texture', 'none'].includes(s?.navbarTextureMode) ? s.navbarTextureMode : 'frosty';
+  const pageImg = safeImage(s?.pageTextureImage, DEFAULT_SETTINGS.pageTextureImage);
+  const navImg = safeImage(s?.navbarTextureImage, DEFAULT_SETTINGS.navbarTextureImage);
+  document.body.dataset.pageTexture = pageMode;
+  document.body.dataset.navTexture = navMode;
+  document.documentElement.style.setProperty('--page-texture-url', `url("${String(pageImg).replace(/"/g, '\\"')}")`);
+  document.documentElement.style.setProperty('--nav-texture-url', `url("${String(navImg).replace(/"/g, '\\"')}")`);
+}
 applyAboutPageVisibility();
 applyMobileBreakpoint();
+applySurfaceTextures();
 window.addEventListener('resize', applyMobileBreakpoint, { passive: true });
 window.addEventListener('orientationchange', applyMobileBreakpoint, { passive: true });
 window.visualViewport?.addEventListener('resize', applyMobileBreakpoint, { passive: true });
@@ -773,6 +785,8 @@ function renderProductResults() {
   const list = filterProducts(visible(), { ...filter, sort: sortMode, category: '', search: activeSearch });
   if ($('product-count')) $('product-count').textContent = catalogReady ? `${list.length} ${list.length === 1 ? 'artwork' : 'artworks'}` : '';
   $('product-results').innerHTML = list.length ? `<div class="product-grid">${list.map(p => productCard(p)).join('')}</div>` : catalogError ? catalogErrorMarkup() : `<div class="empty-state"><h2>No matching artworks found.</h2><p>Try clearing your filters or showing all pieces.</p><button type="button" class="button outline" data-action="reset-filters">Show all artworks</button></div>`;
+  stopScrollReveal();
+  stopScrollReveal = mountScrollReveal({ page, isSameRoute: false });
 }
 function catalogErrorMarkup() { return errorPageMarkup({ code: 'ERR', heading: 'Oops!', message: "We couldn't load the gallery right now. Check your connection and try again.", ctaLabel: 'Try again', ctaAction: 'retry', secondaryLabel: 'Go home', secondaryHref: '#home' }); }
 function applyProductWash(hex) {
@@ -1497,6 +1511,7 @@ function applyStoreBanners() {
   document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
   applyAboutPageVisibility();
   applyMobileBreakpoint();
+  applySurfaceTextures();
 }
 function readSettingsImageValue(form, fieldName, fallback = '') {
   const ctrl = form?.elements?.[fieldName];
@@ -1511,10 +1526,12 @@ function draftSettingsFromForm() {
   if (!form) return storeSettings;
   const data = new FormData(form);
   const draft = { ...storeSettings };
-  for (const key of ['announcementText', 'announcementLink', 'bannerEyebrow', 'bannerTitle', 'bannerText', 'bannerArtistLabel', 'bannerArtistLink', 'bannerButton', 'bannerLink', 'bannerButtonStyle', 'bannerButtonPosition', 'bannerImage', 'metaPixelId', 'ga4MeasurementId']) {
+  for (const key of ['announcementText', 'announcementLink', 'bannerEyebrow', 'bannerTitle', 'bannerText', 'bannerArtistLabel', 'bannerArtistLink', 'bannerButton', 'bannerLink', 'bannerButtonStyle', 'bannerButtonPosition', 'bannerImage', 'metaPixelId', 'ga4MeasurementId', 'pageTextureMode', 'navbarTextureMode']) {
     if (data.has(key)) draft[key] = String(data.get(key) || '');
   }
   draft.bannerImage = readSettingsImageValue(form, 'bannerImage', storeSettings.bannerImage);
+  if (data.has('pageTextureImage')) draft.pageTextureImage = readSettingsImageValue(form, 'pageTextureImage', storeSettings.pageTextureImage || DEFAULT_SETTINGS.pageTextureImage);
+  if (data.has('navbarTextureImage')) draft.navbarTextureImage = readSettingsImageValue(form, 'navbarTextureImage', storeSettings.navbarTextureImage || DEFAULT_SETTINGS.navbarTextureImage);
   draft.announcementVisible = data.get('announcementVisible') === 'on';
   draft.bannerVisible = data.get('bannerVisible') === 'on';
   draft.bannerShowArtist = data.get('bannerShowArtist') === 'on';
@@ -2242,7 +2259,13 @@ async function renderAdminContent() {
         const statusEl = bannerFormEl.querySelector(`[data-upload-status="${CSS.escape(target)}"]`);
         if (statusEl) { statusEl.classList.remove('is-error'); statusEl.textContent = 'Default restored'; }
         settingsDirty = true;
+        applySurfaceTextures(draftSettingsFromForm());
         settingsPreviewController?.update();
+      });
+      bannerFormEl.addEventListener('change', ev => {
+        if (['pageTextureMode', 'navbarTextureMode', 'pageTextureImage', 'navbarTextureImage'].includes(ev.target?.name)) {
+          applySurfaceTextures(draftSettingsFromForm());
+        }
       });
       const reqSec = new URLSearchParams((location.hash.split('?')[1] || '')).get('sec');
       if (reqSec && bannerFormEl.querySelector(`.settings-acc-card[data-settings-sec="${CSS.escape(reqSec)}"]`)) {
@@ -2852,7 +2875,7 @@ function render() {
   document.body.style.removeProperty('--art-accent');
   document.body.style.removeProperty('--art-ink');
   destroyAdminControllers();
-  deliveryMap?.destroy(); deliveryMap = null; stopReviews(); stopHeroBanner(); stopArtistPrompt(); stopProductCarousels();
+  deliveryMap?.destroy(); deliveryMap = null; stopReviews(); stopHeroBanner(); stopArtistPrompt(); stopProductCarousels(); stopScrollReveal();
   const { page } = route(); if (page !== 'checkout' && lastRenderedPage === 'checkout') checkoutStep = 1; lastRenderedPage = page; lastRenderedRouteKey = nextRouteKey; activeScrollRouteKey = nextRouteKey;
   if (['home', 'shop', 'collection', 'search', 'artists', 'artist'].includes(page)) lastBrowseHash = location.hash || '#home';
   document.body.dataset.page = page; document.querySelectorAll('.desktop-nav>a').forEach(a => a.toggleAttribute('aria-current', a.hash === `#${page}` || (page === 'artist' && a.hash === '#artists'))); document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
@@ -2872,6 +2895,7 @@ function render() {
   if (routeScrollMemory.has(nextRouteKey) && !$('main').querySelector('.loading-skeleton')) {
     restoreRouteScroll(nextRouteKey);
   }
+  stopScrollReveal = mountScrollReveal({ page, isSameRoute });
 }
 function updateBanner() { const banner = $('connection-banner'); banner.hidden = !catalogError; banner.innerHTML = catalogError ? 'The catalogue could not load. <button class="text-link" data-action="retry">Try again</button>' : ''; }
 function mergeWithStarterProducts(remoteList = []) {

@@ -1,0 +1,651 @@
+/* Fourthwall-inspired editorial scroll-reveal, parallax, 3D hover & micro-interaction system for hehe.cafe */
+:root {
+  --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --reveal-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --reveal-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-duration: 0.84s;
+  --reveal-duration-fast: 0.62s;
+  --reveal-duration-slow: 1.05s;
+}
+
+/* Sticky header — 3 toggleable modes: frosty (default), texture, none */
+.site-header {
+  border-bottom: 1.5px solid rgba(217, 107, 67, 0.45);
+  transition: box-shadow 0.36s var(--reveal-ease-soft), background-color 0.36s ease, border-color 0.36s ease, backdrop-filter 0.36s ease;
+}
+
+/* Mode 1 (default): Frosty Glass — low-opacity luminous liquid glass */
+body:not([data-nav-texture]) .site-header,
+body[data-nav-texture="frosty"] .site-header {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 250, 0.42) 0%,
+    rgba(250, 248, 245, 0.24) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(190%) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.03) !important;
+  border-bottom: 1px solid rgba(217, 107, 67, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 32px -12px rgba(24, 23, 21, 0.14),
+    0 2px 8px -2px rgba(24, 23, 21, 0.05);
+}
+
+body:not([data-nav-texture]) .site-header.is-scrolled,
+body[data-nav-texture="frosty"] .site-header.is-scrolled {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 250, 0.48) 0%,
+    rgba(250, 248, 245, 0.30) 100%
+  ) !important;
+  border-bottom-color: rgba(217, 107, 67, 0.36) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5),
+    0 16px 40px -12px rgba(24, 23, 21, 0.22),
+    0 4px 12px -4px rgba(24, 23, 21, 0.08);
+}
+
+body:not([data-nav-texture]) .mobile-menu,
+body[data-nav-texture="frosty"] .mobile-menu {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 250, 0.52) 0%,
+    rgba(250, 248, 245, 0.38) 100%
+  );
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+}
+
+/* Mode 2: Textured Navbar */
+body[data-nav-texture="texture"] .site-header {
+  background-color: var(--canvas, #faf8f5) !important;
+  background-image: var(--nav-texture-url, url('assets/bg-wall-texture.webp')) !important;
+  background-repeat: repeat !important;
+  background-size: 560px auto !important;
+  background-blend-mode: multiply !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
+
+body[data-nav-texture="texture"] .site-header.is-scrolled {
+  box-shadow: 0 12px 34px -14px rgba(24, 23, 21, 0.16);
+}
+
+body[data-nav-texture="texture"] .mobile-menu {
+  background-color: var(--canvas, #faf8f5);
+  background-image: var(--nav-texture-url, url('assets/bg-wall-texture.webp'));
+  background-repeat: repeat;
+  background-size: 560px auto;
+  background-blend-mode: multiply;
+}
+
+/* Mode 3: No Texture (Clean Solid) */
+body[data-nav-texture="none"] .site-header {
+  background: var(--canvas, #faf8f5) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
+
+body[data-nav-texture="none"] .site-header.is-scrolled {
+  box-shadow: 0 12px 34px -14px rgba(24, 23, 21, 0.14);
+}
+
+body[data-nav-texture="none"] .mobile-menu {
+  background: var(--canvas, #faf8f5);
+  background-image: none;
+}
+
+.desktop-nav > a,
+.desktop-nav > a:hover,
+.desktop-nav > a[aria-current="page"] {
+  position: relative;
+  text-decoration: none !important;
+}
+
+.desktop-nav > a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--rule-terracotta, #d96b43);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.38s var(--reveal-ease);
+}
+
+.desktop-nav > a:hover::after,
+.desktop-nav > a[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.brand-wordmark {
+  display: inline-block;
+  transition: transform 0.35s var(--reveal-ease-spring), letter-spacing 0.35s var(--reveal-ease);
+}
+
+.brand:hover .brand-wordmark {
+  transform: translateY(-1px);
+  letter-spacing: -0.02em;
+}
+
+.icon-button {
+  transition: transform 0.28s var(--reveal-ease-spring), background-color 0.22s ease;
+}
+
+.icon-button:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.icon-button:active {
+  transform: scale(0.94);
+}
+
+/* Cart badge pop when count updates */
+.cart-count.is-popping {
+  animation: hehe-badge-pop 0.48s var(--reveal-ease-spring);
+}
+
+@keyframes hehe-badge-pop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.42) rotate(-6deg); }
+  70% { transform: scale(0.92) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ============================================================
+   SCROLL-REVEAL & ENTRANCE CHOREOGRAPHY
+   ============================================================ */
+
+html.has-reveal-motion [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 42px, 0);
+  filter: blur(4px);
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+
+/* Headline dramatic clip + rise reveal */
+html.has-reveal-motion [data-reveal="heading"] {
+  opacity: 0;
+  transform: translate3d(0, 40px, 0) skewY(1.2deg);
+  filter: blur(6px);
+  clip-path: inset(0 -4% 100% -4%);
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration-slow) var(--reveal-ease) var(--reveal-delay, 0ms),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    clip-path var(--reveal-duration-slow) var(--reveal-ease) var(--reveal-delay, 0ms);
+  will-change: opacity, transform, filter, clip-path;
+}
+
+html.has-reveal-motion [data-reveal="up"] {
+  opacity: 0;
+  transform: translate3d(0, 44px, 0);
+  filter: blur(4px);
+}
+
+html.has-reveal-motion [data-reveal="up-sm"] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  filter: blur(3px);
+  transition-duration: var(--reveal-duration-fast);
+}
+
+/* Product & artist card cascade */
+html.has-reveal-motion [data-reveal="card"] {
+  opacity: 0;
+  transform: translate3d(0, 56px, 0) scale(0.935);
+  filter: blur(5px);
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration-slow) var(--reveal-ease) var(--reveal-delay, 0ms),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
+}
+
+/* Media / editorial block scale-in */
+html.has-reveal-motion [data-reveal="scale"] {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0) scale(0.93);
+  filter: blur(5px);
+  transition-duration: var(--reveal-duration-slow);
+}
+
+html.has-reveal-motion [data-reveal="left"] {
+  opacity: 0;
+  transform: translate3d(-40px, 0, 0);
+  filter: blur(4px);
+}
+
+html.has-reveal-motion [data-reveal="right"] {
+  opacity: 0;
+  transform: translate3d(40px, 0, 0);
+  filter: blur(4px);
+}
+
+html.has-reveal-motion [data-reveal="fade"] {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  filter: blur(2px);
+  transition-duration: var(--reveal-duration-fast);
+}
+
+/* Colored architectural divider line sweeps left-to-right */
+html.has-reveal-motion hr.section-rule[data-reveal="line"] {
+  opacity: 0;
+  filter: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform 1.05s var(--reveal-ease) var(--reveal-delay, 0ms),
+    opacity 0.5s ease var(--reveal-delay, 0ms);
+}
+
+/* Hero container cinematic entrance */
+html.has-reveal-motion .hehe-hero-banner[data-reveal="hero"] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translate3d(0, 28px, 0) scale(0.975);
+  transition:
+    opacity 0.9s var(--reveal-ease),
+    transform 1.05s var(--reveal-ease),
+    filter 0.85s var(--reveal-ease);
+}
+
+/* Revealed states */
+html.has-reveal-motion [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+
+html.has-reveal-motion [data-reveal="heading"].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) skewY(0deg);
+  filter: blur(0);
+  clip-path: inset(-18% -4% -24% -4%);
+}
+
+html.has-reveal-motion hr.section-rule[data-reveal="line"].is-revealed {
+  opacity: 0.92;
+  transform: scaleX(1);
+}
+
+/* Release will-change and clip-path once settled */
+html.has-reveal-motion [data-reveal].is-reveal-settled {
+  will-change: auto;
+  filter: none;
+}
+
+html.has-reveal-motion [data-reveal="heading"].is-reveal-settled {
+  clip-path: none;
+}
+
+/* Curtain / zoom settle on images inside revealed cards & media blocks */
+html.has-reveal-motion [data-reveal="card"] .product-card-image img,
+html.has-reveal-motion [data-reveal="scale"] .diy-kit-showcase-media img,
+html.has-reveal-motion [data-reveal="scale"] .promo-block-media img,
+html.has-reveal-motion [data-reveal="hero"] .hero-bg-slide.is-active img {
+  transform: scale(1.12);
+  transition: transform 1.15s var(--reveal-ease) var(--reveal-delay, 0ms);
+}
+
+html.has-reveal-motion [data-reveal="card"].is-revealed .product-card-image img,
+html.has-reveal-motion [data-reveal="scale"].is-revealed .diy-kit-showcase-media img,
+html.has-reveal-motion [data-reveal="scale"].is-revealed .promo-block-media img,
+html.has-reveal-motion [data-reveal="hero"].is-revealed .hero-bg-slide.is-active img {
+  transform: scale(1);
+}
+
+/* Scroll-linked parallax layers */
+[data-parallax] {
+  will-change: transform;
+}
+
+/* ============================================================
+   TACTILE 3D CARD HOVER, GLOSS SHEEN & MICRO-INTERACTIONS
+   ============================================================ */
+
+.product-card,
+.artist-lanyard-card {
+  transform-style: preserve-3d;
+}
+
+.product-card .product-card-image {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Soft diagonal gloss sheen that sweeps across artwork frame on hover */
+.product-card .product-card-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    rgba(255, 255, 255, 0.06) 58%,
+    transparent 76%
+  );
+  transform: translate3d(-125%, 0, 0);
+  transition: transform 0.78s var(--reveal-ease);
+}
+
+.product-card:hover .product-card-image::after {
+  transform: translate3d(125%, 0, 0);
+}
+
+html.has-reveal-motion [data-reveal="card"].is-reveal-settled .product-card-image img {
+  transition: transform 0.65s var(--reveal-ease);
+}
+
+html.has-reveal-motion [data-reveal="card"].is-reveal-settled:hover .product-card-image img {
+  transform: scale(1.055);
+}
+
+/* Settled card hover lift + 3D perspective tilt driven by CSS vars */
+.product-card.is-reveal-settled {
+  transition:
+    transform 0.36s var(--reveal-ease),
+    box-shadow 0.42s var(--reveal-ease),
+    border-color 0.28s ease;
+}
+
+.product-card.is-reveal-settled:hover {
+  transform:
+    perspective(900px)
+    translate3d(0, -7px, 0)
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  box-shadow: 0 22px 44px -16px rgba(24, 23, 21, 0.2), 0 6px 16px -6px rgba(24, 23, 21, 0.08);
+}
+
+.product-card.is-reveal-settled.is-tilting {
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.32s var(--reveal-ease),
+    border-color 0.25s ease;
+}
+
+.artist-lanyard-card.is-reveal-settled,
+.footer-trust-item.is-reveal-settled {
+  transition:
+    transform 0.38s var(--reveal-ease),
+    box-shadow 0.42s var(--reveal-ease),
+    border-color 0.28s ease;
+}
+
+.footer-trust-item.is-reveal-settled:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+/* Category tabs & filter chips springy feedback */
+.store-cat-tab,
+.filter-chip,
+.quick-buy-btn,
+.hero-banner-cta,
+.promo-block-cta {
+  transition:
+    transform 0.32s var(--reveal-ease-spring),
+    background-color 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.32s var(--reveal-ease);
+}
+
+.store-cat-tab:hover,
+.filter-chip:hover {
+  transform: translateY(-2px);
+}
+
+.store-cat-tab:active,
+.filter-chip:active,
+.quick-buy-btn:active {
+  transform: scale(0.96);
+}
+
+.hero-banner-cta:hover,
+.promo-block-cta:hover {
+  transform: translate3d(var(--cta-x, 0px), calc(var(--cta-y, 0px) - 2px), 0) scale(1.02);
+  box-shadow: 0 14px 28px -10px rgba(24, 23, 21, 0.26);
+}
+
+.hero-banner-cta span[aria-hidden="true"],
+.promo-block-cta span[aria-hidden="true"],
+.story-copy .text-link span[aria-hidden="true"] {
+  display: inline-block;
+  transition: transform 0.32s var(--reveal-ease-spring);
+}
+
+.hero-banner-cta:hover span[aria-hidden="true"],
+.promo-block-cta:hover span[aria-hidden="true"],
+.story-copy .text-link:hover span[aria-hidden="true"] {
+  transform: translateX(5px);
+}
+
+/* Gentle idle float on story studio emblem once revealed */
+.story-symbol.is-reveal-settled img {
+  animation: hehe-gentle-float 5.5s ease-in-out infinite;
+}
+
+@keyframes hehe-gentle-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+/* Smooth entrance for native dialogs (cart drawer, search, zoom preview) */
+.cart-drawer[open] {
+  animation: hehe-drawer-slide-in 0.46s var(--reveal-ease) both;
+}
+
+.cart-drawer[open]::backdrop,
+.search-dialog[open]::backdrop,
+.image-dialog[open]::backdrop {
+  animation: hehe-backdrop-fade 0.34s ease both;
+}
+
+.search-dialog[open],
+.image-dialog[open] {
+  animation: hehe-dialog-pop 0.42s var(--reveal-ease) both;
+}
+
+@keyframes hehe-drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hehe-dialog-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.95);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes hehe-backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ============================================================
+   PAGE TEXTURE — 2 TOGGLEABLE MODES: texture (default) | none
+   ============================================================ */
+body:not([data-page-texture]),
+body[data-page-texture="texture"] {
+  background-color: var(--canvas, #faf8f5);
+  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-repeat: repeat;
+  background-size: 560px auto;
+  background-blend-mode: multiply;
+}
+
+body:not([data-page-texture]) .product-related-band,
+body[data-page-texture="texture"] .product-related-band {
+  background-color: var(--canvas, #faf8f5);
+  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-repeat: repeat;
+  background-size: 560px auto;
+  background-blend-mode: multiply;
+}
+
+body:not([data-page-texture]) .site-footer,
+body[data-page-texture="texture"] .site-footer {
+  background-color: #f3efe6;
+  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-repeat: repeat;
+  background-size: 560px auto;
+  background-blend-mode: multiply;
+}
+
+body[data-page-texture="none"] {
+  background-color: var(--canvas, #faf8f5);
+  background-image: none !important;
+}
+
+body[data-page-texture="none"] .product-related-band {
+  background-color: var(--canvas, #faf8f5);
+  background-image: none !important;
+}
+
+body[data-page-texture="none"] .site-footer {
+  background: linear-gradient(180deg, #f6f2e9 0%, #efe9dc 100%);
+}
+
+/* ============================================================
+   PHOTOREALISTIC LANYARD STRAP + SPRING-PENDULUM BADGE PHYSICS
+   ============================================================ */
+.artist-lanyard-card,
+.artist-lanyard-wrap {
+  overflow: visible;
+  position: relative;
+}
+
+.artist-lanyard-card .lanyard-strap,
+.artist-lanyard-wrap .lanyard-strap {
+  position: relative;
+  width: 58px;
+  height: 148px;
+  margin-bottom: -29px;
+  z-index: 6;
+  padding: 0;
+  border-radius: 0;
+  background: url('assets/lanyard-strap.webp') center bottom / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 10px rgba(24, 23, 21, 0.28));
+  transform-origin: 50% 0%;
+  pointer-events: none;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+}
+
+.artist-lanyard-card .lanyard-strap .lanyard-grommet,
+.artist-lanyard-wrap .lanyard-strap .lanyard-grommet {
+  display: none;
+}
+
+.artist-lanyard-card .lanyard-slot,
+.artist-lanyard-wrap .lanyard-slot {
+  background: rgba(24, 23, 21, 0.44);
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.has-lanyard-physics .artist-lanyard-pass {
+  transform-origin: 50% 18px;
+  transition: box-shadow 0.35s ease;
+  will-change: transform;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.has-lanyard-physics .artist-lanyard-pass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--lanyard-glare-o, 0);
+  background: radial-gradient(
+    circle at var(--lanyard-glare-x, 50%) var(--lanyard-glare-y, 30%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0.16) 36%,
+    transparent 68%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.has-lanyard-physics.is-lanyard-dragging .artist-lanyard-pass {
+  cursor: grabbing;
+  box-shadow: 0 38px 72px -12px rgba(24, 23, 21, 0.46);
+}
+
+@media (max-width: 760px) {
+  .artist-lanyard-card .lanyard-strap,
+  .artist-lanyard-wrap .lanyard-strap {
+    width: 44px;
+    height: 112px;
+    margin-bottom: -21px;
+  }
+
+  .has-lanyard-physics .artist-lanyard-pass {
+    transform-origin: 50% 14px;
+  }
+}
+
+/* Respect user's reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html.has-reveal-motion [data-reveal],
+  html.has-reveal-motion [data-reveal="heading"],
+  html.has-reveal-motion [data-reveal="card"],
+  html.has-reveal-motion [data-reveal="scale"],
+  html.has-reveal-motion [data-reveal="left"],
+  html.has-reveal-motion [data-reveal="right"],
+  html.has-reveal-motion [data-reveal="hero"],
+  html.has-reveal-motion hr.section-rule[data-reveal="line"] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .story-symbol.is-reveal-settled img,
+  .cart-count.is-popping,
+  .cart-drawer[open],
+  .search-dialog[open],
+  .image-dialog[open],
+  .cart-drawer[open]::backdrop,
+  .search-dialog[open]::backdrop,
+  .image-dialog[open]::backdrop {
+    animation: none !important;
+  }
+}
