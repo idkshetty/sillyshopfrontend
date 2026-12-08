@@ -219,7 +219,7 @@ function routeScrollKey(rawHash = location.hash) {
   if (!h || h === 'home' || h === 'artworks' || h === 'main') return 'home';
   return h;
 }
-let activeScrollRouteKey = routeScrollKey(), lastRenderedRouteKey = '', lastBrowseHash = '#home', isRestoringScroll = false, scrollSaveTimer = null;
+let activeScrollRouteKey = routeScrollKey(), lastRenderedRouteKey = '', lastBrowseHash = '#home', isRestoringScroll = false, scrollSaveTimer = null, navResetScrollPending = false, activeViewTransition = false;
 function persistScrollMemory() {
   clearTimeout(scrollSaveTimer);
   scrollSaveTimer = setTimeout(() => {
@@ -2949,10 +2949,12 @@ function render() {
   if (isAdmin && page !== 'admin' && location.hash.includes('heatmap=1') && !heatmapOverlay?.isActive?.()) {
     void heatmapOverlay.open();
   }
-  if (routeScrollMemory.has(nextRouteKey) && !$('main').querySelector('.loading-skeleton')) {
+  if (navResetScrollPending) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  } else if (routeScrollMemory.has(nextRouteKey) && !$('main').querySelector('.loading-skeleton')) {
     restoreRouteScroll(nextRouteKey);
   }
-  stopScrollReveal = mountScrollReveal({ page, isSameRoute });
+  stopScrollReveal = mountScrollReveal({ page, isSameRoute, instantAboveFold: activeViewTransition });
 }
 function updateBanner() { const banner = $('connection-banner'); banner.hidden = !catalogError; banner.innerHTML = catalogError ? 'The catalogue could not load. <button class="text-link" data-action="retry">Try again</button>' : ''; }
 function mergeWithStarterProducts(remoteList = []) {
@@ -3033,34 +3035,151 @@ function launchProductWashTransition(card, href) {
 }
 
 let pendingArtistPassFlight = null;
+let pendingArtistReturnFlight = null;
 
-function launchArtistPassTransition(card, href) {
+function captureArtistReturnOrigin(fallbackArtistId = '') {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const cur = route();
+  const artistId = cur.page === 'artist' ? cur.id : fallbackArtistId;
+  const passEl = document.querySelector('.artist-pass-stage .artist-lanyard-pass');
+  if (!artistId || !passEl) return false;
+  const fromRect = passEl.getBoundingClientRect();
+  if (fromRect.width < 10 || fromRect.height < 10) return false;
+  if (pendingArtistReturnFlight) {
+    clearTimeout(pendingArtistReturnFlight.timer);
+    pendingArtistReturnFlight = null;
+  }
+  pendingArtistReturnFlight = {
+    artistId,
+    fromRect,
+    timer: setTimeout(() => {
+      pendingArtistReturnFlight = null;
+    }, 1400)
+  };
+  return true;
+}
+
+function completeArtistReturnFlight() {
+  if (!pendingArtistReturnFlight) return;
+  const { artistId, fromRect, timer } = pendingArtistReturnFlight;
+  clearTimeout(timer);
+  pendingArtistReturnFlight = null;
+  if (route().page !== 'artists') return;
+  const destCard = document.querySelector(`.artist-lanyard-card[data-artist-id="${CSS.escape(artistId)}"]`);
+  const destPass = destCard?.querySelector('.artist-lanyard-pass');
+  if (!destCard || !destPass) return;
+
+  destCard.dataset.flightActive = '1';
+  destCard.classList.add('is-revealed', 'is-reveal-settled');
+  destCard.style.transform = '';
+  destPass.style.transform = '';
+  const toRect = destPass.getBoundingClientRect();
+  if (toRect.width < 10 || toRect.height < 10) {
+    delete destCard.dataset.flightActive;
+    return;
+  }
+
+  const originY = window.innerWidth <= 760 ? 14 : 18;
+  const initialScale = Math.min(2.2, Math.max(0.8, fromRect.width / toRect.width));
+  const rawDx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
+  const rawDy = (fromRect.top + originY * initialScale) - (toRect.top + originY);
+  const dx = Math.max(-720, Math.min(720, rawDx));
+  const dy = Math.max(-720, Math.min(720, rawDy));
+  const dir = Math.abs(dx) < 12 ? 1 : (dx >= 0 ? -1 : 1);
+
+  destCard._lanyardBody?.launchArrival({
+    dx,
+    dy,
+    scale: initialScale,
+    fadeIn: false,
+    dir
+  });
+
+  const pageHead = document.querySelector('.artists-page .page-head');
+  const rule = document.querySelector('.artists-page > hr.section-rule');
+  if (pageHead) {
+    [pageHead, ...pageHead.querySelectorAll('[data-reveal]'), ...(rule ? [rule] : [])].forEach(el => {
+      el.classList.add('is-revealed', 'is-reveal-settled');
+    });
+    const returnTargets = [
+      ...pageHead.querySelectorAll(':scope > :not(.breadcrumbs)'),
+      ...(rule ? [rule] : [])
+    ];
+    returnTargets.forEach(el => {
+      el.animate(
+        [
+          { transform: 'translate3d(0, -22px, 0) scale(1.08)', opacity: 0, filter: 'blur(3px)' },
+          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' }
+        ],
+        { duration: 900, delay: 80, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+      );
+    });
+  }
+}
+
+function animateArtistsHeaderExit() {
+  document.querySelectorAll('.artists-head-exit-ghost').forEach(el => el.remove());
+  const pageHead = document.querySelector('.artists-page .page-head');
+  if (!pageHead) return;
+  const rule = document.querySelector('.artists-page > hr.section-rule');
+  const headRect = pageHead.getBoundingClientRect();
+  if (headRect.width < 10 || headRect.height < 10) return;
+
+  const ghost = document.createElement('div');
+  ghost.className = 'artists-head-exit-ghost artists-page';
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.top = `${headRect.top}px`;
+  ghost.style.left = `${headRect.left}px`;
+  ghost.style.width = `${headRect.width}px`;
+  ghost.append(pageHead.cloneNode(true));
+  if (rule) ghost.append(rule.cloneNode(true));
+  document.body.append(ghost);
+
+  ghost.animate(
+    [
+      { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, filter: 'blur(0px)', offset: 0 },
+      { transform: 'translate3d(0, -16px, 0) scale(1.06)', opacity: 0.38, filter: 'blur(1.5px)', offset: 0.48 },
+      { transform: 'translate3d(0, -34px, 0) scale(1.12)', opacity: 0, filter: 'blur(4px)', offset: 1 }
+    ],
+    { duration: 720, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' }
+  ).finished.catch(() => {}).finally(() => ghost.remove());
+}
+
+function launchArtistPassTransition(triggerEl, href) {
   saveRouteScroll(activeScrollRouteKey, window.scrollY);
   routeScrollMemory.set(routeScrollKey(href), 0);
-  if (!card || !href || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const passEl = card.querySelector('.artist-lanyard-pass') || card;
-  const prevTransform = passEl.style.transform;
-  passEl.style.transform = '';
-  const fromRect = passEl.getBoundingClientRect();
-  passEl.style.transform = prevTransform;
-  if (fromRect.width < 10 || fromRect.height < 10) return false;
+  if (!triggerEl || !href || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const isCard = triggerEl.matches('.artist-lanyard-card');
+  const passEl = isCard ? (triggerEl.querySelector('.artist-lanyard-pass') || triggerEl) : null;
+  let fromRect;
+  if (passEl) {
+    const prevTransform = passEl.style.transform;
+    passEl.style.transform = '';
+    fromRect = passEl.getBoundingClientRect();
+    passEl.style.transform = prevTransform;
+  } else {
+    fromRect = triggerEl.getBoundingClientRect();
+  }
+  if (fromRect.width < 4 || fromRect.height < 4) return false;
   if (pendingArtistPassFlight) {
     clearTimeout(pendingArtistPassFlight.timer);
     pendingArtistPassFlight = null;
   }
   pendingArtistPassFlight = {
     fromRect,
+    fromCard: Boolean(passEl),
     timer: setTimeout(() => {
       pendingArtistPassFlight = null;
     }, 1400)
   };
+  if (isCard) animateArtistsHeaderExit();
   location.hash = href.slice(1);
   return true;
 }
 
 function completeArtistPassFlight() {
   if (!pendingArtistPassFlight) return;
-  const { fromRect, timer } = pendingArtistPassFlight;
+  const { fromRect, fromCard, timer } = pendingArtistPassFlight;
   clearTimeout(timer);
   pendingArtistPassFlight = null;
   const destWrap = document.querySelector('.artist-pass-stage .artist-lanyard-wrap');
@@ -3072,72 +3191,90 @@ function completeArtistPassFlight() {
   const detailPage = document.querySelector('.artist-detail-page');
   if (!destWrap || !destPass) return;
 
-  destWrap.dataset.flightBusy = '1';
   if (detailPage) detailPage.dataset.artistFlightActive = '1';
 
-  // Mark detail cards as already revealed so scroll-reveal doesn't double-animate
+  // Mark detail cards as already revealed so scroll-reveal doesn't slide them
   details?.querySelectorAll('.artist-profile-banner, .artist-custom-section-card').forEach(el => {
     el.classList.add('is-revealed', 'is-reveal-settled');
   });
 
   const toRect = destPass.getBoundingClientRect();
   if (toRect.width < 10 || toRect.height < 10) {
-    delete destWrap.dataset.flightBusy;
     if (detailPage) delete detailPage.dataset.artistFlightActive;
     return;
   }
 
-  const dx = fromRect.left - toRect.left;
-  const dy = fromRect.top - toRect.top;
-  const sx = fromRect.width / toRect.width;
-  const sy = fromRect.height / toRect.height;
+  const originY = window.innerWidth <= 760 ? 14 : 18;
+  const initialScale = fromCard ? Math.min(1, Math.max(0.45, fromRect.width / toRect.width)) : 0.64;
+  const rawDx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
+  const rawDy = (fromRect.top + originY * initialScale) - (toRect.top + originY);
+  const dx = Math.max(-480, Math.min(480, rawDx));
+  const dy = Math.max(-420, Math.min(420, rawDy));
+  const dir = Math.abs(dx) < 12 ? 1 : (dx >= 0 ? -1 : 1);
 
-  destPass.style.transformOrigin = 'top left';
-  const anim = destPass.animate(
-    [
-      { transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)' }
-    ],
-    { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'none' }
-  );
+  // Hand entire flight + jiggle to LanyardBody's single continuous physics loop (zero seam!)
+  destWrap._lanyardBody?.launchArrival({
+    dx: fromCard ? dx : dx * 0.55,
+    dy: fromCard ? dy : dy * 0.45 + 32,
+    scale: initialScale,
+    fadeIn: !fromCard,
+    dir
+  });
 
   destOverlay?.animate(
     [{ opacity: 0 }, { opacity: 1 }],
-    { duration: 300, delay: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+    { duration: 720, delay: 340, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
-  destStrap?.animate(
-    [{ opacity: 0, transform: 'translate3d(0, -16px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-    { duration: 360, delay: 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
-  );
+  if (!fromCard) {
+    destStrap?.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 820, delay: 200, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+    );
+  }
 
+  // Intro card & artworks grid slowly spawn in place (no sliding/jumping transform)
   details?.animate(
-    [{ opacity: 0, transform: 'translate3d(24px, 0, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-    { duration: 460, delay: 90, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 1150, delay: 280, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
   works?.animate(
-    [{ opacity: 0, transform: 'translate3d(0, 22px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-    { duration: 500, delay: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 1200, delay: 440, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
-  anim.finished.catch(() => { }).finally(() => {
-    destPass.style.transformOrigin = '';
-    delete destWrap.dataset.flightBusy;
-    if (detailPage) delete detailPage.dataset.artistFlightActive;
-    destWrap._lanyardBody?.impulse(22, 1.5);
-  });
+  setTimeout(() => {
+    if (detailPage?.isConnected) delete detailPage.dataset.artistFlightActive;
+  }, 1550);
 }
 
 document.addEventListener('click', async event => {
   if (liveSiteEditor?.isActive?.() && !event.target.closest('.live-site-editor-ui') && !event.target.closest('dialog')) return;
+  const navLink = event.target.closest('.site-header a[href^="#"]');
+  if (navLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    const targetKey = routeScrollKey(navLink.getAttribute('href'));
+    routeScrollMemory.set(targetKey, 0);
+    persistScrollMemory();
+    navResetScrollPending = true;
+    if (targetKey === activeScrollRouteKey) {
+      $('mobile-menu').hidden = true;
+      document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded', 'false');
+      navResetScrollPending = false;
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  }
+  const artistReturnLink = event.target.closest('a[href="#artists"]');
+  if (artistReturnLink && route().page === 'artist' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    captureArtistReturnOrigin();
+  }
   const productLink = event.target.closest('[data-product-card] a[href^="#product/"]');
   if (productLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin') {
     const pid = productLink.closest('[data-product-card]')?.dataset?.productId || '';
     if (pid) trackProductClick(pid);
     if (launchProductWashTransition(productLink.closest('[data-product-card]'), productLink.getAttribute('href'))) { event.preventDefault(); return; }
   }
-  const artistLink = event.target.closest('a.artist-lanyard-card[href^="#artist/"]');
+  const artistLink = event.target.closest('#main a[href^="#artist/"]');
   if (artistLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin') {
     if (launchArtistPassTransition(artistLink, artistLink.getAttribute('href'))) { event.preventDefault(); return; }
   }
@@ -3987,9 +4124,19 @@ window.addEventListener('hashchange', () => {
   document.querySelector('[data-action="menu"]').setAttribute('aria-expanded', 'false');
   if (!smoothCheckoutNav) closeDialogs();
   const nextPage = route().page;
+  if (lastRenderedPage === 'artist' && nextPage === 'artists' && !pendingArtistReturnFlight) {
+    captureArtistReturnOrigin(lastRenderedRouteKey.replace(/^artist\//, ''));
+  }
+  const fromNavbar = navResetScrollPending;
+  navResetScrollPending = false;
+  if (fromNavbar) {
+    routeScrollMemory.set(nextKey, 0);
+    persistScrollMemory();
+  }
   const useViewTransition = typeof document.startViewTransition === 'function'
     && !matchMedia('(prefers-reduced-motion: reduce)').matches
     && !pendingArtistPassFlight
+    && !pendingArtistReturnFlight
     && !$('main').dataset.smoothNav
     && !smoothCheckoutNav
     && nextPage !== 'admin'
@@ -3997,18 +4144,27 @@ window.addEventListener('hashchange', () => {
   const commitRouteChange = () => {
     render();
     const { page } = route();
-    if (['product', 'checkout', 'info'].includes(page) && !routeScrollMemory.get(nextKey)) {
+    if (fromNavbar || (['product', 'checkout', 'info'].includes(page) && !routeScrollMemory.get(nextKey))) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     } else {
       restoreRouteScroll(nextKey, { fallbackTop: 0 });
     }
     completeArtistPassFlight();
+    completeArtistReturnFlight();
     if (!smoothCheckoutNav) $('main').focus({ preventScroll: true });
   };
   if (useViewTransition) {
     try {
-      document.startViewTransition(() => { commitRouteChange(); });
+      document.startViewTransition(() => {
+        activeViewTransition = true;
+        try {
+          commitRouteChange();
+        } finally {
+          activeViewTransition = false;
+        }
+      });
     } catch {
+      activeViewTransition = false;
       commitRouteChange();
     }
   } else {

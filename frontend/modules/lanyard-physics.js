@@ -1,5 +1,7 @@
 // Real-time spring-pendulum physics for artist lanyard badges on hehe.cafe
 
+let ribbonSvgUid = 0;
+
 function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -21,6 +23,25 @@ class LanyardBody {
     this.pullY = 0;        // vertical stretch when tugged (px)
     this.pullVel = 0;
 
+    // Continuous arrival flight springs (for zero-seam page entry)
+    this.flightX = 0;
+    this.flightVX = 0;
+    this.flightY = 0;
+    this.flightVY = 0;
+    this.flightScale = 1;
+    this.flightVS = 0;
+    this.flightOpacity = 1;
+    this.flightActive = false;
+    this.strapBend = 0;
+
+    // Trailing mid-ribbon cloth physics (makes fabric curve & bow fluidly without kinking)
+    this.midX = 0;
+    this.midVX = 0;
+    this.midY = 0;
+    this.midVY = 0;
+    this.claspAngle = 0;
+    this._strapHeight = 0;
+
     // Interaction state
     this.dragging = false;
     this.touchPending = false;
@@ -41,6 +62,7 @@ class LanyardBody {
 
     this.root._lanyardBody = this;
     this.root.classList.add('has-lanyard-physics');
+    this.mountFabricRibbon();
     this.bindEvents();
 
     // Subtle natural entrance sway when mounted (skip when FLIP flight is landing)
@@ -50,19 +72,127 @@ class LanyardBody {
     }
   }
 
-  get strapLength() {
-    return (this.strap?.offsetHeight || 138) * 0.72;
+  mountFabricRibbon() {
+    if (!this.strap) return;
+    let svg = this.strap.querySelector('.lanyard-ribbon-svg');
+    let claspImg = this.strap.querySelector('.lanyard-clasp-img');
+    if (!svg) {
+      const uid = ++ribbonSvgUid;
+      const patId = `lanyard-weave-${uid}`;
+      const maskGradId = `lanyard-fade-grad-${uid}`;
+      const maskId = `lanyard-fade-mask-${uid}`;
+      this.strap.insertAdjacentHTML(
+        'beforeend',
+        `<svg class="lanyard-ribbon-svg" viewBox="0 0 320 220" aria-hidden="true">` +
+          `<defs>` +
+            `<pattern id="${patId}" width="26" height="4" patternUnits="userSpaceOnUse">` +
+              `<rect width="26" height="4" fill="#323335"/>` +
+              `<rect y="0" width="26" height="1.6" fill="#46484a"/>` +
+              `<rect x="0" y="0" width="2.2" height="4" fill="#232426" opacity="0.65"/>` +
+              `<rect x="23.8" y="0" width="2.2" height="4" fill="#232426" opacity="0.65"/>` +
+              `<line x1="2" y1="0.8" x2="24" y2="0.8" stroke="#5a5c5f" stroke-width="0.6" stroke-dasharray="1.6 1.6" opacity="0.55"/>` +
+              `<line x1="3" y1="2.8" x2="23" y2="2.8" stroke="#1e1f21" stroke-width="0.6" stroke-dasharray="1.6 1.6" opacity="0.5"/>` +
+            `</pattern>` +
+            `<linearGradient id="${maskGradId}" x1="0" y1="0" x2="0" y2="1">` +
+              `<stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>` +
+              `<stop offset="16%" stop-color="#ffffff" stop-opacity="1"/>` +
+              `<stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>` +
+            `</linearGradient>` +
+            `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="-400" y="0" width="1120" height="420">` +
+              `<rect x="-400" y="0" width="1120" height="420" fill="url(#${maskGradId})"/>` +
+            `</mask>` +
+          `</defs>` +
+          `<g class="lanyard-ribbon-group" mask="url(#${maskId})">` +
+            `<path class="lanyard-ribbon-shadow" d="M 160 0 C 160 22, 160 44, 160 64" fill="none" stroke="rgba(24,23,21,0.22)" stroke-width="26" stroke-linecap="butt"/>` +
+            `<path class="lanyard-ribbon-body" d="M 160 0 C 160 22, 160 44, 160 64" fill="none" stroke="url(#${patId})" stroke-width="25" stroke-linecap="butt"/>` +
+            `<path class="lanyard-ribbon-sheen" d="M 160 0 C 160 22, 160 44, 160 64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6" stroke-linecap="butt"/>` +
+          `</g>` +
+        `</svg>` +
+        `<img class="lanyard-clasp-img" src="assets/lanyard-clasp.webp" alt="" aria-hidden="true" decoding="async">`
+      );
+      svg = this.strap.querySelector('.lanyard-ribbon-svg');
+      claspImg = this.strap.querySelector('.lanyard-clasp-img');
+    }
+    this.strap.classList.add('has-fabric-ribbon');
+    this.ribbonGroup = svg?.querySelector('.lanyard-ribbon-group') || null;
+    this.ribbonMaskId = svg?.querySelector('mask')?.id || '';
+    this.ribbonShadow = svg?.querySelector('.lanyard-ribbon-shadow') || null;
+    this.ribbonBody = svg?.querySelector('.lanyard-ribbon-body') || null;
+    this.ribbonSheen = svg?.querySelector('.lanyard-ribbon-sheen') || null;
+    this.claspImg = claspImg || null;
+    this.measureStrap();
   }
 
-  impulse(velDelta = 0, angleNudge = 0) {
+  measureStrap() {
+    this._strapHeight = this.strap?.offsetHeight || 148;
+  }
+
+  get strapLength() {
+    return (this._strapHeight || 138) * 0.72;
+  }
+
+  impulse(velDelta = 0, angleNudge = 0, pullVelDelta = 0) {
     if (this.destroyed) return;
     this.vel = Math.max(-220, Math.min(220, this.vel + velDelta));
     this.angle = Math.max(-28, Math.min(28, this.angle + angleNudge));
+    if (pullVelDelta) {
+      this.pullVel = Math.max(-180, Math.min(180, this.pullVel + pullVelDelta));
+    }
+    this.wake();
+  }
+
+  launchArrival({ dx = 0, dy = 0, scale = 0.65, fadeIn = false, dir = 1 } = {}) {
+    if (this.destroyed) return;
+    this.measureStrap();
+    this.root.dataset.flightActive = '1';
+    this.root.style.transform = '';
+    this.pass.style.transform = '';
+    const rootRect = this.root.getBoundingClientRect();
+    const passRect = this.pass.getBoundingClientRect();
+    const originY = (this._strapHeight || 148) < 125 ? 14 : 18;
+    const ox = (passRect.left + passRect.width / 2) - rootRect.left;
+    const oy = (passRect.top - rootRect.top) + originY;
+    this.root.style.transformOrigin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+
+    this.flightActive = true;
+    this.flightX = dx;
+    this.flightY = dy;
+    this.flightVX = 0;
+    this.flightVY = 0;
+    this.flightScale = scale;
+    this.flightVS = 0;
+    this.flightOpacity = fadeIn ? 0 : 1;
+
+    // Zero-jump frame-1 launch for card-to-card FLIP; gentle arc for non-card links
+    if (fadeIn) {
+      this.angle = dir * 2.5;
+      this.vel = -dir * 16;
+      this.pullY = -4;
+      this.pullVel = 12;
+      this.tiltY = dir * 3.5;
+      this.tiltX = 4;
+    } else {
+      this.angle = 0;
+      this.vel = -dir * 11;
+      this.pullY = 0;
+      this.pullVel = 9;
+      this.tiltY = dir * 3;
+      this.tiltX = 1;
+    }
+    this.strapBend = 0;
+    this.midX = 0;
+    this.midVX = 0;
+    this.midY = 0;
+    this.midVY = 0;
+    this.claspAngle = 0;
+
+    this.applyTransform();
     this.wake();
   }
 
   wake() {
     if (this.destroyed || this.rafId) return;
+    this.measureStrap();
     this.lastTick = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
   }
@@ -72,39 +202,122 @@ class LanyardBody {
     if (this.destroyed || !this.root.isConnected) return;
     if (this.root.dataset.flightBusy === '1') return;
 
-    const dt = Math.min(0.033, Math.max(0.004, (now - this.lastTick) / 1000));
+    const dt = Math.min(0.032, Math.max(0.004, (now - this.lastTick) / 1000));
     this.lastTick = now;
 
-    if (!this.dragging) {
-      // Damped harmonic pendulum (gravity restoring force + air/clasp friction)
-      const stiffness = 62;   // natural swing frequency
-      const damping = 4.2;    // realistic settling decay
-      const accel = -stiffness * this.angle - damping * this.vel;
-      this.vel += accel * dt;
-      this.angle += this.vel * dt;
+    // 3 sub-steps per frame keep spring trajectories silky smooth across 60Hz–144Hz
+    const steps = 3;
+    const sdt = dt / steps;
+    let goalX = 0;
+    let goalY = 0;
 
-      // Vertical elastic strap rebound
-      const pullAccel = -140 * this.pullY - 14 * this.pullVel;
-      this.pullVel += pullAccel * dt;
-      this.pullY += this.pullVel * dt;
+    for (let i = 0; i < steps; i++) {
+      if (this.flightActive) {
+        const posK = 9.5;
+        const posC = 6.1;
+        const ax = -posK * this.flightX - posC * this.flightVX;
+        const ay = -posK * this.flightY - posC * this.flightVY;
+        this.flightVX += ax * sdt;
+        this.flightVY += ay * sdt;
+        this.flightX += this.flightVX * sdt;
+        this.flightY += this.flightVY * sdt;
+
+        const scaleK = 9.5;
+        const scaleC = 6.1;
+        const as = -scaleK * (this.flightScale - 1) - scaleC * this.flightVS;
+        this.flightVS += as * sdt;
+        this.flightScale += this.flightVS * sdt;
+
+        if (this.flightOpacity < 1) {
+          this.flightOpacity = Math.min(1, this.flightOpacity + sdt * 1.6);
+        }
+
+        // Couple horizontal deceleration gently into pendulum follow-through
+        this.vel += -ax * 0.018 * sdt;
+
+        const settledFlight =
+          Math.abs(this.flightX) < 0.12 &&
+          Math.abs(this.flightY) < 0.12 &&
+          Math.abs(this.flightVX) < 0.4 &&
+          Math.abs(this.flightVY) < 0.4 &&
+          Math.abs(this.flightScale - 1) < 0.001 &&
+          Math.abs(this.flightVS) < 0.01;
+
+        if (settledFlight) {
+          this.flightX = 0;
+          this.flightY = 0;
+          this.flightVX = 0;
+          this.flightVY = 0;
+          this.flightScale = 1;
+          this.flightVS = 0;
+          this.flightOpacity = 1;
+          this.flightActive = false;
+          delete this.root.dataset.flightActive;
+        }
+      }
+
+      if (!this.dragging) {
+        const stiffness = 20;
+        const damping = 2.4;
+        const accel = -stiffness * this.angle - damping * this.vel;
+        this.vel += accel * sdt;
+        this.angle += this.vel * sdt;
+
+        const pullAccel = -52 * this.pullY - 8.8 * this.pullVel;
+        this.pullVel += pullAccel * sdt;
+        this.pullY += this.pullVel * sdt;
+      }
+
+      const targetBend = Math.max(-10, Math.min(10, this.flightVX * 0.01 + this.vel * 0.035));
+      const bendLerp = 1 - Math.exp(-14 * sdt);
+      this.strapBend += (targetBend - this.strapBend) * bendLerp;
+
+      // Local midpoint cloth springs lag gently & react to swing inertia (flight zoom stays on this.root)
+      const restStrapRad = (this.angle * 0.30 * Math.PI) / 180;
+      const claspShiftX = -Math.sin(restStrapRad) * Math.max(40, this.strapLength);
+      const slotX = claspShiftX;
+      const slotY = this.pullY;
+      const midAx = -22 * (this.midX - slotX * 0.5) - 6.2 * this.midVX - this.vel * 0.32;
+      const midAy = -24 * (this.midY - slotY * 0.5) - 6.4 * this.midVY;
+      this.midVX += midAx * sdt;
+      this.midVY += midAy * sdt;
+      this.midX += this.midVX * sdt;
+      this.midY += this.midVY * sdt;
+
+      const isCompact = (this._strapHeight || 148) < 125;
+      const ribbonBaseH = isCompact ? 47 : 64;
+      const endY = Math.max(18, ribbonBaseH + slotY);
+      const bow = 16 * Math.tanh((this.midX - slotX * 0.5) / 18);
+      const cp2XOffset = slotX * 0.72 + bow * 0.45;
+      const cp2Y = endY * 0.72;
+      const tangentAngle = -Math.atan2(slotX - cp2XOffset, Math.max(12, endY - cp2Y)) * (180 / Math.PI);
+      const targetClaspAngle = Math.max(-38, Math.min(38, tangentAngle)) * 0.72 + this.angle * 0.28;
+      const claspLerp = 1 - Math.exp(-11 * sdt);
+      this.claspAngle += (targetClaspAngle - this.claspAngle) * claspLerp;
+
+      const swingTwistY = Math.max(-9, Math.min(9, this.vel * 0.07));
+      goalX = this.hovering || this.dragging ? this.targetTiltX : 0;
+      goalY = (this.hovering || this.dragging ? this.targetTiltY : 0) + swingTwistY;
+      const tiltLerp = 1 - Math.exp(-7.5 * sdt);
+      this.tiltX += (goalX - this.tiltX) * tiltLerp;
+      this.tiltY += (goalY - this.tiltY) * tiltLerp;
     }
-
-    // Smooth 3D tilt interpolation (coupled slightly with swing velocity for realism)
-    const swingTwistY = Math.max(-10, Math.min(10, this.vel * 0.08));
-    const goalX = this.hovering || this.dragging ? this.targetTiltX : 0;
-    const goalY = (this.hovering || this.dragging ? this.targetTiltY : 0) + swingTwistY;
-    const lerp = 1 - Math.exp(-12 * dt);
-    this.tiltX += (goalX - this.tiltX) * lerp;
-    this.tiltY += (goalY - this.tiltY) * lerp;
 
     this.applyTransform();
 
+    const restMidX = -Math.sin((this.angle * 0.30 * Math.PI) / 180) * Math.max(40, this.strapLength) * 0.5;
     const moving =
+      this.flightActive ||
       this.dragging ||
       Math.abs(this.angle) > 0.03 ||
       Math.abs(this.vel) > 0.08 ||
       Math.abs(this.pullY) > 0.05 ||
       Math.abs(this.pullVel) > 0.1 ||
+      Math.abs(this.midX - restMidX) > 0.15 ||
+      Math.abs(this.midVX) > 0.5 ||
+      Math.abs(this.midY - this.pullY * 0.5) > 0.15 ||
+      Math.abs(this.claspAngle) > 0.05 ||
+      Math.abs(this.strapBend) > 0.05 ||
       Math.abs(this.tiltX - goalX) > 0.05 ||
       Math.abs(this.tiltY - goalY) > 0.05;
 
@@ -115,6 +328,12 @@ class LanyardBody {
       this.vel = 0;
       this.pullY = 0;
       this.pullVel = 0;
+      this.midX = 0;
+      this.midVX = 0;
+      this.midY = 0;
+      this.midVY = 0;
+      this.claspAngle = 0;
+      this.strapBend = 0;
       this.tiltX = 0;
       this.tiltY = 0;
       this.applyTransform();
@@ -123,23 +342,81 @@ class LanyardBody {
 
   applyTransform() {
     if (!this.pass || this.root.dataset.flightBusy === '1') return;
-    // Strap rotates a fraction of the badge's swing from its top anchor
-    const strapAngle = this.angle * 0.30;
-    const strapRad = (strapAngle * Math.PI) / 180;
-    // Keep the badge slot locked onto the tip of the metal swivel clasp
-    const claspShiftX = -Math.sin(strapRad) * this.strapLength;
-    const stretchScaleY = 1 + Math.max(0, this.pullY) / 260;
 
-    if (this.strap) {
-      this.strap.style.transform = `translate3d(0, ${(this.pullY * 0.25).toFixed(2)}px, 0) rotate(${strapAngle.toFixed(2)}deg) scaleY(${stretchScaleY.toFixed(4)})`;
+    // Camera zoom lives on this.root so the ribbon always keeps its natural physical length
+    const hasFlight =
+      this.flightActive ||
+      Math.abs(this.flightX) > 0.05 ||
+      Math.abs(this.flightY) > 0.05 ||
+      Math.abs(this.flightScale - 1) > 0.0005;
+    this.root.style.transform = hasFlight
+      ? `translate3d(${this.flightX.toFixed(2)}px, ${this.flightY.toFixed(2)}px, 0) scale(${this.flightScale.toFixed(4)})`
+      : '';
+    if (!hasFlight) this.root.style.transformOrigin = '';
+    this.root.style.opacity = this.flightOpacity < 0.999 ? this.flightOpacity.toFixed(3) : '';
+
+    // Unified local strap-to-slot kinematics with monotonic C-bow cubic Bézier cloth curve
+    const L = Math.max(40, this.strapLength);
+    const restStrapRad = (this.angle * 0.30 * Math.PI) / 180;
+    const claspShiftX = -Math.sin(restStrapRad) * L;
+    const slotX = claspShiftX;
+    const slotY = this.pullY;
+    const strapScaleX = 1;
+
+    if (this.ribbonBody && this.claspImg) {
+      this.strap.style.transform = '';
+      this.strap.style.opacity = '';
+
+      const isCompact = (this._strapHeight || 148) < 125;
+      const ribbonBaseH = isCompact ? 47 : 64;
+      const ribbonWidth = (isCompact ? 20 : 25) * strapScaleX;
+      const cx = 160;
+      const endX = cx + slotX;
+      const endY = Math.max(18, ribbonBaseH + slotY);
+
+      const bow = 16 * Math.tanh((this.midX - slotX * 0.5) / 18);
+      const cp1X = cx + slotX * 0.30 + bow * 0.75;
+      const cp1Y = endY * 0.34;
+      const cp2X = cx + slotX * 0.72 + bow * 0.45;
+      const cp2Y = endY * 0.72;
+      const claspAngle = this.claspAngle;
+
+      if (this.ribbonGroup && this.ribbonMaskId) {
+        this.ribbonGroup.setAttribute('mask', `url(#${this.ribbonMaskId})`);
+      }
+
+      const d = `M ${cx} 0 C ${cp1X.toFixed(1)} ${cp1Y.toFixed(1)}, ${cp2X.toFixed(1)} ${cp2Y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+      const shadowD = `M ${cx + 2} 0 C ${(cp1X + 3).toFixed(1)} ${(cp1Y + 4).toFixed(1)}, ${(cp2X + 3).toFixed(1)} ${(cp2Y + 4).toFixed(1)}, ${(endX + 2).toFixed(1)} ${(endY + 3).toFixed(1)}`;
+
+      this.ribbonBody.setAttribute('d', d);
+      this.ribbonBody.setAttribute('stroke-width', ribbonWidth.toFixed(1));
+      if (this.ribbonShadow) {
+        this.ribbonShadow.setAttribute('d', shadowD);
+        this.ribbonShadow.setAttribute('stroke-width', (ribbonWidth + 1.5).toFixed(1));
+      }
+      if (this.ribbonSheen) {
+        this.ribbonSheen.setAttribute('d', d);
+        this.ribbonSheen.setAttribute('stroke-width', (ribbonWidth * 0.26).toFixed(1));
+      }
+
+      this.claspImg.style.transform =
+        `translate3d(${slotX.toFixed(2)}px, ${slotY.toFixed(2)}px, 0) ` +
+        `rotate(${claspAngle.toFixed(2)}deg)`;
+    } else if (this.strap) {
+      const targetY = Math.max(24, L + slotY);
+      const aimAngle = Math.max(-56, Math.min(56, -Math.atan2(slotX, targetY) * (180 / Math.PI)));
+      const strapScaleY = Math.max(0.6, Math.min(2.6, Math.hypot(slotX, targetY) / L));
+      this.strap.style.transform = `rotate(${aimAngle.toFixed(2)}deg) skewX(${this.strapBend.toFixed(2)}deg) scaleX(${strapScaleX.toFixed(4)}) scaleY(${strapScaleY.toFixed(4)})`;
+      this.strap.style.opacity = '';
     }
 
     this.pass.style.transform =
       `perspective(1000px) ` +
-      `translate3d(${claspShiftX.toFixed(2)}px, ${this.pullY.toFixed(2)}px, 0) ` +
+      `translate3d(${slotX.toFixed(2)}px, ${slotY.toFixed(2)}px, 0) ` +
       `rotateZ(${this.angle.toFixed(2)}deg) ` +
       `rotateX(${this.tiltX.toFixed(2)}deg) ` +
       `rotateY(${this.tiltY.toFixed(2)}deg)`;
+    this.pass.style.opacity = '';
 
     // Dynamic glossy sheen shifts with angle & tilt
     const glareX = 50 + this.angle * 2.2 + this.tiltY * 3;

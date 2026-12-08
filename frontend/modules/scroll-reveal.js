@@ -105,6 +105,7 @@ function annotateStorefrontElements(main, footer) {
     if (eyebrow) add(eyebrow, 'up-sm', 0);
     if (heading) add(heading, 'heading', 70);
     [...head.children].filter(el => !el.hidden).forEach((el, i) => {
+      if (el.classList.contains('home-filter-wrap')) return;
       if (el.contains(heading) && el !== heading) {
         // Wrapper div around eyebrow + heading
         [...el.children].filter(c => !c.hidden).forEach((c, ci) => {
@@ -289,7 +290,7 @@ function revealElement(el, dynamicDelayMs = 0) {
   }, settleAfter);
 }
 
-export function mountScrollReveal({ page = 'home', isSameRoute = false } = {}) {
+export function mountScrollReveal({ page = 'home', isSameRoute = false, instantAboveFold = false } = {}) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
 
   bindGlobalChrome();
@@ -339,7 +340,7 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false } = {}) {
     const rect = el.getBoundingClientRect();
     const isAboveFold = rect.top < vh * 0.96 && rect.bottom > -40;
     const isAboveViewport = rect.bottom <= 0;
-    if (isAboveViewport || (skipAboveFoldAnim && isAboveFold)) {
+    if (isAboveViewport || ((skipAboveFoldAnim || instantAboveFold) && isAboveFold)) {
       el.classList.add('is-revealed', 'is-reveal-settled');
     } else if (isAboveFold) {
       immediate.push(el);

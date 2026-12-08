@@ -149,6 +149,38 @@ body[data-nav-texture="none"] .mobile-menu {
   transform: scale(0.94);
 }
 
+/* Navbar entrance & smooth dropdown/mobile-menu animations */
+.site-header .header-inner {
+  animation: hehe-nav-enter 0.55s var(--reveal-ease) both;
+}
+
+@keyframes hehe-nav-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+#mobile-menu:not([hidden]),
+.dropdown-content:not([hidden]) {
+  animation: hehe-mobile-menu-in 0.3s var(--reveal-ease) both;
+}
+
+@keyframes hehe-mobile-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 /* Cart badge pop when count updates */
 .cart-count.is-popping {
   animation: hehe-badge-pop 0.48s var(--reveal-ease-spring);
@@ -165,6 +197,16 @@ body[data-nav-texture="none"] .mobile-menu {
    SCROLL-REVEAL & ENTRANCE CHOREOGRAPHY
    ============================================================ */
 
+/* Keep initial boot loading screen full-height so footer never overlaps it */
+#main[data-loading],
+#main:has(> .loading-skeleton) {
+  min-height: calc(100dvh - 80px);
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 2;
+}
+
 /* Smooth route view transition + native View Transitions API polish */
 body:not([data-page="admin"]) .site-header {
   view-transition-name: site-header;
@@ -174,50 +216,57 @@ body:not([data-page="admin"]) #main {
   view-transition-name: main-content;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
 ::view-transition-group(site-header) {
   z-index: 40;
   animation: none;
 }
 
 ::view-transition-old(main-content) {
-  animation: hehe-vt-out 0.18s var(--reveal-ease-soft) both;
+  animation: hehe-vt-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 ::view-transition-new(main-content) {
-  animation: hehe-vt-in 0.32s var(--reveal-ease) both;
+  animation: hehe-vt-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }
 
 @keyframes hehe-vt-out {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translate3d(0, -6px, 0);
+    transform: translate3d(0, -10px, 0) scale(0.994);
   }
 }
 
 @keyframes hehe-vt-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 18px, 0) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-/* Fallback subtle fade on route swaps when View Transitions aren't used */
-body:not([data-page="admin"]) #main > .container:not(:has(.artist-detail-page[data-artist-flight-active="1"])) {
-  animation: hehe-view-fade 0.26s var(--reveal-ease-soft);
+/* Fallback subtle fade on route swaps only for browsers without View Transitions */
+@supports not (view-transition-name: main-content) {
+  body:not([data-page="admin"]) #main > .container:not(:has(.artist-detail-page[data-artist-flight-active="1"])) {
+    animation: hehe-view-fade 0.42s var(--reveal-ease);
+  }
 }
 
 @keyframes hehe-view-fade {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -325,9 +374,31 @@ html.has-reveal-motion hr.section-rule[data-reveal="line"].is-revealed {
   transform: scaleX(1);
 }
 
-/* Release will-change and clip-path once settled */
+/* Release will-change, transform and clip-path once settled */
 html.has-reveal-motion [data-reveal].is-reveal-settled {
   will-change: auto;
+  transform: none;
+}
+
+html.has-reveal-motion hr.section-rule[data-reveal="line"].is-reveal-settled {
+  transform: scaleX(1);
+}
+
+/* Keep filter dropdown floating cleanly above category tabs & product cards */
+.home-artworks-section .home-intro,
+.home-intro-row {
+  position: relative;
+  z-index: 25;
+}
+
+.home-filter-wrap {
+  position: relative;
+  z-index: 30;
+}
+
+#home-filter-panel,
+.home-filter-panel {
+  z-index: 35;
 }
 
 html.has-reveal-motion [data-reveal="heading"].is-reveal-settled {
@@ -423,12 +494,18 @@ html.has-reveal-motion [data-reveal="card"].is-reveal-settled:hover .product-car
     border-color 0.25s ease;
 }
 
-.artist-lanyard-card.is-reveal-settled,
 .footer-trust-item.is-reveal-settled {
   transition:
     transform 0.38s var(--reveal-ease),
     box-shadow 0.42s var(--reveal-ease),
     border-color 0.28s ease;
+}
+
+.artist-lanyard-card[data-flight-active="1"],
+.artist-lanyard-wrap[data-flight-active="1"] {
+  opacity: 1 !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 .footer-trust-item.is-reveal-settled:hover {
@@ -748,9 +825,9 @@ body[data-page="admin"] .site-header.is-scrolled {
 .artist-lanyard-card .lanyard-strap,
 .artist-lanyard-wrap .lanyard-strap {
   position: relative;
-  width: 58px;
-  height: 148px;
-  margin-bottom: -29px;
+  width: 58px !important;
+  height: 148px !important;
+  margin-bottom: -29px !important;
   z-index: 6;
   padding: 0;
   border-radius: 0;
@@ -762,6 +839,42 @@ body[data-page="admin"] .site-header.is-scrolled {
   will-change: transform;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+}
+
+.artist-lanyard-card .lanyard-strap.has-fabric-ribbon,
+.artist-lanyard-wrap .lanyard-strap.has-fabric-ribbon {
+  background: none !important;
+  filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  overflow: visible !important;
+  will-change: auto;
+}
+
+.lanyard-ribbon-svg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 320px;
+  height: 220px;
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lanyard-clasp-img {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  width: 36px;
+  height: auto;
+  margin-left: -18px;
+  transform-origin: 50% 4px;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 6px 8px rgba(24, 23, 21, 0.28));
+  will-change: transform;
 }
 
 .artist-lanyard-card .lanyard-strap .lanyard-grommet,
@@ -810,14 +923,44 @@ body[data-page="admin"] .site-header.is-scrolled {
 @media (max-width: 760px) {
   .artist-lanyard-card .lanyard-strap,
   .artist-lanyard-wrap .lanyard-strap {
-    width: 44px;
-    height: 112px;
-    margin-bottom: -21px;
+    width: 44px !important;
+    height: 112px !important;
+    margin-bottom: -21px !important;
+  }
+
+  .lanyard-clasp-img {
+    top: 45px;
+    width: 28px;
+    margin-left: -14px;
   }
 
   .has-lanyard-physics .artist-lanyard-pass {
     transform-origin: 50% 14px;
   }
+}
+
+.artists-head-exit-ghost {
+  position: fixed;
+  z-index: 10;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity, filter;
+}
+
+.artists-head-exit-ghost [data-reveal],
+.artists-head-exit-ghost .page-head,
+.artists-head-exit-ghost hr.section-rule {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  transition: none !important;
+}
+
+.artists-head-exit-ghost .breadcrumbs {
+  visibility: hidden;
 }
 
 /* Respect user's reduced-motion preference */
@@ -843,6 +986,9 @@ body[data-page="admin"] .site-header.is-scrolled {
     view-transition-name: none !important;
   }
 
+  .site-header .header-inner,
+  #mobile-menu:not([hidden]),
+  .dropdown-content:not([hidden]),
   #main > .container,
   .story-symbol.is-reveal-settled img,
   .cart-count.is-popping,
