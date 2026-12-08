@@ -283,7 +283,7 @@ function revealElement(el, dynamicDelayMs = 0) {
     el.style.setProperty('--reveal-delay', `${Math.round(dynamicDelayMs)}ms`);
   }
   el.classList.add('is-revealed');
-  const settleAfter = (Number.parseInt(el.style.getPropertyValue('--reveal-delay'), 10) || 0) + 1120;
+  const settleAfter = (Number.parseInt(el.style.getPropertyValue('--reveal-delay'), 10) || 0) + 860;
   setTimeout(() => {
     if (el.isConnected) el.classList.add('is-reveal-settled');
   }, settleAfter);
@@ -310,7 +310,10 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false } = {}) {
 
   document.documentElement.classList.add('has-reveal-motion');
 
-  const targets = annotateStorefrontElements(main, footer);
+  const targetsSet = new Set(annotateStorefrontElements(main, footer));
+  main.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach(el => targetsSet.add(el));
+  footer?.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach(el => targetsSet.add(el));
+  const targets = [...targetsSet];
   const stopTilt = bindCardTilt(main);
   const stopParallax = bindScrollParallax(main);
   const stopLanyard = mountLanyardPhysics(main);

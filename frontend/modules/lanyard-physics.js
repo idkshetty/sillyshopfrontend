@@ -23,6 +23,7 @@ class LanyardBody {
 
     // Interaction state
     this.dragging = false;
+    this.touchPending = false;
     this.dragMoved = false;
     this.suppressNextClick = false;
     this.startX = 0;
@@ -154,7 +155,23 @@ class LanyardBody {
 
   onPointerMove = event => {
     const now = performance.now();
-    const rect = this.pass.getBoundingClientRect();
+
+    if (this.touchPending) {
+      const dx = event.clientX - this.startX;
+      const dy = event.clientY - this.startY;
+      if (Math.hypot(dx, dy) > 8) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          this.touchPending = false;
+          this.dragging = true;
+          this.root.classList.add('is-lanyard-dragging');
+        } else {
+          this.touchPending = false;
+          return;
+        }
+      } else {
+        return;
+      }
+    }
 
     if (this.dragging) {
       const dx = event.clientX - this.startX;
@@ -179,6 +196,7 @@ class LanyardBody {
       return;
     }
 
+    const rect = this.pass.getBoundingClientRect();
     if (!this.hovering || !rect.width || !rect.height) return;
 
     // Hover sweep velocity imparts gentle pendulum swing
@@ -210,17 +228,25 @@ class LanyardBody {
 
   onPointerDown = event => {
     if (event.button !== 0) return;
-    this.dragging = true;
     this.dragMoved = false;
     this.startX = this.lastX = event.clientX;
     this.startY = this.lastY = event.clientY;
     this.lastMoveTime = performance.now();
+    if (event.pointerType === 'touch') {
+      // Wait for predominantly horizontal swipe before dragging so vertical page scroll works naturally
+      this.touchPending = true;
+      this.dragging = false;
+      return;
+    }
+    this.touchPending = false;
+    this.dragging = true;
     this.root.classList.add('is-lanyard-dragging');
     try { this.pass.setPointerCapture(event.pointerId); } catch {}
     this.wake();
   };
 
   onPointerUp = event => {
+    this.touchPending = false;
     if (!this.dragging) return;
     this.dragging = false;
     this.root.classList.remove('is-lanyard-dragging');
