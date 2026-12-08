@@ -865,12 +865,12 @@ body[data-page="admin"] .site-header.is-scrolled {
 
 .lanyard-clasp-img {
   position: absolute;
-  top: 62px;
+  top: 54px;
   left: 50%;
-  width: 36px;
+  width: 33px;
   height: auto;
-  margin-left: -18px;
-  transform-origin: 50% 4px;
+  margin-left: -16.5px;
+  transform-origin: 50% 93%;
   pointer-events: none;
   z-index: 2;
   filter: drop-shadow(0 6px 8px rgba(24, 23, 21, 0.28));
@@ -882,11 +882,37 @@ body[data-page="admin"] .site-header.is-scrolled {
   display: none;
 }
 
+.artist-lanyard-card .artist-lanyard-pass,
+.artist-lanyard-wrap .artist-lanyard-pass {
+  background: transparent !important;
+}
+
+.artist-lanyard-card .artist-lanyard-photo,
+.artist-lanyard-wrap .artist-lanyard-photo {
+  -webkit-mask-image:
+    linear-gradient(#000 0 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='12' viewBox='0 0 58 12'%3E%3Crect width='58' height='12' rx='6' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-position: 0 0, center 14px;
+  -webkit-mask-size: 100% 100%, 58px 12px;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  -webkit-mask-composite: xor;
+  mask-image:
+    linear-gradient(#000 0 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='12' viewBox='0 0 58 12'%3E%3Crect width='58' height='12' rx='6' fill='%23000'/%3E%3C/svg%3E");
+  mask-position: 0 0, center 14px;
+  mask-size: 100% 100%, 58px 12px;
+  mask-repeat: no-repeat, no-repeat;
+  mask-composite: exclude;
+}
+
 .artist-lanyard-card .lanyard-slot,
 .artist-lanyard-wrap .lanyard-slot {
-  background: rgba(24, 23, 21, 0.44);
-  border: 1.5px solid rgba(255, 255, 255, 0.52);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(255, 255, 255, 0.32);
+  top: 14px;
+  width: 58px;
+  height: 12px;
+  background: transparent !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.34), 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .has-lanyard-physics .artist-lanyard-pass {
@@ -921,20 +947,32 @@ body[data-page="admin"] .site-header.is-scrolled {
 }
 
 @media (max-width: 760px) {
-  .artist-lanyard-card .lanyard-strap,
-  .artist-lanyard-wrap .lanyard-strap {
+  .artist-lanyard-card .lanyard-strap {
     width: 44px !important;
     height: 112px !important;
     margin-bottom: -21px !important;
   }
 
-  .lanyard-clasp-img {
-    top: 45px;
-    width: 28px;
-    margin-left: -14px;
+  .artist-lanyard-card .lanyard-clasp-img {
+    top: 39px;
+    width: 26px;
+    margin-left: -13px;
   }
 
-  .has-lanyard-physics .artist-lanyard-pass {
+  .artist-lanyard-card .lanyard-slot {
+    top: 10px !important;
+    width: 44px !important;
+    height: 10px !important;
+  }
+
+  .artist-lanyard-card .artist-lanyard-photo {
+    -webkit-mask-position: 0 0, center 10px;
+    -webkit-mask-size: 100% 100%, 44px 10px;
+    mask-position: 0 0, center 10px;
+    mask-size: 100% 100%, 44px 10px;
+  }
+
+  .has-lanyard-physics.artist-lanyard-card .artist-lanyard-pass {
     transform-origin: 50% 14px;
   }
 }

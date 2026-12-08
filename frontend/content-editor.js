@@ -71,7 +71,7 @@ export const INLINE_CONTENT_TARGETS = [
   T('home.eyebrow', '.home-intro .eyebrow', ['home']),
   T('home.heading', '.home-intro h1, .home-intro h2', ['home'], { required: true }),
   T('home.shopTitle', '.page-head h1', ['shop'], { required: true }),
-  T('home.shopDescription', '.page-head p:not(.eyebrow)', ['shop']),
+  T('home.shopDescription', '.page-head p:not(.eyebrow):not(.filter-panel-label)', ['shop']),
   T('home.checkoutTitle', '.checkout-wrap > .page-head h1', ['checkout'], { required: true }),
   T('home.checkoutDescription', '.checkout-wrap > .page-head p:not(.eyebrow)', ['checkout']),
   T('home.relatedTitle', '.related .section-heading > h2', ['product'], { required: true }),

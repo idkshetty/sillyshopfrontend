@@ -3111,7 +3111,7 @@ function completeArtistReturnFlight() {
           { transform: 'translate3d(0, -22px, 0) scale(1.08)', opacity: 0, filter: 'blur(3px)' },
           { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' }
         ],
-        { duration: 900, delay: 80, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+        { duration: 420, delay: 20, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
       );
     });
   }
@@ -3141,7 +3141,7 @@ function animateArtistsHeaderExit() {
       { transform: 'translate3d(0, -16px, 0) scale(1.06)', opacity: 0.38, filter: 'blur(1.5px)', offset: 0.48 },
       { transform: 'translate3d(0, -34px, 0) scale(1.12)', opacity: 0, filter: 'blur(4px)', offset: 1 }
     ],
-    { duration: 720, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' }
+    { duration: 360, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' }
   ).finished.catch(() => {}).finally(() => ghost.remove());
 }
 
@@ -3204,7 +3204,7 @@ function completeArtistPassFlight() {
     return;
   }
 
-  const originY = window.innerWidth <= 760 ? 14 : 18;
+  const originY = 18;
   const initialScale = fromCard ? Math.min(1, Math.max(0.45, fromRect.width / toRect.width)) : 0.64;
   const rawDx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
   const rawDy = (fromRect.top + originY * initialScale) - (toRect.top + originY);
@@ -3223,30 +3223,30 @@ function completeArtistPassFlight() {
 
   destOverlay?.animate(
     [{ opacity: 0 }, { opacity: 1 }],
-    { duration: 720, delay: 340, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+    { duration: 360, delay: 130, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
   if (!fromCard) {
     destStrap?.animate(
       [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 820, delay: 200, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+      { duration: 400, delay: 80, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
     );
   }
 
   // Intro card & artworks grid slowly spawn in place (no sliding/jumping transform)
   details?.animate(
     [{ opacity: 0 }, { opacity: 1 }],
-    { duration: 1150, delay: 280, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+    { duration: 540, delay: 110, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
   works?.animate(
     [{ opacity: 0 }, { opacity: 1 }],
-    { duration: 1200, delay: 440, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+    { duration: 600, delay: 180, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
   );
 
   setTimeout(() => {
     if (detailPage?.isConnected) delete detailPage.dataset.artistFlightActive;
-  }, 1550);
+  }, 780);
 }
 
 document.addEventListener('click', async event => {

@@ -108,7 +108,7 @@ class LanyardBody {
             `<path class="lanyard-ribbon-sheen" d="M 160 0 C 160 22, 160 44, 160 64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6" stroke-linecap="butt"/>` +
           `</g>` +
         `</svg>` +
-        `<img class="lanyard-clasp-img" src="assets/lanyard-clasp.webp" alt="" aria-hidden="true" decoding="async">`
+        `<img class="lanyard-clasp-img" src="assets/lanyard-clasp.webp?v=3" alt="" aria-hidden="true" decoding="async">`
       );
       svg = this.strap.querySelector('.lanyard-ribbon-svg');
       claspImg = this.strap.querySelector('.lanyard-clasp-img');
@@ -213,8 +213,8 @@ class LanyardBody {
 
     for (let i = 0; i < steps; i++) {
       if (this.flightActive) {
-        const posK = 9.5;
-        const posC = 6.1;
+        const posK = 34;
+        const posC = 11.5;
         const ax = -posK * this.flightX - posC * this.flightVX;
         const ay = -posK * this.flightY - posC * this.flightVY;
         this.flightVX += ax * sdt;
@@ -222,18 +222,18 @@ class LanyardBody {
         this.flightX += this.flightVX * sdt;
         this.flightY += this.flightVY * sdt;
 
-        const scaleK = 9.5;
-        const scaleC = 6.1;
+        const scaleK = 34;
+        const scaleC = 11.5;
         const as = -scaleK * (this.flightScale - 1) - scaleC * this.flightVS;
         this.flightVS += as * sdt;
         this.flightScale += this.flightVS * sdt;
 
         if (this.flightOpacity < 1) {
-          this.flightOpacity = Math.min(1, this.flightOpacity + sdt * 1.6);
+          this.flightOpacity = Math.min(1, this.flightOpacity + sdt * 3.4);
         }
 
         // Couple horizontal deceleration gently into pendulum follow-through
-        this.vel += -ax * 0.018 * sdt;
+        this.vel += -ax * 0.014 * sdt;
 
         const settledFlight =
           Math.abs(this.flightX) < 0.12 &&
@@ -257,13 +257,13 @@ class LanyardBody {
       }
 
       if (!this.dragging) {
-        const stiffness = 20;
-        const damping = 2.4;
+        const stiffness = 32;
+        const damping = 3.0;
         const accel = -stiffness * this.angle - damping * this.vel;
         this.vel += accel * sdt;
         this.angle += this.vel * sdt;
 
-        const pullAccel = -52 * this.pullY - 8.8 * this.pullVel;
+        const pullAccel = -78 * this.pullY - 10.8 * this.pullVel;
         this.pullVel += pullAccel * sdt;
         this.pullY += this.pullVel * sdt;
       }
@@ -272,40 +272,43 @@ class LanyardBody {
       const bendLerp = 1 - Math.exp(-14 * sdt);
       this.strapBend += (targetBend - this.strapBend) * bendLerp;
 
-      // Local midpoint cloth springs lag gently & react to swing inertia (flight zoom stays on this.root)
+      // Local midpoint cloth & G1 tension-aligned clasp kinematics
       const restStrapRad = (this.angle * 0.30 * Math.PI) / 180;
       const claspShiftX = -Math.sin(restStrapRad) * Math.max(40, this.strapLength);
       const slotX = claspShiftX;
       const slotY = this.pullY;
-      const midAx = -22 * (this.midX - slotX * 0.5) - 6.2 * this.midVX - this.vel * 0.32;
-      const midAy = -24 * (this.midY - slotY * 0.5) - 6.4 * this.midVY;
+      const isCompact = (this._strapHeight || 148) < 125;
+      const ribbonBaseH = isCompact ? 41 : 56;
+      const claspH = isCompact ? 66 : 84;
+      const pivotY = Math.max(48, ribbonBaseH + claspH + slotY);
+      const tensionAngle = -Math.atan2(slotX, pivotY) * (180 / Math.PI);
+      const targetClaspAngle = Math.max(-28, Math.min(28, tensionAngle + this.angle * 0.06));
+      const claspLerp = 1 - Math.exp(-18 * sdt);
+      this.claspAngle += (targetClaspAngle - this.claspAngle) * claspLerp;
+
+      const claspRad = (this.claspAngle * Math.PI) / 180;
+      const cuffX = slotX + Math.sin(claspRad) * claspH;
+      const midAx = -28 * (this.midX - cuffX * 0.5) - 7.0 * this.midVX - this.vel * 0.22;
+      const midAy = -30 * (this.midY - slotY * 0.5) - 7.2 * this.midVY;
       this.midVX += midAx * sdt;
       this.midVY += midAy * sdt;
       this.midX += this.midVX * sdt;
       this.midY += this.midVY * sdt;
 
-      const isCompact = (this._strapHeight || 148) < 125;
-      const ribbonBaseH = isCompact ? 47 : 64;
-      const endY = Math.max(18, ribbonBaseH + slotY);
-      const bow = 16 * Math.tanh((this.midX - slotX * 0.5) / 18);
-      const cp2XOffset = slotX * 0.72 + bow * 0.45;
-      const cp2Y = endY * 0.72;
-      const tangentAngle = -Math.atan2(slotX - cp2XOffset, Math.max(12, endY - cp2Y)) * (180 / Math.PI);
-      const targetClaspAngle = Math.max(-38, Math.min(38, tangentAngle)) * 0.72 + this.angle * 0.28;
-      const claspLerp = 1 - Math.exp(-11 * sdt);
-      this.claspAngle += (targetClaspAngle - this.claspAngle) * claspLerp;
-
       const swingTwistY = Math.max(-9, Math.min(9, this.vel * 0.07));
       goalX = this.hovering || this.dragging ? this.targetTiltX : 0;
       goalY = (this.hovering || this.dragging ? this.targetTiltY : 0) + swingTwistY;
-      const tiltLerp = 1 - Math.exp(-7.5 * sdt);
+      const tiltLerp = 1 - Math.exp(-12 * sdt);
       this.tiltX += (goalX - this.tiltX) * tiltLerp;
       this.tiltY += (goalY - this.tiltY) * tiltLerp;
     }
 
     this.applyTransform();
 
-    const restMidX = -Math.sin((this.angle * 0.30 * Math.PI) / 180) * Math.max(40, this.strapLength) * 0.5;
+    const settleIsCompact = (this._strapHeight || 148) < 125;
+    const settleClaspH = settleIsCompact ? 66 : 84;
+    const settleSlotX = -Math.sin((this.angle * 0.30 * Math.PI) / 180) * Math.max(40, this.strapLength);
+    const restMidX = (settleSlotX + Math.sin((this.claspAngle * Math.PI) / 180) * settleClaspH) * 0.5;
     const moving =
       this.flightActive ||
       this.dragging ||
@@ -368,18 +371,23 @@ class LanyardBody {
       this.strap.style.opacity = '';
 
       const isCompact = (this._strapHeight || 148) < 125;
-      const ribbonBaseH = isCompact ? 47 : 64;
+      const ribbonBaseH = isCompact ? 41 : 56;
       const ribbonWidth = (isCompact ? 20 : 25) * strapScaleX;
-      const cx = 160;
-      const endX = cx + slotX;
-      const endY = Math.max(18, ribbonBaseH + slotY);
-
-      const bow = 16 * Math.tanh((this.midX - slotX * 0.5) / 18);
-      const cp1X = cx + slotX * 0.30 + bow * 0.75;
-      const cp1Y = endY * 0.34;
-      const cp2X = cx + slotX * 0.72 + bow * 0.45;
-      const cp2Y = endY * 0.72;
+      const claspH = isCompact ? 66 : 84;
       const claspAngle = this.claspAngle;
+      const claspRad = (claspAngle * Math.PI) / 180;
+      const cuffX = slotX + Math.sin(claspRad) * claspH;
+      const cuffY = slotY + (1 - Math.cos(claspRad)) * claspH;
+      const cx = 160;
+      const endX = cx + cuffX;
+      const endY = Math.max(18, ribbonBaseH + cuffY);
+
+      const bow = 8 * Math.tanh((this.midX - cuffX * 0.5) / 14);
+      const cp1X = cx + cuffX * 0.30 + bow * 0.6;
+      const cp1Y = endY * 0.34;
+      const tanLen = endY * 0.44;
+      const cp2X = endX + Math.sin(claspRad) * tanLen;
+      const cp2Y = endY - Math.cos(claspRad) * tanLen;
 
       if (this.ribbonGroup && this.ribbonMaskId) {
         this.ribbonGroup.setAttribute('mask', `url(#${this.ribbonMaskId})`);
@@ -597,11 +605,13 @@ export function mountLanyardPhysics(root = document) {
     lastScrollY = window.scrollY;
     lastScrollTime = now;
     const speed = dy / dt;
-    if (Math.abs(speed) < 0.25) return;
-    const clamped = Math.max(-22, Math.min(22, speed * 9));
+    if (Math.abs(speed) < 0.45) return;
+    const clamped = Math.max(-5.5, Math.min(5.5, speed * 2.4));
     bodies.forEach((body, idx) => {
-      const dir = idx % 2 === 0 ? 1 : -1;
-      body.impulse(clamped * dir, 0);
+      if (Math.abs(body.vel) < 34) {
+        const dir = idx % 2 === 0 ? 1 : -1;
+        body.impulse(clamped * dir, 0);
+      }
     });
   };
   window.addEventListener('scroll', onScroll, { passive: true });

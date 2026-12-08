@@ -118,7 +118,7 @@ export function applyStoreContent(c,page,root=document) {
   root.querySelector('.header-actions>a[href="#account"]')?.setAttribute('aria-label',c.navigation.account);
   root.querySelector('.site-header .brand')?.setAttribute('aria-label',brandName+' home');
   set('.home-intro .eyebrow',c.home.eyebrow);set('.home-intro h1,.home-intro h2',c.home.heading);
-  if(page==='shop'){set('.page-head h1',c.home.shopTitle);set('.page-head p:not(.eyebrow)',c.home.shopDescription);}
+  if(page==='shop'){set('.page-head h1',c.home.shopTitle);set('.page-head p:not(.eyebrow):not(.filter-panel-label)',c.home.shopDescription);}
   if(page==='artists'){set('.artists-page .page-head .eyebrow',c.artists.eyebrow);set('.artists-page .page-head h1',c.artists.heading);set('.artists-page .page-head p:not(.eyebrow)',c.artists.description);}
   if(page==='checkout'){set('.checkout-wrap>.page-head h1',c.home.checkoutTitle);set('.checkout-wrap>.page-head p:not(.eyebrow)',c.home.checkoutDescription);}
   set('.related .section-heading>h2',c.home.relatedTitle);set('#cart-title',c.home.cartTitle);const search=root.querySelector('#search-input');if(search)search.placeholder=c.home.searchPlaceholder;
