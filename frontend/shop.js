@@ -27,13 +27,13 @@ import { initMarketingPixels, syncMarketingConsent, trackPixelPageView, trackPix
 import { customizationFields, setProductNote, addReferences, removeReference, refreshReferencePreviews, clearCustomization, checkoutCustomizations, clearCustomizations, randomId } from './customization.js';
 import { DEFAULT_PROMOS, normalizePromos, calculateDiscounts, nextBundleHint } from './promotions.js';
 import { hamsterLoaderMarkup } from './hamster-loader.js';
-import { syncPageLoadingScreen } from './modules/scribble-loader.js';
+import { syncPageLoadingScreen, enterScribbleTransition, releaseScribbleTransition, isScribbleTransitionHeld } from './modules/scribble-loader.js';
 import { applyRouteSEO } from './seo.js';
 import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 import { mountScrollReveal } from './modules/scroll-reveal.js';
 import { initUnderlayNav, toggleUnderlayNav, closeUnderlayNav, syncUnderlayActiveRoute } from './modules/underlay-nav.js';
-import { aboutExperienceMarkup, mountAboutExperience, updateAboutExperienceData } from './modules/about-experience.js';
+import { ABOUT_PAGE_URL, writeAboutCache } from './modules/about-experience.js';
 
 const cachedMods = Object.create(null);
 function loadMod(key, importer) {
@@ -138,15 +138,38 @@ const route = () => {
   const parts = cleanPath.split('/').filter(Boolean);
   return { page: parts[0] || 'home', id: parts.slice(1).join('/') };
 };
-let categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="#about"${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
+let categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
 $('collection-menu').innerHTML = categoryLinks;
-$('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="#about">About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+$('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
 $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin });
 initUnderlayNav();
 document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
 function applyAboutPageVisibility() {
   const show = Boolean(storeSettings.aboutVisible);
-  document.querySelectorAll('.desktop-nav a[href="#about"],#collection-menu a[href="#about"],#footer a[href="#about"]').forEach(el => { el.hidden = !show; });
+  document.querySelectorAll('.desktop-nav a[data-about-link],.desktop-nav a[href="#about"],.desktop-nav a[href="/about/"],#collection-menu a[data-about-link],#collection-menu a[href="#about"],#collection-menu a[href="/about/"],#mobile-menu a[data-about-link],#mobile-menu a[href="#about"],#mobile-menu a[href="/about/"],#underlay-nav a[data-about-link],#underlay-nav a[href="#about"],#underlay-nav a[href="/about/"],#footer a[data-about-link],#footer a[href="#about"],#footer a[href="/about/"]').forEach(el => { el.hidden = !show; });
+}
+let aboutNavTimer = 0;
+function navigateToStandaloneAbout({ replace = false } = {}) {
+  if (!storeSettings.aboutVisible && !isAdmin) return false;
+  closeUnderlayNav();
+  const aboutArtists = mergeArtistsWithProducts(artists, products, { includeHidden: false });
+  writeAboutCache({ content: siteContent, products: visible(), artists: aboutArtists, settings: storeSettings, isAdmin });
+  const dest = isAdmin && !storeSettings.aboutVisible ? `${ABOUT_PAGE_URL}?preview=1` : ABOUT_PAGE_URL;
+  if (aboutNavTimer) {
+    clearTimeout(aboutNavTimer);
+    aboutNavTimer = 0;
+  }
+  if (replace || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (replace) location.replace(dest);
+    else location.href = dest;
+    return true;
+  }
+  enterScribbleTransition({ maxHoldMs: 5000 });
+  aboutNavTimer = window.setTimeout(() => {
+    aboutNavTimer = 0;
+    location.href = dest;
+  }, 440);
+  return true;
 }
 function applyMobileBreakpoint() {
   const rawBp = Math.round(Number(storeSettings.mobileBreakpoint));
@@ -1996,7 +2019,7 @@ async function renderAdminContent() {
     renderAdminAuditTab();
   } else if (adminTab === 'policies') {
     if (!contentReady && !contentError) { host.innerHTML = skeletonMarkup('editor', 'Loading your published pages…'); return; }
-    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, and store policies from one place.</p></div></div><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
+    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, and store policies from one place.</p></div></div><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
     const { mountContentEditor } = await loadContentEditorMod();
     if (!guard() || !$('admin-policy-editor')) return;
     contentEditor = mountContentEditor($('admin-policy-editor'), siteContent, {
@@ -2926,7 +2949,6 @@ function renderNotFound() {
     : "We couldn't find the page you were looking for";
   $('main').innerHTML = `<div class="container">${errorPageMarkup({ code: '404', heading: 'Oops!', message: msg, ctaLabel: 'Go home', ctaHref: '#home' })}</div>`;
 }
-let stopAboutExperience = () => {};
 function render() {
   const nextRouteKey = routeScrollKey();
   const isSameRoute = nextRouteKey === lastRenderedRouteKey;
@@ -2938,17 +2960,17 @@ function render() {
   document.body.style.removeProperty('--art-ink');
   destroyAdminControllers();
   const { page } = route();
-  const keepAboutHost = page === 'about' && !!$('main').querySelector('[data-about-truus-host]');
+  const hideAboutForVisitor = page === 'about' && !storeSettings.aboutVisible && !isAdmin;
   deliveryMap?.destroy(); deliveryMap = null; stopReviews(); stopHeroBanner(); stopArtistPrompt(); stopProductCarousels(); stopScrollReveal();
-  if (!keepAboutHost) { stopAboutExperience(); stopAboutExperience = () => {}; }
   if (page !== 'checkout' && lastRenderedPage === 'checkout') checkoutStep = 1; lastRenderedPage = page; lastRenderedRouteKey = nextRouteKey; activeScrollRouteKey = nextRouteKey;
   if (['home', 'shop', 'collection', 'search', 'artists', 'artist'].includes(page)) lastBrowseHash = location.hash || '#home';
-  document.body.dataset.page = page; document.querySelectorAll('.desktop-nav>a').forEach(a => a.toggleAttribute('aria-current', a.hash === `#${page}` || (page === 'artist' && a.hash === '#artists'))); document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+  document.body.dataset.page = hideAboutForVisitor ? 'not-found' : page; document.querySelectorAll('.desktop-nav>a').forEach(a => a.toggleAttribute('aria-current', a.hash === `#${page}` || (page === 'artist' && a.hash === '#artists'))); document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   syncUnderlayActiveRoute(page);
   document.title = `${page === 'home' ? 'Original artworks & prints' : page === 'artists' || page === 'artist' ? 'Artists' : page === 'admin' ? 'Studio admin' : page === 'checkout' ? 'Checkout' : page === 'account' ? 'Your account' : 'Art gallery'} · hehe.cafe`;
   if (deferPageRender(render)) return;
   if (page === 'info' && !contentReady && !contentError) { $('main').innerHTML = pageSkeleton(page); syncPageLoadingScreen({ page, isFullPageSkeleton: true }); return; }
-  if (page === 'home') renderHome(); else if (['shop', 'collection', 'search'].includes(page)) renderShop(); else if (page === 'artists') renderArtists(); else if (page === 'artist') renderArtistProfile(route().id); else if (page === 'product') renderProduct(); else if (page === 'checkout') renderCheckout(); else if (page === 'admin') renderAdmin(); else if (page === 'account') renderAccount(); else if (page === 'about') { const aboutArtists = mergeArtistsWithProducts(artists, products, { includeHidden: false }); if (!keepAboutHost) { $('main').innerHTML = aboutExperienceMarkup(siteContent, visible(), aboutArtists); stopAboutExperience = mountAboutExperience($('main'), { content: siteContent, products: visible(), artists: aboutArtists }); } else { updateAboutExperienceData({ content: siteContent, products: visible(), artists: aboutArtists }); } } else if (page === 'info') renderInfo(); else renderNotFound();
+  if (hideAboutForVisitor && !settingsReady && !settingsError) { $('main').innerHTML = pageSkeleton('home'); syncPageLoadingScreen({ page: 'home', isFullPageSkeleton: true }); return; }
+  if (page === 'home') renderHome(); else if (['shop', 'collection', 'search'].includes(page)) renderShop(); else if (page === 'artists') renderArtists(); else if (page === 'artist') renderArtistProfile(route().id); else if (page === 'product') renderProduct(); else if (page === 'checkout') renderCheckout(); else if (page === 'admin') renderAdmin(); else if (page === 'account') renderAccount(); else if (page === 'about') { if (hideAboutForVisitor) { renderNotFound(); if (isScribbleTransitionHeld()) releaseScribbleTransition({ fast: true }); } else { navigateToStandaloneAbout({ replace: true }); return; } } else if (page === 'info') renderInfo(); else renderNotFound();
   syncPageLoadingScreen({ page, isFullPageSkeleton: Boolean($('main').querySelector('[data-full-page-loading="true"]')) });
   const curRoute = route();
   const usePathUrl = !location.hash && location.pathname !== '/' && location.pathname !== '/index.html';
@@ -3271,6 +3293,13 @@ document.addEventListener('click', async event => {
       closeUnderlayNav();
       navResetScrollPending = false;
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  }
+  const aboutLink = event.target.closest('a[data-about-link], a[href="/about/"], a[href="/about"], a[href="#about"]');
+  if (aboutLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    if (navigateToStandaloneAbout()) {
+      event.preventDefault();
+      return;
     }
   }
   const artistReturnLink = event.target.closest('a[href="#artists"]');
@@ -4375,9 +4404,9 @@ if (typeof window !== 'undefined') {
 }
 function refreshStoreContent() {
   contentCategories(siteContent).forEach((c, i) => Object.assign(CATEGORIES[i], c));
-  categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="#about"${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
+  categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
   $('collection-menu').innerHTML = categoryLinks;
-  $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="#about">About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+  $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
   $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); syncUnderlayActiveRoute(route().page); setConsentCopy(siteContent.consent);
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();

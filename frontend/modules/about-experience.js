@@ -1,7 +1,9 @@
 import { safeImage, money } from '../commerce.js';
-import { toggleUnderlayNav } from './underlay-nav.js';
 
-function buildAboutPayload({ content = {}, products = [], artists = [] } = {}) {
+export const ABOUT_PAGE_URL = '/about/';
+export const ABOUT_CACHE_KEY = 'hehe_about_payload_v1';
+
+export function buildAboutPayload({ content = {}, products = [], artists = [] } = {}) {
   const rawProducts = Array.isArray(products) ? products.filter((p) => p && p.visible !== false && !p.archived) : [];
   const mappedProducts = rawProducts
     .map((p) => ({
@@ -44,66 +46,24 @@ function buildAboutPayload({ content = {}, products = [], artists = [] } = {}) {
   };
 }
 
-export function aboutExperienceMarkup(content = {}, products = [], artists = []) {
-  const payload = buildAboutPayload({ content, products, artists });
-  if (typeof window !== 'undefined') {
-    window.__HEHE_ABOUT_DATA__ = payload;
-  }
-  return `
-    <section class="about-truus-host" data-about-truus-host aria-label="About hehe.cafe">
-      <iframe
-        class="about-truus-frame"
-        src="about-truus/index.html?v=20261211g"
-        title="About hehe.cafe"
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowfullscreen
-        loading="eager"
-      ></iframe>
-    </section>
-  `;
-}
-
-export function updateAboutExperienceData({ content = {}, products = [], artists = [] } = {}) {
-  const payload = buildAboutPayload({ content, products, artists });
-  if (typeof window !== 'undefined') {
-    window.__HEHE_ABOUT_DATA__ = payload;
-  }
-  if (typeof document === 'undefined') return;
-  const iframe = document.querySelector('[data-about-truus-host] iframe');
-  if (iframe?.contentWindow) {
-    try {
-      iframe.contentWindow.postMessage({ type: 'hehe:about-data', payload }, window.location.origin);
-    } catch {}
-  }
-}
-
-export function mountAboutExperience(container, initialData) {
-  if (initialData && typeof window !== 'undefined') {
-    window.__HEHE_ABOUT_DATA__ = buildAboutPayload(initialData);
-  }
-  window.scrollTo({ top: 0, behavior: 'instant' });
-
-  const onMessage = (ev) => {
-    if (ev.origin !== window.location.origin) return;
-    const msg = ev.data;
-    if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'hehe:navigate') {
-      if (typeof msg.hash === 'string' && /^#[a-z0-9/_-]+$/i.test(msg.hash)) {
-        window.location.hash = msg.hash;
-      }
-    } else if (msg.type === 'hehe:toggle-menu') {
-      toggleUnderlayNav();
-    } else if (msg.type === 'hehe:about-ready') {
-      if (ev.source && window.__HEHE_ABOUT_DATA__) {
-        try {
-          ev.source.postMessage({ type: 'hehe:about-data', payload: window.__HEHE_ABOUT_DATA__ }, window.location.origin);
-        } catch {}
-      }
-    }
+export function writeAboutCache({ content = {}, products = [], artists = [], settings = {}, isAdmin = false } = {}) {
+  if (typeof window === 'undefined') return;
+  const envelope = {
+    updatedAt: Date.now(),
+    aboutVisible: Boolean(settings?.aboutVisible),
+    isAdminHint: Boolean(isAdmin),
+    payload: buildAboutPayload({ content, products, artists })
   };
-
-  window.addEventListener('message', onMessage);
-  return () => {
-    window.removeEventListener('message', onMessage);
-  };
+  let raw = '';
+  try {
+    raw = JSON.stringify(envelope);
+  } catch {
+    return;
+  }
+  try {
+    window.sessionStorage?.setItem(ABOUT_CACHE_KEY, raw);
+  } catch {}
+  try {
+    window.localStorage?.setItem(ABOUT_CACHE_KEY, raw);
+  } catch {}
 }

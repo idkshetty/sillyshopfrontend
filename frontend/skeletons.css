@@ -26,10 +26,31 @@
 @media(max-width:600px){.skeleton-heading{height:29px;width:80%}.skeleton-row{padding:15px;gap:12px}.skeleton-row>.skeleton-short{width:55px}.skeleton-columns{grid-template-columns:1fr}.skeleton-image{border-radius:11px}}
 @media(prefers-reduced-motion:reduce){.skeleton::after{animation:none;display:none}}
 
-/* Truus-inspired full-page & inline cobalt brush-scribble loaders */
+/* Full-page & inline cobalt brush-scribble loaders */
 @keyframes heheScribbleWiggle {
   0%, 49% { transform: rotate(-3deg); }
   50%, 100% { transform: rotate(3deg); }
+}
+
+@keyframes heheScribbleDrawIn {
+  0% {
+    stroke-dashoffset: 100;
+    stroke-width: 8%;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    stroke-width: 31%;
+  }
+}
+
+@keyframes heheScribbleBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 0.22; }
+}
+
+@keyframes heheScribbleLogoIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes heheScribbleUnDraw {
@@ -141,6 +162,19 @@
   font-weight: 400;
 }
 
+.hehe-scribble-screen.is-entering .hehe-scribble-screen__backdrop {
+  animation: heheScribbleBackdropIn 0.38s linear both;
+}
+
+.hehe-scribble-screen.is-entering .hehe-scribble-screen__logo {
+  transition: none;
+  animation: heheScribbleLogoIn 0.22s ease 0.14s both;
+}
+
+.hehe-scribble-screen.is-entering .hehe-scribble-screen__path {
+  animation: heheScribbleDrawIn 0.48s cubic-bezier(0.75, 0.15, 0.15, 1) both;
+}
+
 .hehe-scribble-screen.is-leaving {
   pointer-events: none;
 }
@@ -155,6 +189,18 @@
 
 .hehe-scribble-screen.is-leaving .hehe-scribble-screen__path {
   animation: heheScribbleUnDraw 1.45s cubic-bezier(0.75, 0.15, 0.15, 1) forwards;
+}
+
+.hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__backdrop {
+  transition-duration: 0.65s;
+}
+
+.hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__logo {
+  transition: opacity 0.18s ease 0.16s;
+}
+
+.hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__path {
+  animation-duration: 0.72s;
 }
 
 @media (max-width: 760px) {
@@ -244,6 +290,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hehe-scribble-screen__wordmark svg,
+  .hehe-scribble-screen.is-entering .hehe-scribble-screen__backdrop,
+  .hehe-scribble-screen.is-entering .hehe-scribble-screen__logo,
+  .hehe-scribble-screen.is-entering .hehe-scribble-screen__path,
   .hehe-scribble-screen.is-leaving .hehe-scribble-screen__path,
   .hehe-scribble-inline__path,
   .hehe-scribble-inline__logo svg {
@@ -251,6 +300,10 @@
   }
   .hehe-scribble-screen {
     transition: opacity 0.2s ease;
+  }
+  .hehe-scribble-screen.is-entering .hehe-scribble-screen__path {
+    stroke-dashoffset: 0;
+    stroke-width: 31%;
   }
   .hehe-scribble-screen.is-leaving {
     opacity: 0;

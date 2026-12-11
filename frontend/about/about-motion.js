@@ -370,19 +370,14 @@ function initPageTransitions() {
       once(data) {
         document.fonts.ready.then(function () {
           try {
-            if (window.parent && window.parent !== window && window.parent.__HEHE_ABOUT_DATA__) {
-              hydrateHeheCatalog(window.parent.__HEHE_ABOUT_DATA__);
+            if (window.__HEHE_ABOUT_DATA__) {
+              hydrateHeheCatalog(window.__HEHE_ABOUT_DATA__);
             }
           } catch {}
           initSmoothScroll(data.next.container);
           initScript();
           initLoader();
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: 'hehe:about-ready' }, window.location.origin);
-            }
-          } catch {}
-        });;
+        });
       },
       async leave(data) {
         await commonLeaveBeforeOffset(data);
@@ -625,48 +620,31 @@ function initBasicFunctions() {
   });
 
   $(document)
-    .off('click.truusLocalGuard')
-    .on('click.truusLocalGuard', '[data-hehe-menu-toggle]', function (e) {
+    .off('click.heheAboutGuard')
+    .on('click.heheAboutGuard', '[data-hehe-menu-toggle]', function (e) {
       e.preventDefault();
       $('header').attr('data-modal-work-status', 'not-active');
       $('header').attr('data-modal-whatsapp-status', 'not-active');
-      if (typeof lenis !== 'undefined' && lenis) {
-        lenis.start();
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'hehe:toggle-menu' }, window.location.origin);
+      if (typeof window.heheToggleAboutMenu === 'function') {
+        window.heheToggleAboutMenu();
       }
     })
-    .on('click.truusLocalGuard', '[data-store-route]', function (e) {
+    .on('click.heheAboutGuard', '[data-store-route]', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const route = this.getAttribute('data-store-route') || '';
       if (!route || !route.startsWith('#')) return;
       e.preventDefault();
-      $('header').attr('data-modal-work-status', 'not-active');
-      $('header').attr('data-modal-whatsapp-status', 'not-active');
-      if (typeof lenis !== 'undefined' && lenis) {
-        lenis.start();
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'hehe:navigate', hash: route }, window.location.origin);
-      } else {
-        window.location.href = '../' + route;
-      }
+      leaveAboutTo(route);
     })
-    .on('click.truusLocalGuard', 'a[href="/"]', function (e) {
+    .on('click.heheAboutGuard', 'a[href="/"]', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      $('header').attr('data-modal-work-status', 'not-active');
-      $('header').attr('data-modal-whatsapp-status', 'not-active');
-      if (typeof lenis !== 'undefined' && lenis) {
-        lenis.start();
-        lenis.scrollTo(0);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      leaveAboutTo('#home');
     })
-    .on('click.truusLocalGuard', 'a[href^="/work"]', function (e) {
+    .on('click.heheAboutGuard', 'a[href^="/work"]', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      const href = this.getAttribute('href');
-      if (href) window.open('https://truus.co' + href, '_blank', 'noopener');
+      leaveAboutTo('#shop');
     });
 
 }
@@ -2688,9 +2666,9 @@ function hydrateHeheCatalog(data) {
   document.querySelectorAll('[data-modal-work-slot]').forEach((linkEl) => {
     const slot = parseInt(linkEl.getAttribute('data-modal-work-slot') || '0', 10);
     const p = featuredFirst[slot % featuredFirst.length] || pick(slot);
-    const href = routeOf(p);
-    linkEl.setAttribute('href', href);
-    linkEl.setAttribute('data-store-route', href);
+    const route = routeOf(p);
+    linkEl.setAttribute('href', '/' + route);
+    linkEl.setAttribute('data-store-route', route);
     const img = linkEl.querySelector('img');
     if (img) {
       img.src = imgOf(p);
@@ -2721,7 +2699,7 @@ function hydrateHeheCatalog(data) {
     const span = heroCaption.querySelector('span');
     if (span && title) span.textContent = title;
     const hr = pid ? `#product/${pid}` : '#shop';
-    heroCaption.setAttribute('href', hr);
+    heroCaption.setAttribute('href', '/' + hr);
     heroCaption.setAttribute('data-store-route', hr);
   }
 
@@ -2766,11 +2744,11 @@ function hydrateHeheCatalog(data) {
   document.querySelectorAll('[data-flick-mirror-slot]').forEach((mEl) => {
     const slot = parseInt(mEl.getAttribute('data-flick-mirror-slot') || '0', 10);
     const p = pick(slot);
-    const href = routeOf(p);
+    const route = routeOf(p);
     const link = mEl.querySelector('a');
     if (link) {
-      link.setAttribute('href', href);
-      link.setAttribute('data-store-route', href);
+      link.setAttribute('href', '/' + route);
+      link.setAttribute('data-store-route', route);
     }
     const h3 = mEl.querySelector('.flick-info-item__h3');
     if (h3) h3.textContent = p.title;
@@ -2809,9 +2787,9 @@ function hydrateHeheCatalog(data) {
   document.querySelectorAll('[data-marquee-slot]').forEach((linkEl) => {
     const slot = parseInt(linkEl.getAttribute('data-marquee-slot') || '0', 10);
     const p = pick(slot);
-    const href = routeOf(p);
-    linkEl.setAttribute('href', href);
-    linkEl.setAttribute('data-store-route', href);
+    const route = routeOf(p);
+    linkEl.setAttribute('href', '/' + route);
+    linkEl.setAttribute('data-store-route', route);
     const img = linkEl.querySelector('img');
     if (img) {
       img.src = imgOf(p);
@@ -2821,10 +2799,85 @@ function hydrateHeheCatalog(data) {
   });
 }
 
-window.addEventListener('message', (ev) => {
-  if (ev.origin !== window.location.origin) return;
-  if (ev.data && ev.data.type === 'hehe:about-data' && ev.data.payload) {
-    hydrateHeheCatalog(ev.data.payload);
+let heheLeavingAbout = false;
+
+window.hehePauseAboutScroll = function () {
+  if (typeof lenis !== 'undefined' && lenis) lenis.stop();
+};
+
+window.heheResumeAboutScroll = function () {
+  if (typeof lenis !== 'undefined' && lenis) lenis.start();
+};
+
+function leaveAboutTo(route) {
+  const hash = typeof route === 'string' && route.startsWith('#') ? route : '#home';
+  if (heheLeavingAbout) return;
+  heheLeavingAbout = true;
+  if (typeof window.heheCloseAboutMenu === 'function') {
+    window.heheCloseAboutMenu();
+  }
+  $('header').attr('data-modal-work-status', 'not-active');
+  $('header').attr('data-modal-whatsapp-status', 'not-active');
+  if (typeof lenis !== 'undefined' && lenis) {
+    lenis.stop();
+  }
+  try {
+    window.sessionStorage?.setItem('hehe_from_about_ts', String(Date.now()));
+  } catch {}
+  const dest = '/' + hash;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (reduced || typeof gsap === 'undefined') {
+    window.location.href = dest;
+    return;
+  }
+  const go = function () {
+    window.location.href = dest;
+  };
+  const failsafe = window.setTimeout(go, 900);
+  $('[data-transition-theme]').attr('data-transition-theme', 'none');
+  const tl = gsap.timeline({
+    onComplete: function () {
+      window.clearTimeout(failsafe);
+      go();
+    }
+  });
+  tl.set($('.transition-container'), { pointerEvents: 'all' });
+  tl.set($('.transition-screen'), { autoAlpha: 0 });
+  tl.set($('.transition-scribble path'), {
+    strokeWidth: scribbleWidthStart,
+    drawSVG: '0% 0%'
+  });
+  tl.to($('.transition-scribble path'), {
+    duration: 0.48,
+    drawSVG: '0% 100%',
+    ease: 'Power1.easeInOut'
+  }, 0);
+  tl.to($('.transition-scribble path'), {
+    strokeWidth: scribbleWidth,
+    duration: 0.48,
+    ease: 'Power2.easeInOut'
+  }, 0);
+  tl.to($('.transition-screen'), {
+    autoAlpha: 0.22,
+    duration: 0.4,
+    ease: 'none'
+  }, 0);
+  tl.to($('.transition-logo'), {
+    autoAlpha: 1,
+    duration: 0.2,
+    ease: 'power1.out'
+  }, 0.16);
+}
+
+window.heheLeaveAboutTo = leaveAboutTo;
+window.hydrateHeheCatalog = hydrateHeheCatalog;
+
+window.addEventListener('pageshow', function (ev) {
+  if (ev.persisted || heheLeavingAbout) {
+    heheLeavingAbout = false;
+    if (typeof initLoaderShort === 'function') {
+      initLoaderShort();
+    }
   }
 });
 

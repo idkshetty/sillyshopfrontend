@@ -18,10 +18,23 @@ export function scribbleInlineMarkup({ label = 'Loading…', size = 'md', captio
 }
 
 let hideTimer = 0;
+let transitionFallbackTimer = 0;
+let transitionHold = false;
+const FROM_ABOUT_KEY = 'hehe_from_about_ts';
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) releaseScribbleTransition({ immediate: true });
+  });
+}
 
 function getLoaderEl() {
   if (typeof document === 'undefined') return null;
   return document.getElementById('hehe-scribble-loader');
+}
+
+export function isScribbleTransitionHeld() {
+  return transitionHold;
 }
 
 export function showFullPageScribbleLoader(caption = '') {
@@ -36,12 +49,56 @@ export function showFullPageScribbleLoader(caption = '') {
     capEl.textContent = caption;
     capEl.hidden = !caption;
   }
-  el.classList.remove('is-leaving');
+  el.classList.remove('is-leaving', 'is-entering', 'is-fast');
   el.hidden = false;
   el.setAttribute('aria-hidden', 'false');
 }
 
-export function dismissFullPageScribbleLoader({ immediate = false } = {}) {
+export function enterScribbleTransition({ maxHoldMs = 3500 } = {}) {
+  transitionHold = true;
+  if (transitionFallbackTimer) {
+    clearTimeout(transitionFallbackTimer);
+    transitionFallbackTimer = 0;
+  }
+  const el = getLoaderEl();
+  if (el) {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+    const capEl = el.querySelector('[data-scribble-caption]');
+    if (capEl) {
+      capEl.textContent = '';
+      capEl.hidden = true;
+    }
+    el.classList.remove('is-leaving', 'is-fast', 'is-entering');
+    el.hidden = false;
+    el.setAttribute('aria-hidden', 'false');
+    void el.offsetWidth;
+    el.classList.add('is-entering');
+  }
+  if (typeof window !== 'undefined' && maxHoldMs > 0) {
+    transitionFallbackTimer = window.setTimeout(() => {
+      transitionFallbackTimer = 0;
+      releaseScribbleTransition({ fast: true });
+    }, maxHoldMs);
+  }
+}
+
+export function releaseScribbleTransition({ fast = true, immediate = false } = {}) {
+  transitionHold = false;
+  if (transitionFallbackTimer) {
+    clearTimeout(transitionFallbackTimer);
+    transitionFallbackTimer = 0;
+  }
+  dismissFullPageScribbleLoader({
+    immediate,
+    fast,
+    durationMs: fast ? 760 : 1500,
+  });
+}
+
+export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 1500, fast = false } = {}) {
   const el = getLoaderEl();
   if (!el || el.hidden) return;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -50,30 +107,42 @@ export function dismissFullPageScribbleLoader({ immediate = false } = {}) {
       clearTimeout(hideTimer);
       hideTimer = 0;
     }
-    el.classList.remove('is-leaving');
+    el.classList.remove('is-leaving', 'is-entering', 'is-fast');
     el.hidden = true;
     el.setAttribute('aria-hidden', 'true');
     return;
   }
-  if (el.classList.contains('is-leaving')) return;
+  const wasEntering = el.classList.contains('is-entering');
+  if (el.classList.contains('is-leaving') && !wasEntering) return;
+  el.classList.remove('is-entering');
+  if (wasEntering) void el.offsetWidth;
+  el.classList.toggle('is-fast', Boolean(fast));
   el.classList.add('is-leaving');
   if (hideTimer) clearTimeout(hideTimer);
   hideTimer = window.setTimeout(() => {
     hideTimer = 0;
     el.hidden = true;
-    el.classList.remove('is-leaving');
+    el.classList.remove('is-leaving', 'is-entering', 'is-fast');
     el.setAttribute('aria-hidden', 'true');
-  }, 1500);
+  }, durationMs);
 }
 
 export function syncPageLoadingScreen({ page = 'home', isFullPageSkeleton = false } = {}) {
-  if (page === 'about') {
-    dismissFullPageScribbleLoader({ immediate: true });
-    return;
-  }
+  if (transitionHold) return;
   if (isFullPageSkeleton) {
     showFullPageScribbleLoader();
-  } else {
-    dismissFullPageScribbleLoader();
+    return;
   }
+  let fast = false;
+  try {
+    const raw = window.sessionStorage?.getItem(FROM_ABOUT_KEY);
+    if (raw) {
+      window.sessionStorage.removeItem(FROM_ABOUT_KEY);
+      const ts = Number(raw);
+      if (Number.isFinite(ts) && Math.abs(Date.now() - ts) < 8000) {
+        fast = true;
+      }
+    }
+  } catch {}
+  dismissFullPageScribbleLoader(fast ? { fast: true, durationMs: 760 } : {});
 }

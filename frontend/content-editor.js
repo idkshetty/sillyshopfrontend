@@ -58,7 +58,7 @@ export const INLINE_CONTENT_TARGETS = [
   T('brand.mascot', '.story-symbol > img', ['home', 'about'], { type: 'pick' }),
   T('navigation.home', '.desktop-nav > a[href="#home"]', null, { required: true }),
   T('navigation.shop', '.desktop-nav > a[href="#shop"]', null, { required: true }),
-  T('navigation.story', '.desktop-nav > a[href="#about"]', null, { required: true }),
+  T('navigation.story', '.desktop-nav > a[data-about-link], .desktop-nav > a[href="#about"]', null, { required: true }),
   T('account.eyebrow', '.account-welcome [data-account-field="eyebrow"]', ['account']),
   T('account.signInHeading', '.account-welcome [data-account-field="heading"]', ['account'], { required: true }),
   T('account.subtitle', '.account-welcome [data-account-field="subtitle"]', ['account'], { multiline: true }),

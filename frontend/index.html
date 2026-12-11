@@ -73,13 +73,12 @@
   <link rel="stylesheet" href="animations.css?v=20261123g">
   <link rel="stylesheet" href="animation-integration.css?v=20261123g">
   <link rel="stylesheet" href="reveal-animations.css?v=20261211b">
-  <link rel="stylesheet" href="about-experience.css?v=20261211e">
   <link rel="stylesheet" href="logout.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="account-features.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="dashboard.css?v=20261203e" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="content-editor.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="studio-updates.css?v=20261205f">
-  <link rel="stylesheet" href="skeletons.css?v=20261211f">
+  <link rel="stylesheet" href="skeletons.css?v=20261211h">
   <noscript>
     <link rel="stylesheet" href="checkout-progress.css?v=20261203e">
     <link rel="stylesheet" href="assets/vendor/leaflet.css">
@@ -104,7 +103,6 @@
       <span class="hehe-scribble-screen__caption" data-scribble-caption hidden></span>
     </div>
   </div>
-  <script>if ((location.hash || '').split('/')[0] === '#about') { var l = document.getElementById('hehe-scribble-loader'); if (l) { l.hidden = true; l.setAttribute('aria-hidden', 'true'); } }</script>
   <aside id="underlay-nav" class="underlay-nav" aria-label="Site navigation" aria-hidden="true">
     <div class="underlay-top">
       <button type="button" class="underlay-close-btn" data-action="close-menu" aria-label="Close menu">
@@ -116,7 +114,7 @@
       <a href="#home">Home</a>
       <a href="#shop">All artworks</a>
       <a href="#artists">Artists</a>
-      <a href="#about">About hehe.cafe</a>
+      <a href="/about/" data-about-link hidden>About hehe.cafe</a>
       <a href="#account">My account</a>
       <a href="#info/contact">Contact</a>
     </nav>
@@ -124,7 +122,7 @@
       <div class="underlay-col">
         <span class="underlay-col-label">Studio</span>
         <a href="#artists">Meet our artists</a>
-        <a href="#about">About hehe.cafe</a>
+        <a href="/about/" data-about-link hidden>About hehe.cafe</a>
         <a href="mailto:abhishekreddy2499@gmail.com">Studio email</a>
       </div>
       <div class="underlay-col">
@@ -155,7 +153,7 @@
           href="#artists">Artists</a>
         <div class="nav-dropdown" hidden><button aria-expanded="false" data-action="collections">Artworks</button>
           <div class="dropdown-content" id="collection-menu" hidden></div>
-        </div><a href="#about" hidden>About hehe.cafe</a>
+        </div><a href="/about/" data-about-link hidden>About hehe.cafe</a>
       </nav>
       <div class="header-actions"><button class="icon-button" data-action="search" aria-label="Search artworks"><svg
             viewBox="0 0 24 24">

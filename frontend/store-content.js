@@ -24,7 +24,7 @@ export const CONTENT_SCHEMA={
 };
 export const DEFAULT_CONTENT=Object.fromEntries(Object.entries(CONTENT_SCHEMA).map(([section,group])=>[section,Object.fromEntries(Object.entries(group.fields).map(([key,f])=>[key,f.value]))]));
 export function contentCategories(c){return [['paintings','paintings'],['clay-models','clay'],['molds','molds'],['rock-paints','rocks']].map(([id,key])=>({id,image:c.collections[key+'Image']}));}
-export function safeContentLink(value){return typeof value==='string'&&(/^(?:#(?:home|shop|artworks|artists|artist\/[a-z0-9-]+|about|account(?:\/(?:requests|profile))?|info\/(?:contact|shipping|refunds|privacy|terms)|collection\/[a-z-]+|product\/[\w-]+)|https:\/\/[^\s<>"']+|mailto:[^\s<>"']+@[^\s<>"']+|tel:\+?[\d -]+)$/.test(value));}
+export function safeContentLink(value){return typeof value==='string'&&(/^(?:#(?:home|shop|artworks|artists|artist\/[a-z0-9-]+|about|account(?:\/(?:requests|profile))?|info\/(?:contact|shipping|refunds|privacy|terms)|collection\/[a-z-]+|product\/[\w-]+)|\/about\/?|https:\/\/[^\s<>"']+|mailto:[^\s<>"']+@[^\s<>"']+|tel:\+?[\d -]+)$/.test(value));}
 export function normalizeContent(value={}) {
   return Object.fromEntries(Object.entries(CONTENT_SCHEMA).map(([section,group])=>[section,Object.fromEntries(Object.entries(group.fields).map(([key,f])=>{
     let v=starterCopy(value[section]?.[key]);
@@ -112,8 +112,9 @@ export function applyStoreContent(c,page,root=document) {
     root.querySelectorAll('[data-auth-google-block]').forEach(el=>{el.hidden=!showGoogle;});
     root.querySelectorAll('[data-auth-divider]').forEach(el=>{el.hidden=!(showEmail&&showGoogle);});
   }
-  set('.desktop-nav>a[href="#home"]',c.navigation.home);set('.desktop-nav>a[href="#shop"]',c.navigation.shop);set('.desktop-nav>a[href="#artists"]',c.artists.navLabel);set('.desktop-nav>a[href="#about"]',c.navigation.story);
-  for(const [route,key] of [['home','home'],['shop','shop'],['about','story'],['account','account']])set(`#mobile-menu>a[href="#${route}"]`,c.navigation[key]);
+  set('.desktop-nav>a[href="#home"]',c.navigation.home);set('.desktop-nav>a[href="#shop"]',c.navigation.shop);set('.desktop-nav>a[href="#artists"]',c.artists.navLabel);set('.desktop-nav>a[data-about-link],.desktop-nav>a[href="#about"]',c.navigation.story);
+  for(const [route,key] of [['home','home'],['shop','shop'],['account','account']])set(`#mobile-menu>a[href="#${route}"]`,c.navigation[key]);
+  set('#mobile-menu>a[data-about-link],#mobile-menu>a[href="#about"]',c.navigation.story);
   set('#mobile-menu>a[href="#artists"]',c.artists.navLabel);
   root.querySelector('.header-actions>a[href="#account"]')?.setAttribute('aria-label',c.navigation.account);
   root.querySelector('.site-header .brand')?.setAttribute('aria-label',brandName+' home');
