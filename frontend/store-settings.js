@@ -252,6 +252,7 @@ export const DEFAULT_SETTINGS = {
   bannerLimit: 8,
   mobileBreakpoint: 580,
   aboutVisible: false,
+  aboutAdminOnly: false,
   storyVisible: true,
   productImageStorage: 'firebase',
   backAttachmentsEnabled: false,
@@ -473,6 +474,7 @@ export function normalizeSettings(value = {}) {
   const rawMobileBp = Math.round(Number(value.mobileBreakpoint));
   result.mobileBreakpoint = Number.isInteger(rawMobileBp) && rawMobileBp >= 320 && rawMobileBp <= 840 ? rawMobileBp : 580;
   result.aboutVisible = value.aboutVisible === true;
+  result.aboutAdminOnly = value.aboutAdminOnly === true;
   result.storyVisible = value.storyVisible !== false;
   result.productImageStorage = value.productImageStorage === 'freeimage' ? 'freeimage' : 'firebase';
   result.backAttachmentsEnabled = value.backAttachmentsEnabled === true;
@@ -782,6 +784,7 @@ export function settingsForm(s) {
     </summary>
     <div class="settings-acc-body">
       <label class="visibility-toggle"><input type="checkbox" name="aboutVisible" ${s.aboutVisible?'checked':''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label>
+      <label class="visibility-toggle"><input type="checkbox" name="aboutAdminOnly" ${s.aboutAdminOnly?'checked':''}><span>Show "About hehe.cafe" page only to admins</span></label>
       <label class="visibility-toggle"><input type="checkbox" name="storyVisible" ${s.storyVisible!==false?'checked':''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>
       <div class="form-grid" style="margin-top:10px">
         <label class="field wide">Mobile 1-per-row max width (phones &amp; closed foldables show 1 artwork per row; opened foldables &amp; tablets above this show 2 per row)

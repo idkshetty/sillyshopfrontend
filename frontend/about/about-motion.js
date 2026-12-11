@@ -2735,10 +2735,6 @@ function hydrateHeheCatalog(data) {
     }
     const tag = itemEl.querySelector('.tag__h4');
     if (tag) tag.textContent = p.artist || 'hehe.cafe';
-    const typeSpan = itemEl.querySelector('.type__span');
-    if (typeSpan) typeSpan.textContent = formatShortType(p.productType);
-    const priceEl = itemEl.querySelector('[data-flick-price]');
-    if (priceEl) priceEl.textContent = p.priceFormatted || `₹${p.price || 0}`;
   });
 
   document.querySelectorAll('[data-flick-mirror-slot]').forEach((mEl) => {

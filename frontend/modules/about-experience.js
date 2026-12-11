@@ -51,6 +51,7 @@ export function writeAboutCache({ content = {}, products = [], artists = [], set
   const envelope = {
     updatedAt: Date.now(),
     aboutVisible: Boolean(settings?.aboutVisible),
+    aboutAdminOnly: Boolean(settings?.aboutAdminOnly),
     isAdminHint: Boolean(isAdmin),
     payload: buildAboutPayload({ content, products, artists })
   };
@@ -66,4 +67,19 @@ export function writeAboutCache({ content = {}, products = [], artists = [], set
   try {
     window.localStorage?.setItem(ABOUT_CACHE_KEY, raw);
   } catch {}
+}
+
+export function clearAboutAdminHint() {
+  if (typeof window === 'undefined') return;
+  for (const store of [window.sessionStorage, window.localStorage]) {
+    try {
+      const raw = store?.getItem(ABOUT_CACHE_KEY);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.isAdminHint) {
+        parsed.isAdminHint = false;
+        store.setItem(ABOUT_CACHE_KEY, JSON.stringify(parsed));
+      }
+    } catch {}
+  }
 }

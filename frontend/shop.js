@@ -33,7 +33,7 @@ import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPr
 import { mountRumMonitor } from './modules/rum.js';
 import { mountScrollReveal } from './modules/scroll-reveal.js';
 import { initUnderlayNav, toggleUnderlayNav, closeUnderlayNav, syncUnderlayActiveRoute } from './modules/underlay-nav.js';
-import { ABOUT_PAGE_URL, writeAboutCache } from './modules/about-experience.js';
+import { ABOUT_PAGE_URL, writeAboutCache, clearAboutAdminHint } from './modules/about-experience.js';
 
 const cachedMods = Object.create(null);
 function loadMod(key, importer) {
@@ -138,23 +138,26 @@ const route = () => {
   const parts = cleanPath.split('/').filter(Boolean);
   return { page: parts[0] || 'home', id: parts.slice(1).join('/') };
 };
-let categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
+function canCurrentUserSeeAbout() {
+  return storeSettings.aboutAdminOnly ? Boolean(isAdmin) : Boolean(storeSettings.aboutVisible);
+}
+let categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
 $('collection-menu').innerHTML = categoryLinks;
-$('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+$('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
 $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin });
 initUnderlayNav();
 document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
 function applyAboutPageVisibility() {
-  const show = Boolean(storeSettings.aboutVisible);
+  const show = canCurrentUserSeeAbout();
   document.querySelectorAll('.desktop-nav a[data-about-link],.desktop-nav a[href="#about"],.desktop-nav a[href="/about/"],#collection-menu a[data-about-link],#collection-menu a[href="#about"],#collection-menu a[href="/about/"],#mobile-menu a[data-about-link],#mobile-menu a[href="#about"],#mobile-menu a[href="/about/"],#underlay-nav a[data-about-link],#underlay-nav a[href="#about"],#underlay-nav a[href="/about/"],#footer a[data-about-link],#footer a[href="#about"],#footer a[href="/about/"]').forEach(el => { el.hidden = !show; });
 }
 let aboutNavTimer = 0;
 function navigateToStandaloneAbout({ replace = false } = {}) {
-  if (!storeSettings.aboutVisible && !isAdmin) return false;
+  if (!canCurrentUserSeeAbout()) return false;
   closeUnderlayNav();
   const aboutArtists = mergeArtistsWithProducts(artists, products, { includeHidden: false });
   writeAboutCache({ content: siteContent, products: visible(), artists: aboutArtists, settings: storeSettings, isAdmin });
-  const dest = isAdmin && !storeSettings.aboutVisible ? `${ABOUT_PAGE_URL}?preview=1` : ABOUT_PAGE_URL;
+  const dest = ABOUT_PAGE_URL;
   if (aboutNavTimer) {
     clearTimeout(aboutNavTimer);
     aboutNavTimer = 0;
@@ -1591,7 +1594,8 @@ function draftSettingsFromForm() {
   draft.bannerShowArtist = data.get('bannerShowArtist') === 'on';
   draft.bannerButtonVisible = data.get('bannerButtonVisible') === 'on';
   draft.reviewsVisible = data.get('reviewsVisible') === 'on';
-  draft.aboutVisible = data.get('aboutVisible') === 'on';
+  draft.aboutAdminOnly = data.get('aboutAdminOnly') === 'on';
+  draft.aboutVisible = draft.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   draft.storyVisible = data.get('storyVisible') === 'on';
   draft.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   draft.diyKitEnabled = data.get('diyKitEnabled') === 'on';
@@ -1657,7 +1661,8 @@ async function submitBanners(event) {
   value.bannerShowArtist = data.get('bannerShowArtist') === 'on';
   value.bannerButtonVisible = data.get('bannerButtonVisible') === 'on';
   value.reviewsVisible = data.get('reviewsVisible') === 'on';
-  value.aboutVisible = data.get('aboutVisible') === 'on';
+  value.aboutAdminOnly = data.get('aboutAdminOnly') === 'on';
+  value.aboutVisible = value.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   value.storyVisible = data.get('storyVisible') === 'on';
   value.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   value.diyKitEnabled = data.get('diyKitEnabled') === 'on';
@@ -2019,7 +2024,7 @@ async function renderAdminContent() {
     renderAdminAuditTab();
   } else if (adminTab === 'policies') {
     if (!contentReady && !contentError) { host.innerHTML = skeletonMarkup('editor', 'Loading your published pages…'); return; }
-    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, and store policies from one place.</p></div></div><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
+    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, and store policies from one place.</p></div></div><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-admin-only" ${storeSettings.aboutAdminOnly ? 'checked' : ''}><span>Show "About hehe.cafe" page only to admins</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
     const { mountContentEditor } = await loadContentEditorMod();
     if (!guard() || !$('admin-policy-editor')) return;
     contentEditor = mountContentEditor($('admin-policy-editor'), siteContent, {
@@ -2960,7 +2965,8 @@ function render() {
   document.body.style.removeProperty('--art-ink');
   destroyAdminControllers();
   const { page } = route();
-  const hideAboutForVisitor = page === 'about' && !storeSettings.aboutVisible && !isAdmin;
+  const hideAboutForVisitor = page === 'about' && !canCurrentUserSeeAbout();
+  const waitingForAboutGate = hideAboutForVisitor && ((!settingsReady && !settingsError) || (storeSettings.aboutAdminOnly && authLoading));
   deliveryMap?.destroy(); deliveryMap = null; stopReviews(); stopHeroBanner(); stopArtistPrompt(); stopProductCarousels(); stopScrollReveal();
   if (page !== 'checkout' && lastRenderedPage === 'checkout') checkoutStep = 1; lastRenderedPage = page; lastRenderedRouteKey = nextRouteKey; activeScrollRouteKey = nextRouteKey;
   if (['home', 'shop', 'collection', 'search', 'artists', 'artist'].includes(page)) lastBrowseHash = location.hash || '#home';
@@ -2969,7 +2975,7 @@ function render() {
   document.title = `${page === 'home' ? 'Original artworks & prints' : page === 'artists' || page === 'artist' ? 'Artists' : page === 'admin' ? 'Studio admin' : page === 'checkout' ? 'Checkout' : page === 'account' ? 'Your account' : 'Art gallery'} · hehe.cafe`;
   if (deferPageRender(render)) return;
   if (page === 'info' && !contentReady && !contentError) { $('main').innerHTML = pageSkeleton(page); syncPageLoadingScreen({ page, isFullPageSkeleton: true }); return; }
-  if (hideAboutForVisitor && !settingsReady && !settingsError) { $('main').innerHTML = pageSkeleton('home'); syncPageLoadingScreen({ page: 'home', isFullPageSkeleton: true }); return; }
+  if (waitingForAboutGate) { $('main').innerHTML = pageSkeleton('home'); syncPageLoadingScreen({ page: 'home', isFullPageSkeleton: true }); return; }
   if (page === 'home') renderHome(); else if (['shop', 'collection', 'search'].includes(page)) renderShop(); else if (page === 'artists') renderArtists(); else if (page === 'artist') renderArtistProfile(route().id); else if (page === 'product') renderProduct(); else if (page === 'checkout') renderCheckout(); else if (page === 'admin') renderAdmin(); else if (page === 'account') renderAccount(); else if (page === 'about') { if (hideAboutForVisitor) { renderNotFound(); if (isScribbleTransitionHeld()) releaseScribbleTransition({ fast: true }); } else { navigateToStandaloneAbout({ replace: true }); return; } } else if (page === 'info') renderInfo(); else renderNotFound();
   syncPageLoadingScreen({ page, isFullPageSkeleton: Boolean($('main').querySelector('[data-full-page-loading="true"]')) });
   const curRoute = route();
@@ -3638,7 +3644,7 @@ document.addEventListener('click', async event => {
         const refreshed = await store.refreshAuthUser();
         user = refreshed.user || user;
         if (refreshed.emailVerified) {
-          try { const me = await store.callBackend('currentUser'); isAdmin = Boolean(me?.admin); isMasterAdmin = Boolean(me?.masterAdmin); } catch { }
+          try { const me = await store.callBackend('currentUser'); isAdmin = Boolean(me?.admin); isMasterAdmin = Boolean(me?.masterAdmin); applyAboutPageVisibility(); } catch { }
           verifyNotice = ''; verifyCooldownUntil = 0; clearInterval(verifyCooldownTimer); verifyCooldownTimer = null;
           toast('Email verified! Thank you.');
         } else {
@@ -3709,6 +3715,8 @@ document.addEventListener('click', async event => {
         accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' };
         try { await store.signOut(); } catch { }
         user = null; isAdmin = false; isMasterAdmin = false;
+        clearAboutAdminHint();
+        applyAboutPageVisibility();
         privacyBusy = false;
         location.hash = 'home';
         render();
@@ -4034,7 +4042,7 @@ document.addEventListener('submit', async event => {
 document.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.target.id === 'cart-promo-input' || event.target.id === 'checkout-promo-input')) { event.preventDefault(); event.target.closest('.promo-code-box')?.querySelector('[data-action="apply-promo"]')?.click(); } });
 document.addEventListener('input', event => { if (event.target.dataset.productNote) setProductNote(event.target.dataset.productNote, event.target.value); if (event.target.id === 'checkout-notes' && $('checkout-notes-count')) $('checkout-notes-count').textContent = `${event.target.value.length} / 1000`; if (event.target.id === 'search-input') renderSearch(); if (event.target.id === 'home-search-input') { filter.search = event.target.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); if (event.target.value.trim().length >= 2) { const matched = filterProducts(visible(), { ...filter, category: '', search: event.target.value }); noteSearchBeacon(event.target.value, matched.length); } } if (event.target.id === 'account-order-search') { accountState.orderQuery = event.target.value; refreshAccountOrdersList(); } if (event.target.id === 'order-note') orderNote = event.target.value; if (event.target.id === 'admin-search') { adminSearch = event.target.value; renderAdminTable(); } if (event.target.id === 'admin-orders-search') { orderSearch = event.target.value; renderOrdersCards(); } if (event.target.id === 'admin-audit-search') { adminAuditQuery = event.target.value; renderAdminAuditRows(); } if (event.target.closest('#product-form')) renderEditorCardPreview(); if (event.target.closest('#banner-form')) { if (event.target.name === 'bannerButtonOffsetX' && $('banner-cta-x-val')) $('banner-cta-x-val').textContent = `${event.target.value}px`; if (event.target.name === 'bannerButtonOffsetY' && $('banner-cta-y-val')) $('banner-cta-y-val').textContent = `${event.target.value}px`; settingsDirty = true; settingsPreviewController?.update(); } if (event.target.closest('#checkout-form,#customer-profile-form')) { const f = event.target.form; if (event.target.name === 'city' || event.target.name === 'state') event.target.dataset.autofilled = 'false'; if (event.target.name === 'postalCode') { const hintEl = f.id === 'checkout-form' ? $('checkout-pin-hint') : $('profile-pin-hint'); void handlePinAutofill(f, event.target.value, hintEl); } if (event.target.name === 'digipin') { const dHint = f.id === 'checkout-form' ? $('checkout-digipin-hint') : $('profile-digipin-hint'); handleDigiPinFieldInput(f, event.target, dHint); } } if (event.target.closest('#checkout-form')) { if (event.target.name) checkoutTouched.add(event.target.name); captureCheckout(); if (cart.length && ['email', 'firstName', 'lastName', 'phone', 'city', 'state'].includes(event.target.name)) scheduleBagSync('checkout'); } if (event.target.closest('#email-auth-form[data-auth-mode="signup"]') && (event.target.name === 'password' || event.target.name === 'confirmPassword')) { const f = event.target.form, pw = String(f.elements.password?.value || ''), cf = String(f.elements.confirmPassword?.value || ''), hint = $('signup-password-hint'); if (hint) { hint.className = 'auth-password-hint'; if (!pw && !cf) { hint.textContent = ''; } else if (pw.length < 6) { hint.classList.add('is-warn'); hint.textContent = 'At least 6 characters needed.'; } else if (!cf) { hint.textContent = 'Re-enter your password below to confirm.'; } else if (pw !== cf) { hint.classList.add('is-warn'); hint.textContent = 'Passwords do not match yet.'; } else { hint.classList.add('is-ok'); hint.textContent = '✓ Passwords match'; } } } });
 document.addEventListener('change', async event => {
-  const t = event.target; if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
+  const t = event.target; if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
   if (t.id === 'sort-filter') { filter.sort = t.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'available-filter') { filter.available = t.checked; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'category-filter') location.hash = t.value ? `collection/${t.value}` : 'shop'; if (t.id === 'admin-category') { adminCategory = t.value; renderAdminTable(); }
   if (t.id === 'admin-artwork-sort' && isAdmin) {
     const nextSort = t.value;
@@ -4097,11 +4105,24 @@ document.addEventListener('change', async event => {
   }
   if (t.id === 'admin-toggle-about-page' && isAdmin) {
     const nextVisible = Boolean(t.checked);
-    storeSettings = normalizeSettings({ ...storeSettings, aboutVisible: nextVisible });
+    storeSettings = normalizeSettings({ ...storeSettings, aboutVisible: nextVisible, ...(nextVisible ? { aboutAdminOnly: false } : {}) });
+    if (nextVisible && $('admin-toggle-about-admin-only')) $('admin-toggle-about-admin-only').checked = false;
     applyAboutPageVisibility();
     try {
       await withSavingOverlay('Updating About page visibility…', () => store.saveSettings(storeSettings));
       toast(nextVisible ? '"About hehe.cafe" page is now visible on your storefront.' : 'Hidden "About hehe.cafe" page from your storefront.');
+    } catch (error) {
+      toast(store.friendlyError(error));
+    }
+  }
+  if (t.id === 'admin-toggle-about-admin-only' && isAdmin) {
+    const nextAdminOnly = Boolean(t.checked);
+    storeSettings = normalizeSettings({ ...storeSettings, aboutAdminOnly: nextAdminOnly, ...(nextAdminOnly ? { aboutVisible: false } : {}) });
+    if (nextAdminOnly && $('admin-toggle-about-page')) $('admin-toggle-about-page').checked = false;
+    applyAboutPageVisibility();
+    try {
+      await withSavingOverlay('Updating About page visibility…', () => store.saveSettings(storeSettings));
+      toast(nextAdminOnly ? '"About hehe.cafe" page is now visible only to signed-in admins.' : 'Turned off admin-only visibility for "About hehe.cafe".');
     } catch (error) {
       toast(store.friendlyError(error));
     }
@@ -4293,7 +4314,10 @@ store.observeAuth((nextUser, nextAdmin, nextMasterAdmin = false) => {
     accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' };
   }
   user = nextUser; isAdmin = nextAdmin; isMasterAdmin = Boolean(nextMasterAdmin); authLoading = false; authError = ''; authNotice = ''; requestList = []; requestsLoaded = false; requestsCursor = null; requestsHasMore = false; adminReviewsList = []; adminReviewsLoaded = false; adminAuditList = []; adminAuditLoaded = false;
+  if (!isAdmin) clearAboutAdminHint();
+  applyAboutPageVisibility();
   if (changed) { startCatalog(); refreshStoreContent(); }
+  if (route().page === 'about') render();
   if (['account', 'admin'].includes(route().page)) {
     if (nextAdmin && identityChanged) { location.hash = requestedAdminPage; requestedAdminPage = 'admin'; render(); }
     else if (!nextAdmin && route().page === 'admin') location.hash = 'account'; else render();
@@ -4337,6 +4361,7 @@ store.observeSettings(settings => {
   if ((page === 'home' || page === 'shop' || page === 'about') && !isAnimationPlaying() && !isUserInteractingInMain()) render();
   if (page === 'admin') {
     if (adminTab === 'policies' && $('admin-toggle-about-page')) $('admin-toggle-about-page').checked = Boolean(storeSettings.aboutVisible);
+    if (adminTab === 'policies' && $('admin-toggle-about-admin-only')) $('admin-toggle-about-admin-only').checked = Boolean(storeSettings.aboutAdminOnly);
     if (adminTab === 'policies' && $('admin-toggle-story-section')) $('admin-toggle-story-section').checked = storeSettings.storyVisible !== false;
     if (adminTab === 'settings' && !settingsDirty && !$('banner-form')?.contains(document.activeElement)) renderAdminContent();
     if (adminTab === 'products') {
@@ -4404,9 +4429,9 @@ if (typeof window !== 'undefined') {
 }
 function refreshStoreContent() {
   contentCategories(siteContent).forEach((c, i) => Object.assign(CATEGORIES[i], c));
-  categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a>`;
+  categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
   $('collection-menu').innerHTML = categoryLinks;
-  $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${storeSettings.aboutVisible ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+  $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
   $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); syncUnderlayActiveRoute(route().page); setConsentCopy(siteContent.consent);
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();

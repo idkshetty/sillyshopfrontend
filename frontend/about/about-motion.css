@@ -1561,24 +1561,6 @@ body:has([data-gsap-slider-list-status] [data-hover]:hover *) .cursor-drag{
   background: rgba(0, 0, 0, 0.68);
 }
 
-.hehe-price-sticker {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-light);
-  border: 0.22em solid var(--color-light);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: Epilogue, "DM Sans", sans-serif;
-  font-weight: 900;
-  font-size: 1.35em;
-  line-height: 1;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-}
-
 .marquee-logo {
   overflow: hidden;
 }

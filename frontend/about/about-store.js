@@ -33,6 +33,42 @@ function writeCache(envelope) {
   } catch {}
 }
 
+function clearCachedAdminHint() {
+  for (const store of [window.sessionStorage, window.localStorage]) {
+    try {
+      const raw = store?.getItem(ABOUT_CACHE_KEY);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.isAdminHint) {
+        parsed.isAdminHint = false;
+        store.setItem(ABOUT_CACHE_KEY, JSON.stringify(parsed));
+      }
+    } catch {}
+  }
+}
+
+async function verifySignedInAdmin() {
+  try {
+    const storeMod = await import('../store.js');
+    const { auth } = await storeMod.backend();
+    await auth.authStateReady();
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) return false;
+    try {
+      const me = await Promise.race([
+        storeMod.callBackend('currentUser'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+      ]);
+      return Boolean(me?.admin);
+    } catch {
+      const tok = await user.getIdTokenResult().catch(() => null);
+      return tok?.claims?.admin === true;
+    }
+  } catch {
+    return false;
+  }
+}
+
 function toList(raw) {
   if (Array.isArray(raw)) {
     return raw.filter((v) => v && typeof v === 'object');
@@ -126,18 +162,32 @@ if (cached?.payload?.products?.length) {
 void (async () => {
   const live = await fetchPublicStoreData();
   if (!live || typeof live !== 'object') return;
-  const isPreview = new URLSearchParams(location.search).get('preview') === '1';
   const isCachedAdmin = Boolean(cached?.isAdminHint && Date.now() - Number(cached.updatedAt || 0) < 30 * 60 * 1000);
-  if (live.settings && typeof live.settings === 'object' && live.settings.aboutVisible !== true && !isPreview && !isCachedAdmin) {
-    window.location.replace('/#not-found');
-    return;
+  const settings = live.settings && typeof live.settings === 'object' ? live.settings : null;
+  const aboutVisible = settings?.aboutVisible === true;
+  const aboutAdminOnly = settings?.aboutAdminOnly === true;
+  if (settings) {
+    if (!aboutVisible && !aboutAdminOnly) {
+      clearCachedAdminHint();
+      window.location.replace('/#not-found');
+      return;
+    }
+    if (aboutAdminOnly) {
+      const verifiedAdmin = await verifySignedInAdmin();
+      if (!verifiedAdmin) {
+        clearCachedAdminHint();
+        window.location.replace('/#not-found');
+        return;
+      }
+    }
   }
   const payload = buildPayloadFromPublicStore(live);
   applyPayload(payload);
   writeCache({
     updatedAt: Date.now(),
-    aboutVisible: Boolean(live.settings?.aboutVisible),
-    isAdminHint: isCachedAdmin,
+    aboutVisible,
+    aboutAdminOnly,
+    isAdminHint: aboutAdminOnly ? true : isCachedAdmin,
     payload
   });
 })();
