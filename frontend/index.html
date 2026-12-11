@@ -63,7 +63,7 @@
   <link rel="preconnect" href="https://iili.io" crossorigin>
   <link rel="dns-prefetch" href="https://iili.io">
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Lora:ital,wght@1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="shop.css">
   <link rel="stylesheet" href="brand.css?v=20261205a">
@@ -72,7 +72,8 @@
   <link rel="stylesheet" href="features.css">
   <link rel="stylesheet" href="animations.css?v=20261123g">
   <link rel="stylesheet" href="animation-integration.css?v=20261123g">
-  <link rel="stylesheet" href="reveal-animations.css?v=20261209q">
+  <link rel="stylesheet" href="reveal-animations.css?v=20261211b">
+  <link rel="stylesheet" href="about-experience.css?v=20261211e">
   <link rel="stylesheet" href="logout.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="account-features.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="dashboard.css?v=20261203e" media="print" onload="this.media='all'">
@@ -90,6 +91,38 @@
 </head>
 
 <body>
+  <aside id="underlay-nav" class="underlay-nav" aria-label="Site navigation" aria-hidden="true">
+    <div class="underlay-top">
+      <button type="button" class="underlay-close-btn" data-action="close-menu" aria-label="Close menu">
+        <span class="underlay-toggle-label">Close</span>
+        <span class="underlay-toggle-icon" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+    <nav id="mobile-menu" class="underlay-primary-nav" aria-label="Primary navigation">
+      <a href="#home">Home</a>
+      <a href="#shop">All artworks</a>
+      <a href="#artists">Artists</a>
+      <a href="#about">About hehe.cafe</a>
+      <a href="#account">My account</a>
+      <a href="#info/contact">Contact</a>
+    </nav>
+    <div class="underlay-footer-cols">
+      <div class="underlay-col">
+        <span class="underlay-col-label">Studio</span>
+        <a href="#artists">Meet our artists</a>
+        <a href="#about">About hehe.cafe</a>
+        <a href="mailto:abhishekreddy2499@gmail.com">Studio email</a>
+      </div>
+      <div class="underlay-col">
+        <span class="underlay-col-label">Quick Links</span>
+        <a href="#info/shipping">Shipping Policy →</a>
+        <a href="#info/privacy">Privacy Policy →</a>
+        <a href="#info/terms">Terms &amp; Conditions →</a>
+      </div>
+    </div>
+  </aside>
+  <div id="site-stage" class="site-stage">
+    <div class="site-stage-backdrop" data-action="close-menu" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="announcement" hidden><a href="#home">hehe.cafe · Original artworks &amp; prints · ₹40/item India Post
       shipping
@@ -101,9 +134,7 @@
   <header class="site-header">
     <div class="header-inner">
       <button class="icon-button mobile-menu-button" data-action="menu" aria-label="Open menu"
-        aria-expanded="false"><svg viewBox="0 0 24 24">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg></button>
+        aria-expanded="false"><span class="underlay-toggle-icon" aria-hidden="true"><span></span><span></span></span></button>
       <a href="#home" class="brand" aria-label="hehe.cafe home"><img class="brand-logo" src="assets/hehe-emblem.svg"
           alt="hehe.cafe" width="44" height="44" hidden><span class="brand-wordmark">hehe.cafe</span></a>
       <nav class="desktop-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#shop">All artworks</a><a
@@ -123,9 +154,8 @@
             viewBox="0 0 24 24">
             <path d="M5 6h14l1 15H4L5 6Z" />
             <path d="M9 6V4a3 3 0 0 1 6 0v2M9 9a3 3 0 0 0 6 0" />
-          </svg><span id="cart-count" class="cart-count" hidden>0</span></button></div>
+          </svg><span id="cart-count" class="cart-count" hidden>0</span></button><button type="button" class="underlay-menu-trigger" data-action="menu" aria-label="Open menu" aria-expanded="false"><span class="underlay-toggle-label">Menu</span><span class="underlay-toggle-icon" aria-hidden="true"><span></span><span></span></span></button></div>
     </div>
-    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile navigation" hidden></nav>
   </header>
   <div id="connection-banner" class="connection-banner" hidden></div>
   <main id="main" tabindex="-1" data-loading>
@@ -173,6 +203,7 @@
     </noscript>
   </main>
   <footer id="footer" class="site-footer"></footer>
+  </div>
   <dialog id="cart-dialog" class="cart-drawer" aria-labelledby="cart-title">
     <div class="drawer-header">
       <div class="cart-header-title-wrap">
