@@ -1219,6 +1219,24 @@ body.is-underlay-nav-open .underlay-primary-nav > a {
   color: var(--underlay-accent);
 }
 
+@media (min-width: 761px) {
+  .site-header .mobile-menu-button {
+    display: none;
+  }
+
+  body:not([data-page="admin"]) .site-header .desktop-nav {
+    display: none;
+  }
+
+  body:not([data-page="admin"]) .site-header .header-inner {
+    justify-content: space-between;
+  }
+
+  body:not([data-page="admin"]) .site-header .header-actions {
+    margin-left: auto;
+  }
+}
+
 body[data-page="admin"] .underlay-menu-trigger {
   display: none;
 }
@@ -1230,6 +1248,10 @@ body[data-page="admin"] .underlay-menu-trigger {
 
   .underlay-menu-trigger {
     display: none;
+  }
+
+  .site-header .mobile-menu-button {
+    display: inline-flex;
   }
 
   #underlay-nav {
