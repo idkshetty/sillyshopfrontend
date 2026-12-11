@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {invoiceData} from '../backend/invoices.js';
-import {invoicePDF, salesCSV, csvCell} from '../frontend/downloads.js';
-import {summarizeSales} from '../frontend/sales-dashboard.js';
+import {invoicePDF, salesCSV, csvCell} from '../frontend/js/downloads.js';
+import {summarizeSales} from '../frontend/js/sales-dashboard.js';
 const order = {customer:{firstName:'<script>alert(1)</script>',address:'Private address,',apartment:'',city:'Baikady',state:'Karnataka',postalCode:'576213',country:'India',phone:'+91 98765 43210',email:'buyer@example.com'}};
 const sale = {verified:true,mode:'test',currency:'INR',amount:12500,refundedAmount:2500,
   paymentId:'pay_123',requestId:'req_123',paidAt:{seconds:1790897400},

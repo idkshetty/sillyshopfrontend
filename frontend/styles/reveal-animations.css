@@ -61,7 +61,7 @@ body[data-nav-texture="frosty"] .mobile-menu {
 /* Mode 2: Textured Navbar */
 body[data-nav-texture="texture"] .site-header {
   background-color: var(--canvas, #faf8f5) !important;
-  background-image: var(--nav-texture-url, url('assets/bg-wall-texture.webp')) !important;
+  background-image: var(--nav-texture-url, url('../assets/bg-wall-texture.webp')) !important;
   background-repeat: repeat !important;
   background-size: 560px auto !important;
   background-blend-mode: multiply !important;
@@ -76,7 +76,7 @@ body[data-nav-texture="texture"] .site-header.is-scrolled {
 
 body[data-nav-texture="texture"] .mobile-menu {
   background-color: var(--canvas, #faf8f5);
-  background-image: var(--nav-texture-url, url('assets/bg-wall-texture.webp'));
+  background-image: var(--nav-texture-url, url('../assets/bg-wall-texture.webp'));
   background-repeat: repeat;
   background-size: 560px auto;
   background-blend-mode: multiply;
@@ -661,7 +661,7 @@ html.has-reveal-motion [data-reveal="card"].is-reveal-settled:hover .product-car
 body:not([data-page-texture]),
 body[data-page-texture="texture"] {
   background-color: var(--canvas, #faf8f5);
-  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-image: var(--page-texture-url, url('../assets/bg-wall-texture.webp'));
   background-repeat: repeat;
   background-size: 560px auto;
   background-blend-mode: multiply;
@@ -670,7 +670,7 @@ body[data-page-texture="texture"] {
 body:not([data-page-texture]) .product-related-band,
 body[data-page-texture="texture"] .product-related-band {
   background-color: var(--canvas, #faf8f5);
-  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-image: var(--page-texture-url, url('../assets/bg-wall-texture.webp'));
   background-repeat: repeat;
   background-size: 560px auto;
   background-blend-mode: multiply;
@@ -679,7 +679,7 @@ body[data-page-texture="texture"] .product-related-band {
 body:not([data-page-texture]) .site-footer,
 body[data-page-texture="texture"] .site-footer {
   background-color: #f3efe6;
-  background-image: var(--page-texture-url, url('assets/bg-wall-texture.webp'));
+  background-image: var(--page-texture-url, url('../assets/bg-wall-texture.webp'));
   background-repeat: repeat;
   background-size: 560px auto;
   background-blend-mode: multiply;
@@ -830,7 +830,7 @@ body[data-page="admin"] .site-header.is-scrolled {
   z-index: 6;
   padding: 0;
   border-radius: 0;
-  background: url('assets/lanyard-strap.webp') center bottom / contain no-repeat;
+  background: url('../assets/lanyard-strap.webp') center bottom / contain no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 8px 10px rgba(24, 23, 21, 0.28));
   transform-origin: 50% 0%;

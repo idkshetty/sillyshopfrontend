@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
-import { ADMIN_NAV_GROUPS, normalizeAdminTab, orderCardMarkup, thermalPrinterDockMarkup } from '../frontend/admin-ui.js';
-import { ordersListMarkup } from '../frontend/customer-dashboard.js';
-import { reviewSection } from '../frontend/shop-effects.js';
+import { ADMIN_NAV_GROUPS, normalizeAdminTab, orderCardMarkup, thermalPrinterDockMarkup } from '../frontend/js/admin-ui.js';
+import { ordersListMarkup } from '../frontend/js/customer-dashboard.js';
+import { reviewSection } from '../frontend/js/shop-effects.js';
 
 test('Admin navigation includes Network & analytics, Buyer reviews and Activity log tabs', () => {
   const storeItems = ADMIN_NAV_GROUPS[0].items.map(([id]) => id);
@@ -100,9 +100,9 @@ test('pilot commerce, 1-of-1 artwork pool, search, abandoned recovery, and syste
     pilotSearchInsightsMarkup,
     pilotAbandonedRecoveryMarkup,
     pilotSystemHealthMarkup
-  } = await import('../frontend/pilot-analytics-ui.js');
-  const { sanitizeMetaPixelId, sanitizeGa4Id } = await import('../frontend/marketing-pixels.js');
-  const { footerMarkup, DEFAULT_CONTENT } = await import('../frontend/store-content.js');
+  } = await import('../frontend/js/pilot-analytics-ui.js');
+  const { sanitizeMetaPixelId, sanitizeGa4Id } = await import('../frontend/js/marketing-pixels.js');
+  const { footerMarkup, DEFAULT_CONTENT } = await import('../frontend/js/store-content.js');
 
   assert.equal(sanitizeMetaPixelId('123456789012'), '123456789012');
   assert.equal(sanitizeMetaPixelId('bad<script>'), '');
@@ -191,8 +191,8 @@ test('pilot commerce, 1-of-1 artwork pool, search, abandoned recovery, and syste
 });
 
 test('new admin tab controllers return an object with a destroy() method', async () => {
-  const { mountAdminAccessTab } = await import('../frontend/modules/admin-access-ui.js');
-  const { mountEmailerStatusTab } = await import('../frontend/modules/emailer-status-ui.js');
+  const { mountAdminAccessTab } = await import('../frontend/js/modules/admin-access-ui.js');
+  const { mountEmailerStatusTab } = await import('../frontend/js/modules/emailer-status-ui.js');
 
   const noContainerAccess = mountAdminAccessTab(null, { load: async () => ({}), save: async () => ({}), toast: () => {} });
   const noContainerEmailer = mountEmailerStatusTab(null, { load: async () => ({}), onOpenOrder: () => {} });

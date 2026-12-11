@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cartLines,subtotal,totalWithShipping,shippingForQuantity,shippingPaiseForQuantity,filterProducts,validateCustomer,safeImage,escapeHTML,CATEGORIES,isDiyKit} from '../frontend/commerce.js';
-import {pruneCart} from '../frontend/cart-state.js';
+import {cartLines,subtotal,totalWithShipping,shippingForQuantity,shippingPaiseForQuantity,filterProducts,validateCustomer,safeImage,escapeHTML,CATEGORIES,isDiyKit} from '../frontend/js/commerce.js';
+import {pruneCart} from '../frontend/js/cart-state.js';
 const products=[{id:'a',title:'Landscape',description:'Mountain painting',category:'paintings',price:10.10,stock:2,visible:true},{id:'b',title:'Clay friend',description:'Small clay model',category:'clay-models',price:0.20,stock:3,visible:true},{id:'c',title:'Rock bird',description:'Painted river stone',category:'rock-paints',price:5.00,stock:2,visible:true},{id:'hidden',title:'Hidden',price:20,stock:5,visible:false},{id:'sold',title:'Sold',price:30,stock:0,visible:true}];
 test('cart drops hidden, removed, sold out, duplicate and malformed lines; caps qty to 1 and allows unlimited distinct items',()=>{
   const result=cartLines([{id:'a',quantity:8},{id:'a',quantity:1},{id:'b',quantity:1.2},{id:'hidden',quantity:1},{id:'sold',quantity:1},{id:'gone',quantity:1},null],products);
@@ -62,7 +62,7 @@ test('product content and URLs cannot inject HTML or javascript',()=>{
   assert.equal(escapeHTML('<img src=x onerror="bad">'),'&lt;img src=x onerror=&quot;bad&quot;&gt;');
 });
 test('promotions compute bundle tiers, promo codes and 1 rupee payable floor',async()=>{
-  const {normalizePromos,calculateDiscounts,nextBundleHint}=await import('../frontend/promotions.js');
+  const {normalizePromos,calculateDiscounts,nextBundleHint}=await import('../frontend/js/promotions.js');
   const promos=normalizePromos({
     codes:[
       {code:' haha10 ',type:'percent',value:10,maxDiscount:40,minSubtotal:200,active:true,label:'10% off up to ₹40'},
@@ -127,8 +127,8 @@ test('back attachment pricing toggles cleanly and DIY Kit detection keeps 4 prim
 });
 
 test('diyKitEnabled toggles DIY Paint Kit showcase, product cards, and filters cleanly',async()=>{
-  const {normalizeSettings,normalizeDiyKit}=await import('../frontend/store-settings.js');
-  const {homeMarkup,homeFilterPanelMarkup,diyKitShowcaseMarkup}=await import('../frontend/storefront-view.js');
+  const {normalizeSettings,normalizeDiyKit}=await import('../frontend/js/store-settings.js');
+  const {homeMarkup,homeFilterPanelMarkup,diyKitShowcaseMarkup}=await import('../frontend/js/storefront-view.js');
   const items=[
     {id:'m1',title:'Moss Toad',productType:'Fridge Magnet',category:'clay-models',price:250,stock:1,visible:true,images:['https://example.com/m1.jpg']},
     {id:'d1',title:'Paint Your Cat',productType:'DIY Kit',category:'paintings',price:299,stock:2,visible:true,images:['https://example.com/d1.jpg']}

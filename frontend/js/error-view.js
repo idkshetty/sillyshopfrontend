@@ -170,9 +170,9 @@ export function errorPageMarkup({
 
 export function standaloneErrorHtml(options = {}) {
   return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/shop.css">
-  <link rel="stylesheet" href="/brand.css?v=20261205a">
-  <link rel="stylesheet" href="/studio-updates.css?v=20261205f">
+  <link rel="stylesheet" href="/styles/shop.css">
+  <link rel="stylesheet" href="/styles/brand.css?v=20261205a">
+  <link rel="stylesheet" href="/styles/studio-updates.css?v=20261205f">
   <style>
     body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#faf8f5}
     main.hehe-error-main{flex:1;display:grid;place-items:center;padding:24px 0}

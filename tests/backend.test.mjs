@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {isAdmin,isMasterAdmin,isCustomer,verifySignature,verifiedPayment,quoteItems,canTransition,setDynamicAdminConfig,resetDynamicAdminConfig,getAdminNotificationEmails,getEffectiveAdminEmails} from '../backend/core.js';
-import {summarizeSales} from '../frontend/sales-dashboard.js';
-import {labelForRequest} from '../frontend/label-data.js';
+import {summarizeSales} from '../frontend/js/sales-dashboard.js';
+import {labelForRequest} from '../frontend/js/label-data.js';
 import {API_ORIGINS,PROD_API_ORIGINS} from '../backend/origins.js';
 import {anonymizeIp} from '../backend/manager.js';
 import {renderSitemapXml} from '../backend/sitemap.js';
 import {renderMerchantFeedXml,renderLlmsFullTxt} from '../backend/feed.js';
-import {availableStatuses,statusHelp,statusChangeError} from '../frontend/order-workflow.js';
+import {availableStatuses,statusHelp,statusChangeError} from '../frontend/js/order-workflow.js';
 test('API origins allow local development and production but reject lookalike hosts',()=>{
   const allowed=origin=>API_ORIGINS.some(rule=>typeof rule==='string'?rule===origin:rule.test(origin));
   for(const origin of ['http://localhost:4173','http://127.0.0.1:5500','https://localhost','http://[::1]:8080','https://www.sillysensei.com','https://shopatsillysensei.web.app'])assert(allowed(origin),origin);

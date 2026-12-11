@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8f5">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://checkout.razorpay.com https://cdn.jsdelivr.net https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src 'self' https://shopatsillysensei.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self';">
+    content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://checkout.razorpay.com https://cdn.jsdelivr.net https://connect.facebook.net https://www.googletagmanager.com https://*.firebasedatabase.app https://www.google.com https://www.google-analytics.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src 'self' https://shopatsillysensei.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com https://*.firebasedatabase.app https://www.google.com; object-src 'none'; base-uri 'self';">
   <meta name="application-name" content="hehe.cafe">
   <meta name="apple-mobile-web-app-title" content="hehe.cafe">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -65,27 +65,27 @@
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Lora:ital,wght@1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="shop.css">
-  <link rel="stylesheet" href="brand.css?v=20261205a">
-  <link rel="stylesheet" href="checkout-progress.css?v=20261203e" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/shop.css">
+  <link rel="stylesheet" href="styles/brand.css?v=20261205a">
+  <link rel="stylesheet" href="styles/checkout-progress.css?v=20261203e" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="assets/vendor/leaflet.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="features.css">
-  <link rel="stylesheet" href="animations.css?v=20261123g">
-  <link rel="stylesheet" href="animation-integration.css?v=20261123g">
-  <link rel="stylesheet" href="reveal-animations.css?v=20261211b">
-  <link rel="stylesheet" href="logout.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="account-features.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="dashboard.css?v=20261203e" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="content-editor.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="studio-updates.css?v=20261205f">
-  <link rel="stylesheet" href="skeletons.css?v=20261211h">
+  <link rel="stylesheet" href="styles/features.css">
+  <link rel="stylesheet" href="styles/animations.css?v=20261123g">
+  <link rel="stylesheet" href="styles/animation-integration.css?v=20261123g">
+  <link rel="stylesheet" href="styles/reveal-animations.css?v=20261211b">
+  <link rel="stylesheet" href="styles/logout.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/account-features.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/dashboard.css?v=20261203e" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/content-editor.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/studio-updates.css?v=20261205f">
+  <link rel="stylesheet" href="styles/skeletons.css?v=20261211h">
   <noscript>
-    <link rel="stylesheet" href="checkout-progress.css?v=20261203e">
+    <link rel="stylesheet" href="styles/checkout-progress.css?v=20261203e">
     <link rel="stylesheet" href="assets/vendor/leaflet.css">
-    <link rel="stylesheet" href="logout.css">
-    <link rel="stylesheet" href="account-features.css">
-    <link rel="stylesheet" href="dashboard.css?v=20261203e">
-    <link rel="stylesheet" href="content-editor.css">
+    <link rel="stylesheet" href="styles/logout.css">
+    <link rel="stylesheet" href="styles/account-features.css">
+    <link rel="stylesheet" href="styles/dashboard.css?v=20261203e">
+    <link rel="stylesheet" href="styles/content-editor.css">
   </noscript>
 </head>
 
@@ -249,8 +249,8 @@
       <p><strong>Please enable JavaScript to browse artworks, view live stock, and use the art bag.</strong></p>
     </section>
   </noscript>
-  <script type="module" src="page-loading.js"></script>
-  <script id="shop-app" type="module" src="shop.js"></script>
+  <script type="module" src="js/page-loading.js"></script>
+  <script id="shop-app" type="module" src="js/shop.js"></script>
 </body>
 
 </html>

@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validCoordinates,validLocation,locationLink,featureAddress,featureLabel,encodeDigiPin,decodeDigiPin,formatDigiPin,parseLocationQuery,customerDigiPin} from '../frontend/location-utils.js';
-import {labelMarkup} from '../frontend/labels.js';
-import {encodeTSPL,encodeTSPL2In,encodeZPL,encodeESCPOS} from '../frontend/thermal-printer.js';
+import {validCoordinates,validLocation,locationLink,featureAddress,featureLabel,encodeDigiPin,decodeDigiPin,formatDigiPin,parseLocationQuery,customerDigiPin} from '../frontend/js/location-utils.js';
+import {labelMarkup} from '../frontend/js/labels.js';
+import {encodeTSPL,encodeTSPL2In,encodeZPL,encodeESCPOS} from '../frontend/js/thermal-printer.js';
 test('only finite confirmed coordinates can be stored or printed as a pin',()=>{
   const location={latitude:12.9716,longitude:77.5946,confirmed:true,source:'pin',accuracy:0,formattedAddress:'Bengaluru'};
   assert.ok(validLocation(location));assert.ok(validCoordinates(0,0));

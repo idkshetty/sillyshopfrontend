@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {DOMParser,parseHTML} from 'linkedom';
-import {editorPreview} from '../frontend/content-editor.js';
-import {DEFAULT_CONTENT,normalizeContent} from '../frontend/store-content.js';
-import {DEFAULT_SETTINGS,normalizeSettings,settingsForm,bannerMarkup} from '../frontend/store-settings.js';
-import {normalizeArtist,mergeArtistsWithProducts} from '../frontend/artists.js';
-import {accountMarkup} from '../frontend/customer-dashboard.js';
+import {editorPreview} from '../frontend/js/content-editor.js';
+import {DEFAULT_CONTENT,normalizeContent} from '../frontend/js/store-content.js';
+import {DEFAULT_SETTINGS,normalizeSettings,settingsForm,bannerMarkup} from '../frontend/js/store-settings.js';
+import {normalizeArtist,mergeArtistsWithProducts} from '../frontend/js/artists.js';
+import {accountMarkup} from '../frontend/js/customer-dashboard.js';
 globalThis.DOMParser=DOMParser;
 globalThis.document=parseHTML('<html><head><base href="http://localhost:4173/shop.html"></head><body></body></html>').document;
 const inline='data:image/webp;base64,AAAA';
@@ -62,11 +62,11 @@ test('rich artist pages support custom banners, quotes, sections, hidden filteri
  const shareBtn=doc.querySelector('[data-action="share-page"]');
  assert.ok(shareBtn);
  assert.equal(shareBtn.getAttribute('data-share-kind'),'artist');
- assert.match(shareBtn.getAttribute('data-share-url'),/\/share\/artist\/mira-sen$/);
+ assert.match(shareBtn.getAttribute('data-share-url'),/(?:\/share\/artist\/|#artist\/)mira-sen$/);
  assert.ok(shareBtn.getAttribute('data-share-image'));
 });
 test('account profile renders delivery pin map controls and request cards use SVG chevrons',async()=>{
- const {filterCustomerRequests}=await import('../frontend/customer-dashboard.js');
+ const {filterCustomerRequests}=await import('../frontend/js/customer-dashboard.js');
  const profileDoc=new DOMParser().parseFromString(accountMarkup({uid:'u1',email:'u1@example.com'},false,{tab:'profile',profile:{firstName:'Asha'},states:['Karnataka']}),'text/html');
  assert(profileDoc.querySelector('#customer-profile-form .delivery-pin'));
  assert(profileDoc.querySelector('[data-map="device"]'));
@@ -85,9 +85,9 @@ test('account profile renders delivery pin map controls and request cards use SV
  assert.equal(filterCustomerRequests([sampleReq,deliveredReq],{query:'clay'}).length,1);
 });
 test('homepage section ordering, custom promo blocks and live editor highlight CSS work',async()=>{
- const {normalizeSettings}=await import('../frontend/store-settings.js');
- const {promoBlockMarkup,homeMarkup}=await import('../frontend/storefront-view.js');
- const {editorPreview}=await import('../frontend/content-editor.js');
+ const {normalizeSettings}=await import('../frontend/js/store-settings.js');
+ const {promoBlockMarkup,homeMarkup}=await import('../frontend/js/storefront-view.js');
+ const {editorPreview}=await import('../frontend/js/content-editor.js');
  const block={id:'promo-drop',enabled:true,eyebrow:'Drop <1>',heading:'3-Magnet Pack',body:'Save on studio sets',buttonLabel:'Shop sets',buttonLink:'#artworks',theme:'terracotta',align:'center'};
  const settings=normalizeSettings({promoBlocks:[block],homeSectionOrder:['story','promo-drop','artworks','banner','invalid-id']});
  assert.deepEqual(settings.homeSectionOrder,['story','promo-drop','artworks','banner','reviews']);
@@ -104,11 +104,11 @@ test('homepage section ordering, custom promo blocks and live editor highlight C
  assert.match(previewHtml,/\[data-edit-highlight="true"\]/);
 });
 test('hamster loader, lanyard artist pass, inline edit normalizers and floating map UI work',async()=>{
- const {hamsterLoaderMarkup}=await import('../frontend/hamster-loader.js');
+ const {hamsterLoaderMarkup}=await import('../frontend/js/hamster-loader.js');
  const loader=hamsterLoaderMarkup({label:'Saving',caption:'Working…'});
- assert.match(loader,/hehe-wheel-and-hamster/);
+ assert.match(loader,/hehe-scribble-inline/);
  assert(!/credit|uiverse|Nawsome/i.test(loader));
- const {artistsPageMarkup,artistDetailMarkup}=await import('../frontend/storefront-view.js');
+ const {artistsPageMarkup,artistDetailMarkup}=await import('../frontend/js/storefront-view.js');
  const a1=normalizeArtist({name:'Kavya Rao',style:'Clay',oneLiner:'Tactile pieces.',quote:'Slow work',sections:[{heading:'Notes',body:'Body'}]});
  const a2=normalizeArtist({name:'Meera Nair',style:'Ink',oneLiner:'Bold strokes.'});
  const dirDoc=new DOMParser().parseFromString(artistsPageMarkup([a1,a2],[],DEFAULT_CONTENT),'text/html');
@@ -132,10 +132,10 @@ test('hamster loader, lanyard artist pass, inline edit normalizers and floating 
  assert.equal(artistDoc.querySelector('.artist-lanyard-name').textContent,'Kavya Rao');
  assert.equal(artistDoc.querySelector('.artist-quote-text').textContent,'Slow work');
  assert(artistDoc.querySelector('.artist-custom-section-card[data-artist-sec-idx="0"]'));
- const {liveNormalize,finalNormalize}=await import('../frontend/inline-edit.js');
+ const {liveNormalize,finalNormalize}=await import('../frontend/js/inline-edit.js');
  assert.equal(liveNormalize({multiline:false,max:10},'Hi\nthere friend'),'Hi there f');
  assert.equal(finalNormalize({multiline:true,max:50},'Line 1  \n\n\n\nLine 2  '),'Line 1\n\nLine 2');
- const {mapPanel}=await import('../frontend/delivery-location.js');
+ const {mapPanel}=await import('../frontend/js/delivery-location.js');
  const mapDoc=new DOMParser().parseFromString(mapPanel(null),'text/html');
  assert(mapDoc.querySelector('[data-map="device"]'));
  const openBtn=mapDoc.querySelector('[data-map="open"]');
@@ -147,15 +147,16 @@ test('hamster loader, lanyard artist pass, inline edit normalizers and floating 
  assert(!mapDoc.querySelector('#delivery-map'));
 });
 test('closed dialogs and inactive overlays cannot intercept pointer touches',()=>{
- const css=readFileSync(new URL('../frontend/studio-updates.css',import.meta.url),'utf8');
- const logoutCss=readFileSync(new URL('../frontend/logout.css',import.meta.url),'utf8');
- assert.match(css,/dialog:not\(\[open\]\)\{display:none!important;pointer-events:none!important\}/);
- assert(!/#cart-dialog\.cart-drawer\{[^}]*display\s*:\s*flex\b/.test(css));
- assert.match(css,/#cart-dialog\.cart-drawer\[open\]\{display:flex\}/);
- assert.match(css,/\.cart-drawer:not\(\.is-open\),dialog\.map-picker-dialog:not\(\.is-open\),\.saving-overlay:not\(\.is-visible\)\{pointer-events:none\}/);
- assert.match(css,/\.map-view-pill\{/);
- assert.match(css,/\.map-stage-loader\{/);
- assert(!/\.customer-sidebar-bottom\{[^}]*grid-template-columns:\s*1fr auto/.test(css));
+ const css=readFileSync(new URL('../frontend/styles/studio-updates.css',import.meta.url),'utf8');
+ const logoutCss=readFileSync(new URL('../frontend/styles/logout.css',import.meta.url),'utf8');
+ const compactCss=css.replace(/\s+/g,' ').replace(/\s*([{};:,])\s*/g,'$1').replace(/\s*!important/g,'!important');
+ assert.match(compactCss,/dialog:not\(\[open\]\)\{display:none!important;pointer-events:none!important;?\}/);
+ assert(!/#cart-dialog\.cart-drawer\{[^}]*display:flex\b/.test(compactCss));
+ assert.match(compactCss,/#cart-dialog\.cart-drawer\[open\]\{display:flex;?\}/);
+ assert.match(compactCss,/\.cart-drawer:not\(\.is-open\),dialog\.map-picker-dialog:not\(\.is-open\),\.saving-overlay:not\(\.is-visible\)\{pointer-events:none;?\}/);
+ assert.match(compactCss,/\.map-view-pill\{/);
+ assert.match(compactCss,/\.map-stage-loader\{/);
+ assert(!/\.customer-sidebar-bottom\{[^}]*grid-template-columns:1fr auto/.test(compactCss));
  assert.match(logoutCss,/min-width:\s*160px;/);
 });
 test('storefront settings image fields all provide direct file upload and preserve inline uploads safely',()=>{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePromoCode, normalizePromos, isPromoExpired, calculateDiscounts } from '../frontend/promotions.js';
+import { normalizePromoCode, normalizePromos, isPromoExpired, calculateDiscounts } from '../frontend/js/promotions.js';
 
 test('normalizePromoCode preserves guardrails and validates expiry dates', () => {
   const valid = normalizePromoCode({

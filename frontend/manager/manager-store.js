@@ -1,6 +1,6 @@
-import { backendURL } from '../backend-config.js';
-import { firebaseConfig, APP_CHECK_SITE_KEY } from '../firebase-config.js';
-import { encodeImage, prepareHdUploadFile } from '../image-data.js';
+import { backendURL } from '../js/backend-config.js';
+import { firebaseConfig, APP_CHECK_SITE_KEY } from '../js/firebase-config.js';
+import { encodeImage, prepareHdUploadFile } from '../js/image-data.js';
 
 const MAX_FREEIMAGE_BYTES = 20 * 1024 * 1024;
 let sdkPromise = null;

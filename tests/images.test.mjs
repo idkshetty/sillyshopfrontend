@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isInlineImage,encodeImage,MAX_INLINE_IMAGE_LENGTH} from '../frontend/image-data.js';
-import {safeImage} from '../frontend/commerce.js';
-import {normalizeContent,DEFAULT_CONTENT,validateContent} from '../frontend/store-content.js';
-import {normalizeSettings} from '../frontend/store-settings.js';
+import {isInlineImage,encodeImage,MAX_INLINE_IMAGE_LENGTH} from '../frontend/js/image-data.js';
+import {safeImage} from '../frontend/js/commerce.js';
+import {normalizeContent,DEFAULT_CONTENT,validateContent} from '../frontend/js/store-content.js';
+import {normalizeSettings} from '../frontend/js/store-settings.js';
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 test('only bounded raster Base64 sources are accepted across all image renderers',()=>{
  assert(isInlineImage(png));assert.equal(safeImage(png),png);

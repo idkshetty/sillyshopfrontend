@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {encodeTSPL,encodeTSPL2In,encodeZPL,encodeESCPOS,getUnprintedOrders} from '../frontend/thermal-printer.js';
-import {thermalPrinterDockMarkup} from '../frontend/admin-ui.js';
-import {normalizeSettings,mobileGridBreakpointCss} from '../frontend/store-settings.js';
+import {encodeTSPL,encodeTSPL2In,encodeZPL,encodeESCPOS,getUnprintedOrders} from '../frontend/js/thermal-printer.js';
+import {thermalPrinterDockMarkup} from '../frontend/js/admin-ui.js';
+import {normalizeSettings,mobileGridBreakpointCss} from '../frontend/js/store-settings.js';
 
 const sampleOrder={
   id:'order-9f8e7d6c-1234',

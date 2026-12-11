@@ -1,6 +1,6 @@
-import { backendURL } from '../backend-config.js';
-import { firebaseConfig } from '../firebase-config.js';
-import { safeImage, money } from '../commerce.js';
+import { backendURL } from '../js/backend-config.js';
+import { firebaseConfig } from '../js/firebase-config.js';
+import { safeImage, money } from '../js/commerce.js';
 
 const ABOUT_CACHE_KEY = 'hehe_about_payload_v1';
 const FROM_ABOUT_KEY = 'hehe_from_about_ts';
@@ -47,23 +47,26 @@ function clearCachedAdminHint() {
   }
 }
 
-async function verifySignedInAdmin() {
+async function verifySignedInAdmin({ fallbackCachedAdmin = false } = {}) {
   try {
-    const storeMod = await import('../store.js');
+    const storeMod = await import('../js/store.js');
     const { auth } = await storeMod.backend();
     await auth.authStateReady();
     const user = auth.currentUser;
     if (!user || user.isAnonymous) return false;
-    try {
-      const me = await Promise.race([
-        storeMod.callBackend('currentUser'),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
-      ]);
-      return Boolean(me?.admin);
-    } catch {
-      const tok = await user.getIdTokenResult().catch(() => null);
-      return tok?.claims?.admin === true;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const me = await Promise.race([
+          storeMod.callBackend('currentUser'),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000))
+        ]);
+        return Boolean(me?.admin);
+      } catch {
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+      }
     }
+    const tok = await user.getIdTokenResult().catch(() => null);
+    return tok?.claims?.admin === true || Boolean(fallbackCachedAdmin);
   } catch {
     return false;
   }
@@ -173,7 +176,7 @@ void (async () => {
       return;
     }
     if (aboutAdminOnly) {
-      const verifiedAdmin = await verifySignedInAdmin();
+      const verifiedAdmin = await verifySignedInAdmin({ fallbackCachedAdmin: isCachedAdmin });
       if (!verifiedAdmin) {
         clearCachedAdminHint();
         window.location.replace('/#not-found');

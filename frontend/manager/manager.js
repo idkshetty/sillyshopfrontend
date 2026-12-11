@@ -31,8 +31,8 @@ import {
   formatIstReadable,
   quickRangeBounds,
   toDatetimeLocalValue
-} from '../pilot-analytics-ui.js?v=20261125f';
-import { standaloneErrorHtml } from '../error-view.js?v=20261205f';
+} from '../js/pilot-analytics-ui.js?v=20261125f';
+import { standaloneErrorHtml } from '../js/error-view.js?v=20261205f';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

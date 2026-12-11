@@ -1,9 +1,9 @@
-const CACHE_NAME = 'hehe-shell-v2';
+const CACHE_NAME = 'hehe-shell-v3';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './shop.css',
+  './styles/shop.css',
   './assets/favicon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png'

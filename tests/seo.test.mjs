@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
-import { buildRouteSEO, applyRouteSEO, absoluteAssetUrl, SITE_ORIGIN } from '../frontend/seo.js';
-import { DEFAULT_CONTENT } from '../frontend/store-content.js';
-import { shareURL } from '../frontend/backend-config.js';
+import { buildRouteSEO, applyRouteSEO, absoluteAssetUrl, SITE_ORIGIN } from '../frontend/js/seo.js';
+import { DEFAULT_CONTENT } from '../frontend/js/store-content.js';
+import { shareURL } from '../frontend/js/backend-config.js';
 import {
   renderSitemapXml,
   renderMerchantFeedXml,

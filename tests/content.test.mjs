@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_CONTENT,normalizeContent,validateContent,safeContentLink,contentCategories,footerMarkup,applyStoreContent,CONTENT_SCHEMA} from '../frontend/store-content.js';
+import {DEFAULT_CONTENT,normalizeContent,validateContent,safeContentLink,contentCategories,footerMarkup,applyStoreContent,CONTENT_SCHEMA} from '../frontend/js/store-content.js';
 import {parseHTML} from 'linkedom';
-import {LEGACY_POLICY_DEFAULTS} from '../frontend/policy-legacy.js';
-import {accountMarkup} from '../frontend/customer-dashboard.js';
-import {selectCarouselSlides} from '../frontend/product-carousel.js';
-import {errorPageMarkup} from '../frontend/error-view.js';
+import {LEGACY_POLICY_DEFAULTS} from '../frontend/js/policy-legacy.js';
+import {accountMarkup} from '../frontend/js/customer-dashboard.js';
+import {selectCarouselSlides} from '../frontend/js/product-carousel.js';
+import {errorPageMarkup} from '../frontend/js/error-view.js';
 import {readFileSync} from 'node:fs';
  test('content schema accepts full defaults and rejects unsafe or oversized drafts',()=>{
   assert.equal(validateContent(DEFAULT_CONTENT),'');

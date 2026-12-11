@@ -259,13 +259,13 @@ let cachedPaymentSvgSource=null,paymentSvgPromise=null,paymentAssetsPreloaded=fa
 export function preloadPaymentOutcomeSvg(){
   if(!paymentAssetsPreloaded&&typeof Image==='function'){
     paymentAssetsPreloaded=true;
-    ['./assets/payment-truck-bg.webp','./assets/payment-cloud-sunny.webp','./assets/payment-cloud-storm.webp'].forEach(src=>{
+    ['../assets/payment-truck-bg.webp','../assets/payment-cloud-sunny.webp','../assets/payment-cloud-storm.webp'].forEach(src=>{
       const img=new Image();img.src=new URL(src,import.meta.url).href;
     });
   }
   if(cachedPaymentSvgSource)return Promise.resolve(cachedPaymentSvgSource);
   if(!paymentSvgPromise){
-    paymentSvgPromise=fetch(new URL('./assets/payment-shipping.svg?v=cloud-drop-5',import.meta.url),{cache:'force-cache'})
+    paymentSvgPromise=fetch(new URL('../assets/payment-shipping.svg?v=cloud-drop-5',import.meta.url),{cache:'force-cache'})
       .then(response=>{if(!response.ok)throw new Error(`Could not load payment animation (${response.status}).`);return response.text();})
       .then(source=>{cachedPaymentSvgSource=source;return source;})
       .catch(error=>{paymentSvgPromise=null;throw error;});

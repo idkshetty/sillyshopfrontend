@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeProduct,cardImage,progressiveImageSources} from '../frontend/commerce.js';
-import {FALLBACK_BANNER_ARTWORKS,normalizeSettings} from '../frontend/store-settings.js';
-import {orderCardMarkup} from '../frontend/admin-ui.js';
+import {normalizeProduct,cardImage,progressiveImageSources} from '../frontend/js/commerce.js';
+import {FALLBACK_BANNER_ARTWORKS,normalizeSettings} from '../frontend/js/store-settings.js';
+import {orderCardMarkup} from '../frontend/js/admin-ui.js';
 
 test('the seven starter artworks have distinct six-digit references',()=>{
   const refs=FALLBACK_BANNER_ARTWORKS.map(p=>normalizeProduct(p).refNumber);

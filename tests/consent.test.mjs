@@ -16,7 +16,7 @@ import {
   withdrawOptionalConsent,
   CONSENT_POLICY_VERSION,
   CONSENT_EXPIRY_MS
-} from '../frontend/modules/consent.js';
+} from '../frontend/js/modules/consent.js';
 
 function withMockBrowserEnv(fn) {
   const storage = new Map();

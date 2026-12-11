@@ -1735,6 +1735,7 @@ async function submitBanners(event) {
       await store.saveSettings(normalizeSettings(value)); storeSettings = normalizeSettings(value);
       writeSavedSurfaceTextures(storeSettings);
       applyStoreBanners();
+      writeAboutCache({ content: siteContent, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), settings: storeSettings, isAdmin });
       settingsDirty = false;
       setNotice('Settings saved cleanly and live on hehe.cafe.', true);
       if ($('banner-preview')) $('banner-preview').innerHTML = bannerMarkup({ ...storeSettings, bannerVisible: true });
@@ -4110,6 +4111,7 @@ document.addEventListener('change', async event => {
     applyAboutPageVisibility();
     try {
       await withSavingOverlay('Updating About page visibility…', () => store.saveSettings(storeSettings));
+      writeAboutCache({ content: siteContent, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), settings: storeSettings, isAdmin });
       toast(nextVisible ? '"About hehe.cafe" page is now visible on your storefront.' : 'Hidden "About hehe.cafe" page from your storefront.');
     } catch (error) {
       toast(store.friendlyError(error));
@@ -4122,6 +4124,7 @@ document.addEventListener('change', async event => {
     applyAboutPageVisibility();
     try {
       await withSavingOverlay('Updating About page visibility…', () => store.saveSettings(storeSettings));
+      writeAboutCache({ content: siteContent, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), settings: storeSettings, isAdmin });
       toast(nextAdminOnly ? '"About hehe.cafe" page is now visible only to signed-in admins.' : 'Turned off admin-only visibility for "About hehe.cafe".');
     } catch (error) {
       toast(store.friendlyError(error));
