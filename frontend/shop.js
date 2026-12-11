@@ -27,6 +27,7 @@ import { initMarketingPixels, syncMarketingConsent, trackPixelPageView, trackPix
 import { customizationFields, setProductNote, addReferences, removeReference, refreshReferencePreviews, clearCustomization, checkoutCustomizations, clearCustomizations, randomId } from './customization.js';
 import { DEFAULT_PROMOS, normalizePromos, calculateDiscounts, nextBundleHint } from './promotions.js';
 import { hamsterLoaderMarkup } from './hamster-loader.js';
+import { syncPageLoadingScreen } from './modules/scribble-loader.js';
 import { applyRouteSEO } from './seo.js';
 import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
@@ -2946,8 +2947,9 @@ function render() {
   syncUnderlayActiveRoute(page);
   document.title = `${page === 'home' ? 'Original artworks & prints' : page === 'artists' || page === 'artist' ? 'Artists' : page === 'admin' ? 'Studio admin' : page === 'checkout' ? 'Checkout' : page === 'account' ? 'Your account' : 'Art gallery'} · hehe.cafe`;
   if (deferPageRender(render)) return;
-  if (page === 'info' && !contentReady && !contentError) { $('main').innerHTML = pageSkeleton(page); return; }
+  if (page === 'info' && !contentReady && !contentError) { $('main').innerHTML = pageSkeleton(page); syncPageLoadingScreen({ page, isFullPageSkeleton: true }); return; }
   if (page === 'home') renderHome(); else if (['shop', 'collection', 'search'].includes(page)) renderShop(); else if (page === 'artists') renderArtists(); else if (page === 'artist') renderArtistProfile(route().id); else if (page === 'product') renderProduct(); else if (page === 'checkout') renderCheckout(); else if (page === 'admin') renderAdmin(); else if (page === 'account') renderAccount(); else if (page === 'about') { const aboutArtists = mergeArtistsWithProducts(artists, products, { includeHidden: false }); if (!keepAboutHost) { $('main').innerHTML = aboutExperienceMarkup(siteContent, visible(), aboutArtists); stopAboutExperience = mountAboutExperience($('main'), { content: siteContent, products: visible(), artists: aboutArtists }); } else { updateAboutExperienceData({ content: siteContent, products: visible(), artists: aboutArtists }); } } else if (page === 'info') renderInfo(); else renderNotFound();
+  syncPageLoadingScreen({ page, isFullPageSkeleton: Boolean($('main').querySelector('[data-full-page-loading="true"]')) });
   const curRoute = route();
   const usePathUrl = !location.hash && location.pathname !== '/' && location.pathname !== '/index.html';
   applyAboutPageVisibility(); applyMobileBreakpoint(); applyStoreContent(siteContent, page); applyRouteSEO({ page, id: curRoute.id, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), content: siteContent, reviews: publicReviews, usePathUrl }); trackPixelPageView(location.pathname + (location.hash || ''), document.title); decorateCartButtons(); syncInBagButtons(); syncStockRefreshBar(); startStockClockTicker(); stopReviews = mountReviews(); stopHeroBanner = mountHeroBanner(); mountLogout(); syncAdminOrdersLivePoll();

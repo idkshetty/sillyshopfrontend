@@ -1,5 +1,6 @@
 import { pageSkeleton } from './skeletons.js';
 import { errorPageMarkup } from './error-view.js';
+import { showFullPageScribbleLoader, dismissFullPageScribbleLoader } from './modules/scribble-loader.js';
 
 // Render immediately when data is ready instead of showing inter-page loading screens.
 export const MIN_PAGE_LOADING_MS = 0;
@@ -8,6 +9,11 @@ const main = document.getElementById('main');
 function beginInitialPageLoading() {
   if (!main || !main.hasAttribute('data-loading')) return;
   const nextSection = (location.hash.slice(1) || 'home').split('/')[0];
+  if (nextSection === 'about') {
+    dismissFullPageScribbleLoader({ immediate: true });
+    return;
+  }
+  showFullPageScribbleLoader();
   main.setAttribute('aria-busy', 'true');
   main.innerHTML = pageSkeleton(nextSection);
 }
@@ -19,6 +25,7 @@ export function deferPageRender() {
 
 beginInitialPageLoading();
 document.getElementById('shop-app')?.addEventListener('error', () => {
+  dismissFullPageScribbleLoader({ immediate: true });
   if (!main || !main.hasAttribute('data-loading')) return;
   main.removeAttribute('data-loading');
   main.removeAttribute('aria-busy');

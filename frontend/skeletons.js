@@ -30,5 +30,5 @@ export function pageSkeleton(page='home'){
   else if(page==='checkout')layout=`<div class="checkout-wrap"><div class="page-head">${heading()}</div><div class="checkout-layout"><div>${fields()}${block('button')}</div><div class="checkout-summary">${block('heading')}${rows()}${block('line')}</div></div></div>`;
   else if(['account','admin'].includes(page))layout=`<div class="wide-container ${page==='account'?'customer-dashboard':'admin-layout'}"><aside class="${page==='account'?'customer-sidebar':'admin-sidebar'}">${block('avatar')}${block('heading')}${repeat(4,block('input'))}</aside><section class="${page==='account'?'customer-main':'admin-main'}"><div class="page-head">${heading()}</div>${stats()}${rows()}</section></div>`;
   else layout=`<div class="container"><div class="info-page">${heading()}${repeat(8,block('line'))}</div></div>`;
-  return `<div class="loading-skeleton" role="status" aria-label="Loading page…"><span class="sr-only">Loading page…</span><div class="skeleton-hamster-head" aria-hidden="true">${hamsterLoaderMarkup({size:'md',label:'Loading page…',caption:'Loading…'})}</div><div aria-hidden="true" inert>${layout}</div></div>`;
+  return `<div class="loading-skeleton" data-full-page-loading="true" role="status" aria-label="Loading page…"><span class="sr-only">Loading page…</span><div aria-hidden="true" inert>${layout}</div></div>`;
 }
