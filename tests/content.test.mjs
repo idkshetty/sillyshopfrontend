@@ -181,9 +181,12 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
  setRollingHeheEnabled(true);
  assert.equal(isRollingHeheEnabled(),true);
  const count=syncRollingHeheMarks(dom.document);
- assert.equal(count,5);
+ assert.equal(count,4);
  const enhanced=dom.document.querySelectorAll('[data-hehe-roll="1"]');
- assert.equal(enhanced.length,5);
+ assert.equal(enhanced.length,4);
+ const heroHeading=dom.document.querySelector('.hero-banner-heading');
+ assert.equal(heroHeading.hasAttribute('data-hehe-roll'),false);
+ assert.equal(heroHeading.textContent,'hehe.cafe');
  for(const el of enhanced){
   assert.equal(el.getAttribute('aria-label'),'hehe.cafe');
   const slot=el.querySelector('[data-hehe-slot]');
@@ -202,7 +205,7 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
  assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
  assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
  setRollingHeheEnabled(true);
- assert.equal(syncRollingHeheMarks(dom.document),5);
+ assert.equal(syncRollingHeheMarks(dom.document),4);
  restoreRollingHeheMarks(dom.document);
  assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
  assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
@@ -247,6 +250,7 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
   assert.ok(accent);
   assert.equal(accent.textContent,'hehe');
   assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
+  assert.equal(dom.document.querySelector('.hero-banner-heading .hehe-static-accent')?.textContent,'hehe');
   setHeheBrandColor('');
   assert.equal(dom.document.querySelectorAll('.hehe-static-accent').length,0);
   assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');

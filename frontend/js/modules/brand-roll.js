@@ -12,7 +12,8 @@ export const HEHE_SCRIPTS = [
   { lang: 'or', name: 'Odia', text: '\u0B39\u0B3F\u0B39\u0B3F', script: 'indic', font: "'Noto Serif Oriya', serif", scale: 1.06 }
 ];
 
-const TARGET_SELECTOR = '.brand-wordmark, .hero-banner-heading, .story-symbol > span, .artist-lanyard-mark, .hehe-scribble-wordmark, .footer-brand-link';
+const TARGET_SELECTOR = '.brand-wordmark, .story-symbol > span, .artist-lanyard-mark, .hehe-scribble-wordmark, .footer-brand-link';
+const STATIC_TINT_ONLY_SELECTOR = '.hero-banner-heading';
 const ROLL_PREF_KEY = 'hehe_rolling_brand_enabled';
 const COLOR_PREF_KEY = 'hehe_brand_color';
 const CYCLE_MS = 2800;
@@ -406,12 +407,17 @@ export function syncRollingHeheMarks(root = typeof document !== 'undefined' ? do
   if (!rollEnabled || page === 'admin' || prefersReducedMotion()) {
     root.querySelectorAll('[data-hehe-roll="1"]').forEach(restoreElement);
     if (brandHeheColor) {
-      root.querySelectorAll(TARGET_SELECTOR).forEach(applyStaticTint);
+      root.querySelectorAll(`${TARGET_SELECTOR}, ${STATIC_TINT_ONLY_SELECTOR}`).forEach(applyStaticTint);
     } else {
       root.querySelectorAll('[data-hehe-tinted="1"]').forEach(restoreElement);
     }
     return 0;
   }
+  root.querySelectorAll(STATIC_TINT_ONLY_SELECTOR).forEach(el => {
+    if (el.dataset?.heheRoll === '1') restoreElement(el);
+    if (brandHeheColor) applyStaticTint(el);
+    else restoreElement(el);
+  });
   let count = 0;
   root.querySelectorAll(TARGET_SELECTOR).forEach(el => {
     if (enhanceMark(el)) count++;
