@@ -6,7 +6,7 @@ import { deferPageRender } from './page-loading.js';
 import { MAX_ITEM_QUANTITY, CATEGORIES, categoryOf, money, SHIPPING_CHARGE, shippingPaiseForQuantity, totalWithShipping, artworkColorFor, artworkThemeStyle, contrastColorFor, normalizeProduct, sortArtworks, ARTWORK_SORT_MODES, escapeHTML as e, safeImage, cardImage, progressiveImageSources, cartLines, subtotal, filterProducts, validateCustomer, PRODUCT_TYPE_PRESETS, isDiyKit } from './commerce.js';
 import { isInlineImage, prepareHdUploadFile } from './image-data.js';
 import { DEFAULT_ARTISTS, artistSlug, normalizeArtists, mergeArtistsWithProducts } from './artists.js';
-import { shareURL } from './backend-config.js';
+import { shareURL, isTestMode, setEnvMode, isTestbenchHost } from './backend-config.js';
 import { errorPageMarkup } from './error-view.js';
 import * as store from './store.js';
 import { mapPanel, mountDeliveryMap, lookupIndianPincode } from './delivery-location.js';
@@ -88,8 +88,40 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function' &&
   new MutationObserver(() => enhanceCheckboxes(document)).observe(document.body, { childList: true, subtree: true });
 }
 document.querySelector('.skip-link').addEventListener('click', event => { event.preventDefault(); $('main').focus(); $('main').scrollIntoView({ behavior: 'instant' }); });
-const cartKey = 'silly-shop-cart-v1';
-const pendingCheckoutKey = 'silly-shop-pending-payment-v1';
+const cartKey = isTestMode() ? 'silly-shop-cart-test-v1' : 'silly-shop-cart-v1';
+const pendingCheckoutKey = isTestMode() ? 'silly-shop-pending-payment-test-v1' : 'silly-shop-pending-payment-v1';
+function syncTestModeBanner() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const active = isTestMode();
+  document.body.dataset.envMode = active ? 'test' : 'prod';
+  let bar = document.getElementById('hehe-test-mode-bar');
+  if (!active) {
+    bar?.remove();
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'hehe-test-mode-bar';
+    bar.className = 'hehe-test-mode-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span class="hehe-test-mode-copy"><strong>TEST MODE</strong><span>Using sillyshopbackendtestbench · Test DB &amp; Test Razorpay</span></span>${isTestbenchHost() ? '' : '<button type="button" class="hehe-test-mode-exit" data-action="exit-test-mode">Switch to Prod</button>'}`;
+    document.body.prepend(bar);
+  }
+}
+function switchEnvMode(nextMode = 'prod') {
+  const target = nextMode === 'test' ? 'test' : 'prod';
+  if (target === 'test' && !isAdmin) {
+    toast('Admin access required to enable Test Mode.');
+    return;
+  }
+  if (isTestbenchHost() && target === 'prod') {
+    toast('This URL is dedicated to the Testbench environment.');
+    return;
+  }
+  setEnvMode(target);
+  location.reload();
+}
+syncTestModeBanner();
 const STARTER_PRODUCTS = FALLBACK_BANNER_ARTWORKS.map((item, idx) => normalizeProduct({ ...item, displayOrder: idx + 1, stock: 1, visible: true }));
 let products = [], artists = [...DEFAULT_ARTISTS], cart = [], user = null, isAdmin = false, isMasterAdmin = false, catalogReady = false, catalogSynced = false, catalogError = '', unsubscribeProducts, catalogGeneration = 0;
 let filter = { sort: '', available: false, discounted: false, productType: '', search: '' }, adminTab = 'products', adminSearch = '', adminCategory = '';
@@ -1867,7 +1899,7 @@ function renderAdmin() {
     renderAdminContent();
     return;
   }
-  $('main').innerHTML = `<div class="wide-container admin-layout">${adminSidebarMarkup({ activeTab: adminTab, actionableCount: countActionableOrders(requestList), user, logoutHtml: logoutMarkup() })}<section class="admin-main" id="admin-content"></section></div>`; renderAdminContent(); mountLogout();
+  $('main').innerHTML = `<div class="wide-container admin-layout">${adminSidebarMarkup({ activeTab: adminTab, actionableCount: countActionableOrders(requestList), user, logoutHtml: logoutMarkup(), testMode: isTestMode(), lockedTestHost: isTestbenchHost() })}<section class="admin-main" id="admin-content"></section></div>`; renderAdminContent(); mountLogout();
   document.querySelector('.admin-layout .admin-tab.active')?.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
 }
 async function renderAdminContent() {
@@ -3614,6 +3646,8 @@ document.addEventListener('click', async event => {
       if (route().page === 'checkout' && $('checkout-form')) { captureCheckout(); renderCheckout(); }
     }
     else if (action === 'close-dialog') { await closeDialog(target.closest('dialog')); }
+    else if (action === 'toggle-test-mode') { switchEnvMode(isTestMode() ? 'prod' : 'test'); }
+    else if (action === 'exit-test-mode') { switchEnvMode('prod'); }
     else if (action === 'search') { openDialog('search-dialog'); $('search-input').focus(); renderSearch(); }
     else if (action === 'menu') { toggleUnderlayNav(); }
     else if (action === 'close-menu') { closeUnderlayNav(); }
@@ -4713,7 +4747,9 @@ async function ensureAdminOverlayTools() {
           if (!heatmapOverlay) return;
           if (heatmapOverlay.isActive()) heatmapOverlay.close();
           else void heatmapOverlay.open();
-        }
+        },
+        isTestMode: () => isTestMode(),
+        onToggleTestMode: () => switchEnvMode(isTestMode() ? 'prod' : 'test')
       });
       heatmapOverlay = mountHeatmapOverlay({
         isAdmin: () => isAdmin,

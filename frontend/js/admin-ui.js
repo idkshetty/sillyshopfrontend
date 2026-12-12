@@ -79,7 +79,7 @@ function navIconSvg(id) {
   return `<svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 
-export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logoutHtml }) {
+export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logoutHtml, testMode = false, lockedTestHost = false }) {
   const operatorName = String(user?.displayName || user?.email || 'Administrator').trim() || 'Administrator';
   const userInitial = operatorName.charAt(0).toUpperCase() || 'H';
   const navHtml = ADMIN_NAV_GROUPS.map(group => `<div class="admin-nav-group">
@@ -107,6 +107,7 @@ export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logou
       <div class="admin-sidebar-quick-links">
         <button type="button" class="admin-tab admin-preview-trigger" data-action="open-site-preview"><span>Site preview</span><span aria-hidden="true">👁</span></button>
         <a class="admin-tab" href="#home">Live store ↗</a>
+        <button type="button" class="admin-tab admin-env-toggle ${testMode ? 'is-test-on' : ''}" data-action="toggle-test-mode" ${lockedTestHost ? 'disabled title="Running on testbench host"' : 'title="Switch this browser between Production and Testbench Worker"'}><span>${testMode ? 'Test mode: ON' : 'Test mode'}</span></button>
       </div>
       ${logoutHtml}
     </div>

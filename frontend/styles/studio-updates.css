@@ -4048,7 +4048,8 @@ body.is-live-site-editing {
   }
 }
 
-.live-edit-heatmap-btn {
+.live-edit-heatmap-btn,
+.live-edit-env-btn {
   border: 0;
   background: transparent;
   cursor: pointer
@@ -4057,6 +4058,59 @@ body.is-live-site-editing {
 .live-edit-heatmap-btn.is-on {
   background: rgba(217, 107, 67, .26);
   color: #ffd6c4
+}
+
+.live-edit-env-btn.is-on {
+  background: rgba(245, 158, 11, .28);
+  color: #fde68a
+}
+
+.hehe-test-mode-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 7px 14px;
+  background: #451a03;
+  color: #fef3c7;
+  border-bottom: 1px solid #d97706;
+  font: 500 12px/1.3 'Plus Jakarta Sans', Arial, sans-serif;
+  text-align: center
+}
+
+.hehe-test-mode-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px
+}
+
+.hehe-test-mode-copy strong {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #181715;
+  font: 700 10.5px/1.2 'JetBrains Mono', monospace;
+  letter-spacing: .04em
+}
+
+.hehe-test-mode-exit {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(254, 243, 199, .45);
+  background: rgba(255, 255, 255, .1);
+  color: #ffffff;
+  font: 700 11px/1.2 'Plus Jakarta Sans', Arial, sans-serif;
+  cursor: pointer
+}
+
+.hehe-test-mode-exit:hover {
+  background: rgba(255, 255, 255, .22)
 }
 
 .live-edit-fab {
