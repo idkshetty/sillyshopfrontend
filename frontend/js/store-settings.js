@@ -88,7 +88,7 @@ export function heheColorControlMarkup({ color = '', inputName = 'heheColor', id
   const nameAttr = inputName ? ` name="${e(inputName)}"` : '';
   return `<div class="hehe-color-control" data-hehe-color-group="${instant ? 'instant' : 'form'}">
     <div class="hehe-color-head">
-      <div><strong>Footer "hehe" color only</strong><small>Only "hehe" in the footer uses this tint — ".cafe" and the rest of the site stay unchanged.</small></div>
+      <div><strong>Navbar &amp; footer "hehe" color</strong><small>Only "hehe" in the navbar &amp; footer uses this tint — ".cafe" stays unchanged.</small></div>
       <div class="hehe-color-meta">
         <span class="hehe-color-status" data-hehe-color-status role="status" aria-live="polite"></span>
         <span class="hehe-color-preview" aria-live="polite"><span data-hehe-color-preview${clean ? ` style="color:${e(clean)}"` : ''}>hehe</span>.cafe</span>

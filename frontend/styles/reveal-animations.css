@@ -1343,6 +1343,10 @@ body[data-page="admin"] .underlay-menu-trigger {
   color: inherit;
 }
 
+.site-header .hehe-roll-glyph,
+.site-header .hehe-static-accent,
+.site-header .brand-wordmark .hehe-roll-glyph,
+.site-header .brand-wordmark .hehe-static-accent,
 .site-footer .hehe-roll-glyph,
 .site-footer .hehe-static-accent,
 .site-footer .footer-giant-wordmark .brand-wordmark .hehe-roll-glyph,

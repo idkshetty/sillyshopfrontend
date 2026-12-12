@@ -30,7 +30,7 @@ const AREA_SELECTORS = Object.freeze({
   loader: '.hehe-scribble-wordmark'
 });
 
-const FOOTER_TINT_SELECTOR = '.site-footer .brand-wordmark, .site-footer .footer-brand-link';
+const COLOR_TINT_SELECTOR = '.site-header .brand-wordmark, .site-footer .brand-wordmark, .site-footer .footer-brand-link';
 const ROLL_PREF_KEY = 'hehe_rolling_brand_enabled';
 const ROLL_AREAS_PREF_KEY = 'hehe_rolling_brand_areas';
 const ROLL_IDX_SESSION_KEY = 'hehe_roll_active_idx';
@@ -511,14 +511,14 @@ export function syncRollingHeheMarks(root = typeof document !== 'undefined' ? do
     if (enhanceMark(el)) count++;
   });
 
-  const footerEls = new Set(root.querySelectorAll(FOOTER_TINT_SELECTOR));
+  const tintedEls = new Set(root.querySelectorAll(COLOR_TINT_SELECTOR));
   root.querySelectorAll('[data-hehe-tinted="1"]').forEach(el => {
-    if (!footerEls.has(el) || !brandHeheColor || activeRollingSet.has(el)) {
+    if (!tintedEls.has(el) || !brandHeheColor || activeRollingSet.has(el)) {
       restoreElement(el);
     }
   });
   if (brandHeheColor) {
-    footerEls.forEach(el => {
+    tintedEls.forEach(el => {
       if (el.dataset?.heheRoll !== '1') applyStaticTint(el);
     });
   }

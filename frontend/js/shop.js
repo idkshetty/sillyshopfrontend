@@ -4144,7 +4144,7 @@ async function persistInstantHeheColor(groupEl, rawColor) {
       statusEl.className = 'hehe-color-status is-saved';
       statusEl.textContent = nextHex ? `Saved ${nextHex}` : 'Reset to default';
     }
-    toast(nextHex ? `Set footer "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset footer "hehe" color to default.');
+    toast(nextHex ? `Set navbar & footer "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset navbar & footer "hehe" color to default.');
   } catch (error) {
     if (seq !== heheColorSaveSeq) return;
     if (statusEl) {

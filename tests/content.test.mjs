@@ -267,7 +267,8 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
   assert.equal(dom.document.documentElement.style.getPropertyValue('--hehe-brand-color'),'#c85a32');
   assert.equal(syncRollingHeheMarks(dom.document),0);
   assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
-  assert.equal(dom.document.querySelector('.site-header .hehe-static-accent'),null);
+  assert.equal(dom.document.querySelector('.site-header .brand-wordmark .hehe-static-accent')?.textContent,'hehe');
+  assert.equal(dom.document.querySelector('.site-header .brand-wordmark').textContent,'hehe.cafe');
   assert.equal(dom.document.querySelector('.hero-banner-heading .hehe-static-accent'),null);
   assert.equal(dom.document.querySelector('.artist-lanyard-mark .hehe-static-accent'),null);
   const footerAccent=dom.document.querySelector('.site-footer .brand-wordmark .hehe-static-accent');
@@ -283,7 +284,7 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
   globalThis.document=adminDom.document;
   setHeheBrandColor('#2c6e49');
   syncRollingHeheMarks(adminDom.document);
-  assert.equal(adminDom.document.querySelector('header .hehe-static-accent'),null);
+  assert.equal(adminDom.document.querySelector('header .hehe-static-accent')?.textContent,'hehe');
   assert.equal(adminDom.document.querySelector('.admin-layout .hehe-static-accent'),null);
   assert.equal(adminDom.document.querySelector('footer .brand-wordmark .hehe-static-accent')?.textContent,'hehe');
   assert.equal(adminDom.document.querySelector('footer .footer-brand-link .hehe-static-accent')?.textContent,'hehe');
