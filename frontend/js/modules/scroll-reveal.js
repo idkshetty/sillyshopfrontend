@@ -1,5 +1,6 @@
 // Fourthwall-style editorial scroll-reveal, parallax, 3D hover & micro-interaction controller for hehe.cafe
 import { mountLanyardPhysics } from './lanyard-physics.js';
+import { mountRollingHehe, syncRollingHeheMarks, restoreRollingHeheMarks } from './brand-roll.js';
 
 const SKIP_PAGES = new Set(['admin', 'checkout']);
 
@@ -187,10 +188,12 @@ function annotateStorefrontElements(main, footer) {
     add(el, 'up');
   });
 
-  // 13. Footer (trust strip + columns + bottom row)
+  // 13. Footer (columns + giant wordmark + highlight strip + bottom row)
   if (footer) {
     markChildren(footer, '.footer-trust-item', 'up', { staggerMs: 90, maxDelayMs: 270 }).forEach(el => targets.push(el));
     markChildren(footer, '.footer-top > *', 'up', { staggerMs: 85, maxDelayMs: 260 }).forEach(el => targets.push(el));
+    const giant = footer.querySelector('.footer-giant-brand');
+    if (giant) add(giant, 'up', 120);
     const bottom = footer.querySelector('.footer-bottom');
     if (bottom) add(bottom, 'fade', 140);
   }
@@ -247,9 +250,9 @@ function bindScrollParallax(main) {
     if (heroStage && heroStage.isConnected) {
       const heroRect = heroStage.parentElement?.getBoundingClientRect();
       if (heroRect && heroRect.bottom > 0 && heroRect.top < vh) {
-        const progress = Math.max(-0.5, Math.min(1, -heroRect.top / Math.max(1, heroRect.height)));
-        const shiftY = Math.round(progress * 38 * 10) / 10;
-        const scale = 1 + Math.max(0, progress) * 0.055;
+        const progress = Math.max(0, Math.min(1, -heroRect.top / Math.max(1, heroRect.height)));
+        const shiftY = Math.round(progress * 24 * 10) / 10;
+        const scale = progress > 0 ? 1 + (Math.abs(shiftY) * 2 + 4) / Math.max(1, heroRect.height) : 1;
         heroStage.style.transform = `translate3d(0, ${shiftY}px, 0) scale(${scale.toFixed(4)})`;
       }
     }
@@ -298,6 +301,12 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
   const main = document.getElementById('main');
   const footer = document.getElementById('footer');
   if (!main) return () => {};
+
+  if (page === 'admin') restoreRollingHeheMarks(document);
+  else {
+    mountRollingHehe();
+    syncRollingHeheMarks(document);
+  }
 
   if (SKIP_PAGES.has(page) || prefersReducedMotion() || typeof IntersectionObserver !== 'function') {
     document.documentElement.classList.remove('has-reveal-motion');

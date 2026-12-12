@@ -22,6 +22,37 @@ export const BANNER_CTA_STYLES = [
 
 export const DEFAULT_HOME_SECTIONS = ['banner', 'artworks', 'story', 'reviews'];
 
+export const HEHE_COLOR_PRESETS = [
+  ['#c85a32', 'Terracotta'],
+  ['#2c6e49', 'Sage'],
+  ['#4b69f0', 'Cobalt'],
+  ['#d9921a', 'Marigold'],
+  ['#b5385c', 'Berry'],
+  ['#181715', 'Charcoal']
+];
+
+export function heheColorControlMarkup({ color = '', inputName = 'heheColor', idPrefix = '', instant = false } = {}) {
+  const clean = /^#[0-9a-f]{6}$/i.test(String(color || '').trim()) ? String(color).trim().toLowerCase() : '';
+  const pickerId = idPrefix ? ` id="${e(idPrefix)}-picker"` : '';
+  const inputId = idPrefix ? ` id="${e(idPrefix)}-input"` : '';
+  const resetId = idPrefix ? ` id="${e(idPrefix)}-reset"` : '';
+  const nameAttr = inputName ? ` name="${e(inputName)}"` : '';
+  return `<div class="hehe-color-control" data-hehe-color-group="${instant ? 'instant' : 'form'}">
+    <div class="hehe-color-head">
+      <div><strong>Color of "hehe" only</strong><small>Only the "hehe" part uses this tint — ".cafe" stays unchanged.</small></div>
+      <span class="hehe-color-preview" aria-live="polite"><span data-hehe-color-preview${clean ? ` style="color:${e(clean)}"` : ''}>hehe</span>.cafe</span>
+    </div>
+    <div class="hehe-color-controls">
+      <input type="color"${pickerId} data-hehe-color-picker value="${e(clean || '#c85a32')}" aria-label="Pick color for hehe">
+      <input type="text"${nameAttr}${inputId} data-hehe-color-input maxlength="7" autocomplete="off" spellcheck="false" placeholder="Default (auto)" value="${e(clean)}" aria-label="Hex color for hehe">
+      <div class="hehe-color-swatches" role="group" aria-label="Preset colors for hehe">
+        ${HEHE_COLOR_PRESETS.map(([hex, label]) => `<button type="button" class="hehe-color-swatch${clean === hex ? ' is-active' : ''}" data-hehe-swatch="${hex}" style="--swatch:${hex}" title="${e(label)}" aria-label="${e(label)} (${hex})"></button>`).join('')}
+      </div>
+      <button type="button" class="button outline small"${resetId} data-hehe-color-reset${clean ? '' : ' disabled'}>Reset</button>
+    </div>
+  </div>`;
+}
+
 export const PROMO_THEMES = [
   ['warm-paper', 'Warm paper'],
   ['terracotta', 'Studio terracotta'],
@@ -254,6 +285,8 @@ export const DEFAULT_SETTINGS = {
   aboutVisible: false,
   aboutAdminOnly: false,
   storyVisible: true,
+  rollingBrandEnabled: true,
+  heheColor: '',
   productImageStorage: 'firebase',
   backAttachmentsEnabled: false,
   backAttachmentOptions: DEFAULT_BACK_ATTACHMENTS.map(o => ({ ...o })),
@@ -476,6 +509,9 @@ export function normalizeSettings(value = {}) {
   result.aboutVisible = value.aboutVisible === true;
   result.aboutAdminOnly = value.aboutAdminOnly === true;
   result.storyVisible = value.storyVisible !== false;
+  result.rollingBrandEnabled = value.rollingBrandEnabled !== false;
+  const rawHeheColor = String(value.heheColor || '').trim();
+  result.heheColor = /^#[0-9a-f]{6}$/i.test(rawHeheColor) ? rawHeheColor.toLowerCase() : '';
   result.productImageStorage = value.productImageStorage === 'freeimage' ? 'freeimage' : 'firebase';
   result.backAttachmentsEnabled = value.backAttachmentsEnabled === true;
   result.backAttachmentOptions = normalizeBackAttachments(value.backAttachmentOptions);
@@ -557,7 +593,7 @@ export function bannerMarkup(settings = DEFAULT_SETTINGS, products = []) {
       </div>
       <div class="hero-bottom-bar">
         <div class="hero-dots" role="tablist" aria-label="Banner artworks">
-          ${slides.map((s, idx) => `<button type="button" class="hero-dot ${idx === 0 ? 'is-active' : ''}" data-action="banner-slide" data-index="${idx}" aria-label="Show ${e(s.title)}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('')}
+          ${slides.map((s, idx) => `<button type="button" role="tab" class="hero-dot ${idx === 0 ? 'is-active' : ''}" data-action="banner-slide" data-index="${idx}" aria-label="Show ${e(s.title)}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>`).join('')}
         </div>
       </div>
     </div>
@@ -777,7 +813,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable">
+  <details class="settings-acc-card" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable rolling language multilingual hehe wordmark color hex tint">
     <summary class="settings-acc-sum">
       <div><strong>Storefront visibility &amp; mobile grid</strong><small>About page link, story block, and mobile 1-per-row breakpoint</small></div>
       ${accRight()}
@@ -786,6 +822,8 @@ export function settingsForm(s) {
       <label class="visibility-toggle"><input type="checkbox" name="aboutVisible" ${s.aboutVisible?'checked':''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label>
       <label class="visibility-toggle"><input type="checkbox" name="aboutAdminOnly" ${s.aboutAdminOnly?'checked':''}><span>Show "About hehe.cafe" page only to admins</span></label>
       <label class="visibility-toggle"><input type="checkbox" name="storyVisible" ${s.storyVisible!==false?'checked':''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>
+      <label class="visibility-toggle"><input type="checkbox" name="rollingBrandEnabled" ${s.rollingBrandEnabled!==false?'checked':''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label>
+      ${heheColorControlMarkup({ color: s.heheColor || '' })}
       <div class="form-grid" style="margin-top:10px">
         <label class="field wide">Mobile 1-per-row max width (phones &amp; closed foldables show 1 artwork per row; opened foldables &amp; tablets above this show 2 per row)
           <select name="mobileBreakpoint">

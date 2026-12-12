@@ -185,3 +185,30 @@ test('storefront settings image fields all provide direct file upload and preser
  }
  assert.equal(doc.querySelector('input[name="attach_tape_image"]').value,'assets/attachments/tape-placeholder.svg');
 });
+test('sold-out cards keep image clean without corner badge, home heading avoids banner duplicate, and hero dots use role="tab"',async()=>{
+ const {productCardMarkup,homeMarkup}=await import('../frontend/js/storefront-view.js');
+ const soldOutHtml=productCardMarkup({id:'art-sold',title:'Sleepy Frog',artist:'Suprita Chatterjee',price:250,stock:0,images:['https://example.com/frog.jpg']},DEFAULT_CONTENT);
+ const soldDoc=new DOMParser().parseFromString(soldOutHtml,'text/html');
+ assert(soldDoc.querySelector('.product-card.is-sold-out-card'));
+ assert.equal(soldDoc.querySelector('.product-card-image .sold-badge'),null);
+ assert.equal(soldDoc.querySelector('.card-sold-out-pill')?.textContent,'Sold out');
+
+ const inStockHtml=productCardMarkup({id:'art-live',title:'Happy Frog',artist:'Suprita Chatterjee',price:250,stock:1,images:['https://example.com/frog2.jpg']},DEFAULT_CONTENT);
+ const liveDoc=new DOMParser().parseFromString(inStockHtml,'text/html');
+ assert.equal(liveDoc.querySelector('.product-card.is-sold-out-card'),null);
+ assert.equal(liveDoc.querySelector('.product-card-image .sold-badge'),null);
+
+ const homeDoc=new DOMParser().parseFromString(homeMarkup([{id:'p1',title:'Fox',artist:'Suprita Chatterjee',price:250,stock:1,visible:true,archived:false,images:['https://example.com/fox.jpg']}],DEFAULT_SETTINGS,DEFAULT_CONTENT),'text/html');
+ assert.equal(homeDoc.querySelector('.hero-banner-subtext').textContent,'Artistic clay magnets for some hehe');
+ assert.equal(homeDoc.querySelector('#home-artworks-heading').textContent,'All clay magnets');
+
+ const bannerDoc=new DOMParser().parseFromString(bannerMarkup(DEFAULT_SETTINGS,[{id:'p1',title:'Fox',artist:'Suprita',price:200,visible:true,images:['assets/artwork-1.jpg']},{id:'p2',title:'Cat',artist:'Suprita',price:220,visible:true,images:['assets/artwork-2.jpg']}]),'text/html');
+ const tablist=bannerDoc.querySelector('.hero-dots[role="tablist"]');
+ assert(tablist);
+ const tabs=[...tablist.querySelectorAll('.hero-dot')];
+ assert.equal(tabs.length,2);
+ for(const [idx,tab] of tabs.entries()){
+  assert.equal(tab.getAttribute('role'),'tab');
+  assert.equal(tab.getAttribute('aria-selected'),idx===0?'true':'false');
+ }
+});

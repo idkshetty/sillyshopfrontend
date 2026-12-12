@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
-import { ADMIN_NAV_GROUPS, normalizeAdminTab, orderCardMarkup, thermalPrinterDockMarkup } from '../frontend/js/admin-ui.js';
+import { ADMIN_NAV_GROUPS, adminSidebarMarkup, normalizeAdminTab, orderCardMarkup, thermalPrinterDockMarkup } from '../frontend/js/admin-ui.js';
 import { ordersListMarkup } from '../frontend/js/customer-dashboard.js';
 import { reviewSection } from '../frontend/js/shop-effects.js';
 
@@ -221,4 +221,20 @@ test('new admin tab controllers return an object with a destroy() method', async
   } finally {
     globalThis.document = prevDoc;
   }
+});
+
+test('reformed adminSidebarMarkup renders studio brand header, section filter, SVG icons, and orders badge', () => {
+  const html = adminSidebarMarkup({
+    activeTab: 'content',
+    actionableCount: 4,
+    user: { displayName: 'Abhishek' },
+    logoutHtml: '<button class="logoutButton">Sign out</button>'
+  });
+  const doc = parseHTML(html).document;
+  assert.ok(doc.querySelector('.admin-sidebar-brand'));
+  assert.equal(doc.querySelector('.admin-sidebar-avatar')?.textContent, 'A');
+  assert.ok(doc.querySelector('#admin-nav-filter'));
+  assert.equal(doc.querySelectorAll('.admin-nav .admin-tab svg.admin-nav-icon').length, 16);
+  assert.equal(doc.querySelector('.admin-tab.active')?.getAttribute('data-tab'), 'content');
+  assert.equal(doc.querySelector('#admin-orders-badge')?.textContent, '4');
 });

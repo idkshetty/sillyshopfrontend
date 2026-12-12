@@ -215,7 +215,7 @@ export function homeMarkup(products, storeSettings, content = DEFAULT_CONTENT, {
       <div class="home-intro home-intro-row">
         <div>
           <p class="eyebrow">${e(content?.home?.eyebrow || 'hehe.cafe · artworks')}</p>
-          <h2 id="home-artworks-heading">${e(content?.home?.heading || 'Artistic clay magnets for some hehe')}</h2>
+          <h2 id="home-artworks-heading">${e(content?.home?.heading || 'All clay magnets')}</h2>
         </div>
         ${homeFilterPanelMarkup(publicList, filter, storeSettings)}
       </div>

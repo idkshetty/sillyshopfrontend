@@ -12,7 +12,7 @@ export const CONTENT_SCHEMA={
   brand:{label:'Branding',fields:{name:field('Store name','hehe.cafe'),pageTitle:field('Browser tab title','hehe.cafe · Art & prints'),logo:picture('Store logo','assets/hehe-emblem.svg'),mascot:picture('Studio emblem','assets/hehe-emblem.svg'),accountLogo:picture('Sign-in page artwork','assets/hehe-emblem.svg'),showAccountMascot:toggle('Show sign-in page artwork')}},
   account:{label:'Sign-in & login page',fields:{eyebrow:field('Login eyebrow','Your account'),signInHeading:field('Sign-in heading','Sign in to hehe.cafe'),signUpHeading:field('Create-account heading','Create your hehe.cafe account'),subtitle:field('Login intro text','View your artwork orders and manage your delivery details.','textarea',300),benefit1:field('Highlight 1','Follow your artwork orders'),benefit2:field('Highlight 2','Save delivery details for next time'),googleButtonLabel:field('Google sign-in button label','Continue with Google'),showGoogleLogin:toggle('Show Google sign-in button',true),showEmailLogin:toggle('Show email & password login',true),privacyNote:field('Privacy note','Your account is private. We only use your details to help with your orders.','textarea',300),backLinkLabel:field('Back link label','Continue exploring artworks')}},
   navigation:{label:'Header & navigation',fields:{home:field('Home link label','Home'),shop:field('Shop link label','All artworks'),story:field('Story link label','About hehe.cafe'),account:field('Account link label','My account')}},
-  home:{label:'Homepage & shop headings',fields:{eyebrow:field('Homepage eyebrow','hehe.cafe · artworks'),heading:field('Homepage heading','Artistic clay magnets for some hehe'),shopTitle:field('Shop page heading','Artistic clay magnets for some hehe'),shopDescription:field('Shop page description','Hand-sculpted artistic clay magnets and miniature paintings by Suprita Chatterjee.','textarea',400),checkoutTitle:field('Checkout heading','Checkout'),checkoutDescription:field('Checkout introduction','Complete your delivery details below.','textarea',400),relatedTitle:field('Related products heading','More artworks from hehe.cafe'),searchPlaceholder:field('Search box placeholder (live site only)','Search by artwork name, artist, medium…'),cartTitle:field('Cart drawer heading (live site only)','Your art bag')}},
+  home:{label:'Homepage & shop headings',fields:{eyebrow:field('Homepage eyebrow','hehe.cafe · artworks'),heading:field('Homepage heading','All clay magnets'),shopTitle:field('Shop page heading','Artistic clay magnets for some hehe'),shopDescription:field('Shop page description','Hand-sculpted artistic clay magnets and miniature paintings by Suprita Chatterjee.','textarea',400),checkoutTitle:field('Checkout heading','Checkout'),checkoutDescription:field('Checkout introduction','Complete your delivery details below.','textarea',400),relatedTitle:field('Related products heading','More artworks from hehe.cafe'),searchPlaceholder:field('Search box placeholder (live site only)','Search by artwork name, artist, medium…'),cartTitle:field('Cart drawer heading (live site only)','Your art bag')}},
   artists:{label:'Artists page',fields:{navLabel:field('Artists nav link label','Artists'),eyebrow:field('Artists page eyebrow','hehe.cafe · independent makers'),heading:field('Artists page heading','Meet our artists'),description:field('Artists page intro','Choose an artist to explore their signature style and every handmade piece they’ve crafted for hehe.cafe.','textarea',400)}},
   collections:{label:'Fallback artwork images',fields:{paintingsImage:picture('Fallback image · Paintings (used when an artwork has no photo)','assets/paintings.svg'),clayImage:picture('Fallback image · Clay models','assets/clay-models.svg'),moldsImage:picture('Fallback image · Molds','assets/molds.svg'),rocksImage:picture('Fallback image · Rock paints','assets/rock-paints.svg')}},
   story:{label:'Story & studio section',fields:{pageTitle:field('Our story page heading','About hehe.cafe'),eyebrow:field('Story eyebrow','The space behind the art'),heading:field('Story heading','Welcome to hehe.cafe'),text1:body('Story paragraph one','hehe.cafe is an independent art café and online gallery built around original, human-made artworks. We keep the walls pale and quiet so every brushstroke, glaze and pigment study stands out on its own terms.'),text2:body('Story paragraph two','Every piece lists the artwork name, artist, medium and story upfront — shipped via India Post at ₹40 per item.'),caption:field('Mascot caption','hehe.cafe'),button:field('Story link label','Explore all artworks'),destination:link('Story link destination','#shop')}},
@@ -58,15 +58,15 @@ export function footerMarkup(c,options={}) {
   const t3 = f.trust3Visible !== false && ((f.trust3Title ?? 'Protected checkout') || (f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay'));
   const showStrip = f.showTrustStrip !== false && (t1 || t2 || t3);
   return `<div class="container">
-    <div class="footer-trust-strip" aria-label="Gallery highlights" ${showStrip ? '' : 'hidden'}>
-      <div class="footer-trust-item" data-trust-card="1" ${t1 ? '' : 'hidden'}><strong>${e(f.trust1Title ?? 'Original handmade art')}</strong>${(f.trust1Text ?? 'Made by artists · Unique pieces') ? `<span>${e(f.trust1Text ?? 'Made by artists · Unique pieces')}</span>` : ''}</div>
-      <div class="footer-trust-item" data-trust-card="2" ${t2 ? '' : 'hidden'}><strong>${e(f.trust2Title ?? 'India Post tracked delivery')}</strong>${(f.trust2Text ?? '₹40 per item across India') ? `<span>${e(f.trust2Text ?? '₹40 per item across India')}</span>` : ''}</div>
-      <div class="footer-trust-item" data-trust-card="3" ${t3 ? '' : 'hidden'}><strong>${e(f.trust3Title ?? 'Protected checkout')}</strong>${(f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay') ? `<span>${e(f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay')}</span>` : ''}</div>
-    </div>
     <div class="footer-top">
       <div class="footer-brand-col">
-        <a href="#home" class="brand"><img class="brand-logo" src="${e(c.brand.logo)}" alt="${e(brandName)}" width="48" height="48" ${hasCustomLogo ? '' : 'hidden'}><span class="brand-wordmark">${e(brandName)}</span></a>
-        <p>${e(f.description)}</p>
+        <div class="footer-social-row" aria-label="Studio contact channels">
+          <a class="footer-social-link" href="https://wa.me/918073263514" target="_blank" rel="noopener" aria-label="WhatsApp hehe.cafe"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a>
+          <a class="footer-social-link" href="mailto:abhishekreddy2499@gmail.com" aria-label="Email hehe.cafe"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
+          <a class="footer-social-link" href="tel:+918073263514" aria-label="Call hehe.cafe"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+        </div>
+        <a href="#home" class="brand footer-custom-brand" ${hasCustomLogo ? '' : 'hidden'}><img class="brand-logo" src="${e(c.brand.logo)}" alt="${e(brandName)}" width="44" height="44" ${hasCustomLogo ? '' : 'hidden'}></a>
+        <p class="footer-brand-desc sr-only">${e(f.description)}</p>
       </div>
       <div class="footer-links"><h3>${e(f.heading1)}</h3>${links(1)}</div>
       <div class="footer-links"><h3>${e(f.heading2)}</h3>${links(5)}</div>
@@ -77,6 +77,14 @@ export function footerMarkup(c,options={}) {
         <span class="footer-support-hours">Mon–Sat · 10 AM – 7 PM IST</span>
         <a href="#info/contact">Grievance &amp; contact →</a>
       </div>
+    </div>
+    <div class="footer-giant-brand">
+      <a href="#home" class="footer-giant-wordmark" aria-label="${e(brandName)} home"><span class="brand-wordmark">${e(brandName)}</span></a>
+    </div>
+    <div class="footer-trust-strip" aria-label="Gallery highlights" ${showStrip ? '' : 'hidden'}>
+      <div class="footer-trust-item" data-trust-card="1" ${t1 ? '' : 'hidden'}><strong>${e(f.trust1Title ?? 'Original handmade art')}</strong>${(f.trust1Text ?? 'Made by artists · Unique pieces') ? `<span>${e(f.trust1Text ?? 'Made by artists · Unique pieces')}</span>` : ''}</div>
+      <div class="footer-trust-item" data-trust-card="2" ${t2 ? '' : 'hidden'}><strong>${e(f.trust2Title ?? 'India Post tracked delivery')}</strong>${(f.trust2Text ?? '₹40 per item across India') ? `<span>${e(f.trust2Text ?? '₹40 per item across India')}</span>` : ''}</div>
+      <div class="footer-trust-item" data-trust-card="3" ${t3 ? '' : 'hidden'}><strong>${e(f.trust3Title ?? 'Protected checkout')}</strong>${(f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay') ? `<span>${e(f.trust3Text ?? 'Verified UPI, cards & netbanking via Razorpay')}</span>` : ''}</div>
     </div>
     <div class="footer-bottom">
       <span>${e(f.copyright.replaceAll('{year}',String(new Date().getFullYear()))).replace(e(c.brand.name),`<a href="#home" class="footer-brand-link">${e(brandName)}</a>`)}</span>
@@ -91,6 +99,7 @@ export function applyStoreContent(c,page,root=document) {
   const brandName = (!c.brand.name || c.brand.name === 'Silly Sensei') ? 'hehe.cafe' : c.brand.name;
   const hasCustomLogo = c.brand.logo && !/^assets\/(?:brand-logo\.(?:webp|png)|hehe-emblem\.svg)$/.test(c.brand.logo);
   image('.brand-logo',c.brand.logo);root.querySelectorAll('.brand-logo').forEach(el=>{el.alt=brandName;el.hidden=!hasCustomLogo;});
+  root.querySelectorAll('.footer-custom-brand').forEach(el=>{el.hidden=!hasCustomLogo;});
   set('.brand-wordmark',brandName);
   image('.story-symbol>img,.dashboard-studio>img',c.brand.mascot);
   image('.account-welcome-art>img',c.brand.accountLogo);

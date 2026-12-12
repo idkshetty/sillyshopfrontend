@@ -462,7 +462,7 @@ html.has-reveal-motion [data-reveal="hero"].is-revealed .hero-bg-slide.is-active
 }
 
 html.has-reveal-motion [data-reveal="card"].is-reveal-settled .product-card-image img {
-  transition: transform 0.65s var(--reveal-ease);
+  transition: transform 0.65s var(--reveal-ease), filter 0.28s ease, opacity 0.28s ease;
 }
 
 html.has-reveal-motion [data-reveal="card"].is-reveal-settled:hover .product-card-image img {
@@ -508,7 +508,7 @@ html.has-reveal-motion [data-reveal="card"].is-reveal-settled:hover .product-car
 }
 
 .footer-trust-item.is-reveal-settled:hover {
-  transform: translate3d(0, -4px, 0);
+  transform: none;
 }
 
 /* Category tabs & filter chips springy feedback */
@@ -678,7 +678,7 @@ body[data-page-texture="texture"] .product-related-band {
 
 body:not([data-page-texture]) .site-footer,
 body[data-page-texture="texture"] .site-footer {
-  background-color: #f3efe6;
+  background-color: var(--canvas, #faf8f5);
   background-image: var(--page-texture-url, url('../assets/bg-wall-texture.webp'));
   background-repeat: repeat;
   background-size: 560px auto;
@@ -696,7 +696,7 @@ body[data-page-texture="none"] .product-related-band {
 }
 
 body[data-page-texture="none"] .site-footer {
-  background: linear-gradient(180deg, #f6f2e9 0%, #efe9dc 100%);
+  background: var(--canvas, #faf8f5);
 }
 
 /* ============================================================
@@ -1283,6 +1283,117 @@ body[data-page="admin"] .underlay-menu-trigger {
   }
 }
 
+/* Multi-script rolling "hehe" brand wordmark (.cafe stays fixed) */
+.hehe-roll-word {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.hehe-roll-slot {
+  position: relative;
+  box-sizing: content-box;
+  display: inline-block;
+  overflow: clip;
+  vertical-align: baseline;
+  padding: 0.44em 0.08em;
+  margin: -0.44em -0.08em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  transition: width 0.56s cubic-bezier(0.25, 1, 0.5, 1) 0.05s;
+  will-change: width;
+}
+
+.hehe-roll-strut {
+  display: inline-block;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hehe-roll-slot[data-sized="1"] .hehe-roll-strut {
+  width: 0;
+  overflow: clip;
+}
+
+.hehe-roll-item {
+  position: absolute;
+  top: 0.44em;
+  left: 0.08em;
+  line-height: inherit;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform, opacity, filter;
+}
+
+.hehe-roll-item::before {
+  content: '\200b';
+}
+
+.hehe-roll-glyph {
+  display: inline;
+  font-size: calc(1em * var(--roll-scale, 1));
+  vertical-align: baseline;
+  line-height: 0;
+  color: var(--hehe-brand-color, inherit);
+}
+
+.hehe-static-accent {
+  color: var(--hehe-brand-color, inherit);
+}
+
+.hehe-roll-glyph[data-script="indic"] {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.footer-giant-wordmark .hehe-roll-glyph[data-script="indic"] {
+  font-size: calc(1em * var(--roll-scale, 1) * 0.94);
+}
+
+.hehe-roll-item.is-current {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.hehe-roll-item.is-incoming {
+  transform: translate3d(0, 108%, 0);
+  opacity: 0;
+  filter: blur(2.5px);
+}
+
+.hehe-roll-slot.is-rolling .hehe-roll-item.is-current {
+  transform: translate3d(0, -108%, 0);
+  opacity: 0;
+  filter: blur(2.5px);
+  transition:
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease-out,
+    filter 0.26s ease-out;
+}
+
+.hehe-roll-slot.is-rolling .hehe-roll-item.is-incoming {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    transform 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.11s,
+    opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.13s,
+    filter 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.11s;
+}
+
+.hehe-roll-slot.is-resetting,
+.hehe-roll-slot.is-resetting .hehe-roll-item {
+  transition: none !important;
+}
+
+.hehe-roll-dot {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 /* Respect user's reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   html.has-reveal-motion [data-reveal],
@@ -1320,7 +1431,9 @@ body[data-page="admin"] .underlay-menu-trigger {
   .search-dialog[open],
   .image-dialog[open],
   .search-dialog[open]::backdrop,
-  .image-dialog[open]::backdrop {
+  .image-dialog[open]::backdrop,
+  .hehe-roll-slot,
+  .hehe-roll-item {
     animation: none !important;
     transition: none !important;
   }

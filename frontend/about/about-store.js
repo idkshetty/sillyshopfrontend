@@ -1,6 +1,11 @@
 import { backendURL } from '../js/backend-config.js';
 import { firebaseConfig } from '../js/firebase-config.js';
 import { safeImage, money } from '../js/commerce.js';
+import { mountRollingHehe, setRollingHeheEnabled, setHeheBrandColor, setLoaderRollActive } from '../js/modules/brand-roll.js';
+
+mountRollingHehe();
+setLoaderRollActive(true);
+setTimeout(() => setLoaderRollActive(false), 1800);
 
 const ABOUT_CACHE_KEY = 'hehe_about_payload_v1';
 const FROM_ABOUT_KEY = 'hehe_from_about_ts';
@@ -167,6 +172,12 @@ void (async () => {
   if (!live || typeof live !== 'object') return;
   const isCachedAdmin = Boolean(cached?.isAdminHint && Date.now() - Number(cached.updatedAt || 0) < 30 * 60 * 1000);
   const settings = live.settings && typeof live.settings === 'object' ? live.settings : null;
+  if (settings && Object.prototype.hasOwnProperty.call(settings, 'rollingBrandEnabled')) {
+    setRollingHeheEnabled(settings.rollingBrandEnabled !== false);
+  }
+  if (settings && Object.prototype.hasOwnProperty.call(settings, 'heheColor')) {
+    setHeheBrandColor(settings.heheColor || '');
+  }
   const aboutVisible = settings?.aboutVisible === true;
   const aboutAdminOnly = settings?.aboutAdminOnly === true;
   if (settings) {

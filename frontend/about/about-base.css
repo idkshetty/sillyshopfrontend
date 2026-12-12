@@ -4378,7 +4378,8 @@ strong {
 
 .transition-logo {
   pointer-events: auto;
-  width: 9em;
+  width: auto;
+  min-width: 9em;
   height: 2.5em;
   color: var(--color-light);
   justify-content: center;
@@ -6409,4 +6410,134 @@ strong {
   .error__col {
     max-width: 13.6em;
   }
+}
+
+.transition-logo .hehe-scribble-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  white-space: nowrap;
+  font-family: 'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.85em;
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+  color: inherit;
+}
+
+.transition-logo .hehe-scribble-wordmark .hehe-roll-dot {
+  font-family: 'Lora', 'Fraunces', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.hehe-roll-word {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.transition-logo__svg.hehe-scribble-wordmark {
+  animation: none;
+}
+
+.hehe-roll-slot {
+  position: relative;
+  box-sizing: content-box;
+  display: inline-block;
+  overflow: clip;
+  vertical-align: baseline;
+  padding: 0.44em 0.08em;
+  margin: -0.44em -0.08em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  transition: width 0.56s cubic-bezier(0.25, 1, 0.5, 1) 0.05s;
+  will-change: width;
+}
+
+.hehe-roll-strut {
+  display: inline-block;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hehe-roll-slot[data-sized="1"] .hehe-roll-strut {
+  width: 0;
+  overflow: clip;
+}
+
+.hehe-roll-item {
+  position: absolute;
+  top: 0.44em;
+  left: 0.08em;
+  line-height: inherit;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform, opacity, filter;
+}
+
+.hehe-roll-item::before {
+  content: '\200b';
+}
+
+.hehe-roll-glyph {
+  display: inline;
+  font-size: calc(1em * var(--roll-scale, 1));
+  vertical-align: baseline;
+  line-height: 0;
+  color: var(--hehe-brand-color, inherit);
+}
+
+.hehe-static-accent {
+  color: var(--hehe-brand-color, inherit);
+}
+
+.hehe-roll-glyph[data-script="indic"] {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.hehe-roll-item.is-current {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.hehe-roll-item.is-incoming {
+  transform: translate3d(0, 108%, 0);
+  opacity: 0;
+  filter: blur(2.5px);
+}
+
+.hehe-roll-slot.is-rolling .hehe-roll-item.is-current {
+  transform: translate3d(0, -108%, 0);
+  opacity: 0;
+  filter: blur(2.5px);
+  transition:
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease-out,
+    filter 0.26s ease-out;
+}
+
+.hehe-roll-slot.is-rolling .hehe-roll-item.is-incoming {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    transform 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.11s,
+    opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.13s,
+    filter 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.11s;
+}
+
+.hehe-roll-slot.is-resetting,
+.hehe-roll-slot.is-resetting .hehe-roll-item {
+  transition: none !important;
+}
+
+.hehe-roll-dot {
+  display: inline-block;
+  white-space: nowrap;
 }

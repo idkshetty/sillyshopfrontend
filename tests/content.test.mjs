@@ -6,6 +6,9 @@ import {LEGACY_POLICY_DEFAULTS} from '../frontend/js/policy-legacy.js';
 import {accountMarkup} from '../frontend/js/customer-dashboard.js';
 import {selectCarouselSlides} from '../frontend/js/product-carousel.js';
 import {errorPageMarkup} from '../frontend/js/error-view.js';
+import {HEHE_SCRIPTS,syncRollingHeheMarks,restoreRollingHeheMarks,setRollingHeheEnabled,isRollingHeheEnabled,setHeheBrandColor,getHeheBrandColor} from '../frontend/js/modules/brand-roll.js';
+import {scribbleInlineMarkup} from '../frontend/js/modules/scribble-loader.js';
+import {DEFAULT_SETTINGS,normalizeSettings,settingsForm} from '../frontend/js/store-settings.js';
 import {readFileSync} from 'node:fs';
  test('content schema accepts full defaults and rejects unsafe or oversized drafts',()=>{
   assert.equal(validateContent(DEFAULT_CONTENT),'');
@@ -159,4 +162,92 @@ test('unified retro CRT error UI renders on 404/error views and static 404 pages
  assert.match(mgr404,/<footer class="site-footer">/);
  assert.doesNotMatch(mgr404,/manager\.js/);
  assert.doesNotMatch(mgr404,/x7k9m4p2/);
+});
+
+test('editorial footer renders social/contact icons, 3 link columns, giant brand wordmark, and preserves admin selectors',()=>{
+ const dom=parseHTML(footerMarkup(DEFAULT_CONTENT));
+ assert.equal(dom.document.querySelectorAll('.footer-social-row .footer-social-link').length,3);
+ assert.equal(dom.document.querySelector('.footer-giant-wordmark .brand-wordmark')?.textContent,'hehe.cafe');
+ assert.equal(dom.document.querySelector('.footer-top > div:first-child p')?.textContent,DEFAULT_CONTENT.footer.description);
+ assert.equal(dom.document.querySelector('.footer-top > div:nth-of-type(2) h3')?.textContent,DEFAULT_CONTENT.footer.heading1);
+ assert.equal(dom.document.querySelector('.footer-top > div:nth-of-type(3) h3')?.textContent,DEFAULT_CONTENT.footer.heading2);
+});
+
+test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed and preserving custom names',()=>{
+ assert.equal(HEHE_SCRIPTS.length,10);
+ const expectedTexts=['hehe','\u0CB9\u0CBF\u0CB9\u0CBF','\u0939\u093F\u0939\u093F','\u0D39\u0D3F\u0D39\u0D3F','\u0BB9\u0BBF\u0BB9\u0BBF','\u0C39\u0C3F\u0C39\u0C3F','\u09B9\u09BF\u09B9\u09BF','\u0AB9\u0ABF\u0AB9\u0ABF','\u0A39\u0A3F\u0A39\u0A3F','\u0B39\u0B3F\u0B39\u0B3F'];
+ assert.deepEqual(HEHE_SCRIPTS.map(s=>s.text),expectedTexts);
+ const dom=parseHTML('<html><body data-page="home"><span class="brand-wordmark">hehe.cafe</span><h1 class="hero-banner-heading">hehe.cafe</h1><span class="artist-lanyard-mark">hehe.cafe</span><div class="story-symbol"><span>hehe.cafe</span></div><span class="hehe-scribble-wordmark">hehe.cafe</span><span class="brand-wordmark custom-store">Other Studio</span></body></html>');
+ setRollingHeheEnabled(true);
+ assert.equal(isRollingHeheEnabled(),true);
+ const count=syncRollingHeheMarks(dom.document);
+ assert.equal(count,5);
+ const enhanced=dom.document.querySelectorAll('[data-hehe-roll="1"]');
+ assert.equal(enhanced.length,5);
+ for(const el of enhanced){
+  assert.equal(el.getAttribute('aria-label'),'hehe.cafe');
+  const slot=el.querySelector('[data-hehe-slot]');
+  assert.ok(slot);
+  assert.equal(slot.style.width,'');
+  const nextEl=el.querySelector('[data-hehe-next]');
+  assert.ok(nextEl);
+  assert.equal(nextEl.hidden,false);
+  assert.equal(el.querySelector('.hehe-roll-dot')?.textContent,'.cafe');
+ }
+ assert.equal(dom.document.querySelector('.custom-store').textContent,'Other Studio');
+ assert.equal(dom.document.querySelector('.custom-store').hasAttribute('data-hehe-roll'),false);
+ setRollingHeheEnabled(false);
+ assert.equal(isRollingHeheEnabled(),false);
+ assert.equal(syncRollingHeheMarks(dom.document),0);
+ assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
+ assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
+ setRollingHeheEnabled(true);
+ assert.equal(syncRollingHeheMarks(dom.document),5);
+ restoreRollingHeheMarks(dom.document);
+ assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
+ assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
+
+ const loaderHtml=scribbleInlineMarkup({label:'Loading studio…'});
+ assert.match(loaderHtml,/<span class="hehe-scribble-wordmark">hehe\.cafe<\/span>/);
+
+ assert.equal(DEFAULT_SETTINGS.rollingBrandEnabled,true);
+ assert.equal(normalizeSettings({}).rollingBrandEnabled,true);
+ assert.equal(normalizeSettings({rollingBrandEnabled:false}).rollingBrandEnabled,false);
+ const formDom=parseHTML(settingsForm(DEFAULT_SETTINGS));
+ const rollInput=formDom.document.querySelector('input[name="rollingBrandEnabled"]');
+ assert.ok(rollInput);
+ assert.equal(rollInput.hasAttribute('checked'),true);
+ const offFormDom=parseHTML(settingsForm(normalizeSettings({rollingBrandEnabled:false})));
+ assert.equal(offFormDom.document.querySelector('input[name="rollingBrandEnabled"]')?.hasAttribute('checked'),false);
+
+ assert.equal(DEFAULT_SETTINGS.heheColor,'');
+ assert.equal(normalizeSettings({heheColor:'#C85A32'}).heheColor,'#c85a32');
+ assert.equal(normalizeSettings({heheColor:'red'}).heheColor,'');
+ assert.equal(normalizeSettings({heheColor:'javascript:alert(1)'}).heheColor,'');
+ const colorInput=formDom.document.querySelector('input[name="heheColor"]');
+ assert.ok(colorInput);
+ assert.ok(formDom.document.querySelector('[data-hehe-color-picker]'));
+ assert.ok(formDom.document.querySelectorAll('[data-hehe-swatch]').length>=6);
+ assert.ok(formDom.document.querySelector('[data-hehe-color-reset]'));
+
+ const prevDoc=globalThis.document;
+ globalThis.document=dom.document;
+ try{
+  setRollingHeheEnabled(false);
+  setHeheBrandColor('#c85a32');
+  assert.equal(getHeheBrandColor(),'#c85a32');
+  assert.equal(dom.document.documentElement.style.getPropertyValue('--hehe-brand-color'),'#c85a32');
+  assert.equal(syncRollingHeheMarks(dom.document),0);
+  assert.equal(dom.document.querySelectorAll('[data-hehe-roll="1"]').length,0);
+  const accent=dom.document.querySelector('.brand-wordmark .hehe-static-accent');
+  assert.ok(accent);
+  assert.equal(accent.textContent,'hehe');
+  assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
+  setHeheBrandColor('');
+  assert.equal(dom.document.querySelectorAll('.hehe-static-accent').length,0);
+  assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
+  setRollingHeheEnabled(true);
+ }finally{
+  globalThis.document=prevDoc;
+ }
 });

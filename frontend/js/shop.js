@@ -19,7 +19,7 @@ import { mountProductCarousels } from './product-carousel.js';
 import { steppedProgress } from './stepped-progress.js';
 import { normalizeProfile, validateProfile, checkoutDefaults } from './profile.js';
 import { logoutMarkup, mountLogout, animateLogout } from './logout.js';
-import { DEFAULT_SETTINGS, FALLBACK_BANNER_ARTWORKS, MOBILE_BREAKPOINT_OPTIONS, mobileGridBreakpointCss, normalizeSettings, normalizeBackAttachments, resolveBackAttachment, normalizeDiyKit, safeStoreLink, bannerMarkup, settingsToolbarMarkup, settingsForm } from './store-settings.js';
+import { DEFAULT_SETTINGS, FALLBACK_BANNER_ARTWORKS, MOBILE_BREAKPOINT_OPTIONS, mobileGridBreakpointCss, normalizeSettings, normalizeBackAttachments, resolveBackAttachment, normalizeDiyKit, safeStoreLink, bannerMarkup, settingsToolbarMarkup, settingsForm, heheColorControlMarkup } from './store-settings.js';
 import { DEFAULT_CONTENT, normalizeContent, contentCategories, applyStoreContent, footerMarkup } from './store-content.js';
 import { homeMarkup, homeFilterPanelMarkup, categoryTabsMarkup, artistsPageMarkup, artistDetailMarkup, storyMarkup, infoMarkup, productCardMarkup } from './storefront-view.js';
 import { mountPilotTelemetry } from './pilot-telemetry.js';
@@ -32,6 +32,7 @@ import { applyRouteSEO } from './seo.js';
 import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 import { mountScrollReveal } from './modules/scroll-reveal.js';
+import { syncRollingHeheMarks, setRollingHeheEnabled, setHeheBrandColor } from './modules/brand-roll.js';
 import { initUnderlayNav, toggleUnderlayNav, closeUnderlayNav, syncUnderlayActiveRoute } from './modules/underlay-nav.js';
 import { ABOUT_PAGE_URL, writeAboutCache, clearAboutAdminHint } from './modules/about-experience.js';
 
@@ -1566,6 +1567,8 @@ function applyStoreBanners() {
   announcement.hidden = !storeSettings.announcementVisible;
   announcement.innerHTML = `<a href="${e(storeSettings.announcementLink)}"><span class="announcement-text">${e(storeSettings.announcementText)}</span> <span aria-hidden="true">→</span></a>`;
   document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
+  setRollingHeheEnabled(storeSettings.rollingBrandEnabled !== false);
+  setHeheBrandColor(storeSettings.heheColor || '');
   applyAboutPageVisibility();
   applyMobileBreakpoint();
   applySurfaceTextures();
@@ -1597,6 +1600,8 @@ function draftSettingsFromForm() {
   draft.aboutAdminOnly = data.get('aboutAdminOnly') === 'on';
   draft.aboutVisible = draft.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   draft.storyVisible = data.get('storyVisible') === 'on';
+  draft.rollingBrandEnabled = data.get('rollingBrandEnabled') === 'on';
+  draft.heheColor = String(data.get('heheColor') || '').trim();
   draft.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   draft.diyKitEnabled = data.get('diyKitEnabled') === 'on';
   draft.diyKit = normalizeDiyKit({
@@ -1664,6 +1669,8 @@ async function submitBanners(event) {
   value.aboutAdminOnly = data.get('aboutAdminOnly') === 'on';
   value.aboutVisible = value.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   value.storyVisible = data.get('storyVisible') === 'on';
+  value.rollingBrandEnabled = data.get('rollingBrandEnabled') === 'on';
+  value.heheColor = String(data.get('heheColor') || '').trim();
   value.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   value.diyKitEnabled = data.get('diyKitEnabled') === 'on';
   value.diyKit = normalizeDiyKit({
@@ -2025,7 +2032,7 @@ async function renderAdminContent() {
     renderAdminAuditTab();
   } else if (adminTab === 'policies') {
     if (!contentReady && !contentError) { host.innerHTML = skeletonMarkup('editor', 'Loading your published pages…'); return; }
-    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, and store policies from one place.</p></div></div><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-admin-only" ${storeSettings.aboutAdminOnly ? 'checked' : ''}><span>Show "About hehe.cafe" page only to admins</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
+    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, wordmark styling, and store policies from one place.</p></div></div><section class="admin-quick-controls-card"><div class="admin-quick-toggles"><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-admin-only" ${storeSettings.aboutAdminOnly ? 'checked' : ''}><span>Show "About hehe.cafe" page only to admins</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-rolling-brand" ${storeSettings.rollingBrandEnabled !== false ? 'checked' : ''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label></div>${heheColorControlMarkup({ color: storeSettings.heheColor || '', inputName: '', idPrefix: 'admin-hehe-color', instant: true })}</section>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
     const { mountContentEditor } = await loadContentEditorMod();
     if (!guard() || !$('admin-policy-editor')) return;
     contentEditor = mountContentEditor($('admin-policy-editor'), siteContent, {
@@ -4041,9 +4048,104 @@ document.addEventListener('submit', async event => {
   }
 });
 document.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.target.id === 'cart-promo-input' || event.target.id === 'checkout-promo-input')) { event.preventDefault(); event.target.closest('.promo-code-box')?.querySelector('[data-action="apply-promo"]')?.click(); } });
-document.addEventListener('input', event => { if (event.target.dataset.productNote) setProductNote(event.target.dataset.productNote, event.target.value); if (event.target.id === 'checkout-notes' && $('checkout-notes-count')) $('checkout-notes-count').textContent = `${event.target.value.length} / 1000`; if (event.target.id === 'search-input') renderSearch(); if (event.target.id === 'home-search-input') { filter.search = event.target.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); if (event.target.value.trim().length >= 2) { const matched = filterProducts(visible(), { ...filter, category: '', search: event.target.value }); noteSearchBeacon(event.target.value, matched.length); } } if (event.target.id === 'account-order-search') { accountState.orderQuery = event.target.value; refreshAccountOrdersList(); } if (event.target.id === 'order-note') orderNote = event.target.value; if (event.target.id === 'admin-search') { adminSearch = event.target.value; renderAdminTable(); } if (event.target.id === 'admin-orders-search') { orderSearch = event.target.value; renderOrdersCards(); } if (event.target.id === 'admin-audit-search') { adminAuditQuery = event.target.value; renderAdminAuditRows(); } if (event.target.closest('#product-form')) renderEditorCardPreview(); if (event.target.closest('#banner-form')) { if (event.target.name === 'bannerButtonOffsetX' && $('banner-cta-x-val')) $('banner-cta-x-val').textContent = `${event.target.value}px`; if (event.target.name === 'bannerButtonOffsetY' && $('banner-cta-y-val')) $('banner-cta-y-val').textContent = `${event.target.value}px`; settingsDirty = true; settingsPreviewController?.update(); } if (event.target.closest('#checkout-form,#customer-profile-form')) { const f = event.target.form; if (event.target.name === 'city' || event.target.name === 'state') event.target.dataset.autofilled = 'false'; if (event.target.name === 'postalCode') { const hintEl = f.id === 'checkout-form' ? $('checkout-pin-hint') : $('profile-pin-hint'); void handlePinAutofill(f, event.target.value, hintEl); } if (event.target.name === 'digipin') { const dHint = f.id === 'checkout-form' ? $('checkout-digipin-hint') : $('profile-digipin-hint'); handleDigiPinFieldInput(f, event.target, dHint); } } if (event.target.closest('#checkout-form')) { if (event.target.name) checkoutTouched.add(event.target.name); captureCheckout(); if (cart.length && ['email', 'firstName', 'lastName', 'phone', 'city', 'state'].includes(event.target.name)) scheduleBagSync('checkout'); } if (event.target.closest('#email-auth-form[data-auth-mode="signup"]') && (event.target.name === 'password' || event.target.name === 'confirmPassword')) { const f = event.target.form, pw = String(f.elements.password?.value || ''), cf = String(f.elements.confirmPassword?.value || ''), hint = $('signup-password-hint'); if (hint) { hint.className = 'auth-password-hint'; if (!pw && !cf) { hint.textContent = ''; } else if (pw.length < 6) { hint.classList.add('is-warn'); hint.textContent = 'At least 6 characters needed.'; } else if (!cf) { hint.textContent = 'Re-enter your password below to confirm.'; } else if (pw !== cf) { hint.classList.add('is-warn'); hint.textContent = 'Passwords do not match yet.'; } else { hint.classList.add('is-ok'); hint.textContent = '✓ Passwords match'; } } } });
+function syncHeheColorGroup(groupEl, rawColor) {
+  if (!groupEl) return '';
+  const cleaned = /^#[0-9a-f]{6}$/i.test(String(rawColor || '').trim()) ? String(rawColor).trim().toLowerCase() : '';
+  const picker = groupEl.querySelector('[data-hehe-color-picker]');
+  const hexInput = groupEl.querySelector('[data-hehe-color-input]');
+  const preview = groupEl.querySelector('[data-hehe-color-preview]');
+  const resetBtn = groupEl.querySelector('[data-hehe-color-reset]');
+  if (picker) picker.value = cleaned || '#c85a32';
+  if (hexInput && hexInput !== document.activeElement) hexInput.value = cleaned;
+  else if (hexInput && cleaned) hexInput.value = cleaned;
+  if (preview) {
+    if (cleaned) preview.style.color = cleaned;
+    else preview.style.removeProperty('color');
+  }
+  groupEl.querySelectorAll('[data-hehe-swatch]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.heheSwatch === cleaned);
+  });
+  if (resetBtn) resetBtn.disabled = !cleaned;
+  return cleaned;
+}
+async function persistInstantHeheColor(groupEl, rawColor) {
+  if (!isAdmin) return;
+  const nextHex = syncHeheColorGroup(groupEl, rawColor);
+  const hexInput = groupEl?.querySelector('[data-hehe-color-input]');
+  if (hexInput) hexInput.value = nextHex;
+  storeSettings = normalizeSettings({ ...storeSettings, heheColor: nextHex });
+  applyStoreBanners();
+  try {
+    await withSavingOverlay('Updating hehe color…', () => store.saveSettings(storeSettings));
+    toast(nextHex ? `Set "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset "hehe" color to default.');
+  } catch (error) {
+    toast(store.friendlyError(error));
+  }
+}
+document.addEventListener('click', event => {
+  const swatch = event.target.closest('[data-hehe-swatch]');
+  const resetBtn = !swatch && event.target.closest('[data-hehe-color-reset]');
+  if (!swatch && !resetBtn) return;
+  const groupEl = (swatch || resetBtn).closest('[data-hehe-color-group]');
+  if (!groupEl) return;
+  const nextVal = swatch ? swatch.dataset.heheSwatch : '';
+  syncHeheColorGroup(groupEl, nextVal);
+  const hexInput = groupEl.querySelector('[data-hehe-color-input]');
+  if (hexInput) hexInput.value = nextVal;
+  if (groupEl.dataset.heheColorGroup === 'form') {
+    settingsDirty = true;
+    settingsPreviewController?.update();
+  } else if (groupEl.dataset.heheColorGroup === 'instant') {
+    void persistInstantHeheColor(groupEl, nextVal);
+  }
+});
+document.addEventListener('input', event => {
+  if (event.target.id === 'admin-nav-filter') {
+    const q = event.target.value.trim().toLowerCase();
+    document.querySelectorAll('.admin-sidebar .admin-nav-group').forEach(grp => {
+      let shown = 0;
+      grp.querySelectorAll('.admin-tab[data-tab]').forEach(btn => {
+        const hit = !q || btn.textContent.toLowerCase().includes(q);
+        btn.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      grp.hidden = Boolean(q && shown === 0);
+    });
+    return;
+  }
+  const colorCtrl = event.target.closest('[data-hehe-color-group]');
+  if (colorCtrl) {
+    if (event.target.matches('[data-hehe-color-picker]')) {
+      const nextHex = syncHeheColorGroup(colorCtrl, event.target.value);
+      const hexInput = colorCtrl.querySelector('[data-hehe-color-input]');
+      if (hexInput) hexInput.value = nextHex;
+      if (colorCtrl.dataset.heheColorGroup === 'form') {
+        settingsDirty = true;
+        settingsPreviewController?.update();
+      }
+      return;
+    }
+    if (event.target.matches('[data-hehe-color-input]')) {
+      const val = String(event.target.value || '').trim();
+      if (!val || /^#[0-9a-f]{6}$/i.test(val)) {
+        syncHeheColorGroup(colorCtrl, val);
+        if (colorCtrl.dataset.heheColorGroup === 'form') {
+          settingsDirty = true;
+          settingsPreviewController?.update();
+        }
+      }
+      return;
+    }
+  }
+  if (event.target.dataset.productNote) setProductNote(event.target.dataset.productNote, event.target.value); if (event.target.id === 'checkout-notes' && $('checkout-notes-count')) $('checkout-notes-count').textContent = `${event.target.value.length} / 1000`; if (event.target.id === 'search-input') renderSearch(); if (event.target.id === 'home-search-input') { filter.search = event.target.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); if (event.target.value.trim().length >= 2) { const matched = filterProducts(visible(), { ...filter, category: '', search: event.target.value }); noteSearchBeacon(event.target.value, matched.length); } } if (event.target.id === 'account-order-search') { accountState.orderQuery = event.target.value; refreshAccountOrdersList(); } if (event.target.id === 'order-note') orderNote = event.target.value; if (event.target.id === 'admin-search') { adminSearch = event.target.value; renderAdminTable(); } if (event.target.id === 'admin-orders-search') { orderSearch = event.target.value; renderOrdersCards(); } if (event.target.id === 'admin-audit-search') { adminAuditQuery = event.target.value; renderAdminAuditRows(); } if (event.target.closest('#product-form')) renderEditorCardPreview(); if (event.target.closest('#banner-form')) { if (event.target.name === 'bannerButtonOffsetX' && $('banner-cta-x-val')) $('banner-cta-x-val').textContent = `${event.target.value}px`; if (event.target.name === 'bannerButtonOffsetY' && $('banner-cta-y-val')) $('banner-cta-y-val').textContent = `${event.target.value}px`; settingsDirty = true; settingsPreviewController?.update(); } if (event.target.closest('#checkout-form,#customer-profile-form')) { const f = event.target.form; if (event.target.name === 'city' || event.target.name === 'state') event.target.dataset.autofilled = 'false'; if (event.target.name === 'postalCode') { const hintEl = f.id === 'checkout-form' ? $('checkout-pin-hint') : $('profile-pin-hint'); void handlePinAutofill(f, event.target.value, hintEl); } if (event.target.name === 'digipin') { const dHint = f.id === 'checkout-form' ? $('checkout-digipin-hint') : $('profile-digipin-hint'); handleDigiPinFieldInput(f, event.target, dHint); } } if (event.target.closest('#checkout-form')) { if (event.target.name) checkoutTouched.add(event.target.name); captureCheckout(); if (cart.length && ['email', 'firstName', 'lastName', 'phone', 'city', 'state'].includes(event.target.name)) scheduleBagSync('checkout'); } if (event.target.closest('#email-auth-form[data-auth-mode="signup"]') && (event.target.name === 'password' || event.target.name === 'confirmPassword')) { const f = event.target.form, pw = String(f.elements.password?.value || ''), cf = String(f.elements.confirmPassword?.value || ''), hint = $('signup-password-hint'); if (hint) { hint.className = 'auth-password-hint'; if (!pw && !cf) { hint.textContent = ''; } else if (pw.length < 6) { hint.classList.add('is-warn'); hint.textContent = 'At least 6 characters needed.'; } else if (!cf) { hint.textContent = 'Re-enter your password below to confirm.'; } else if (pw !== cf) { hint.classList.add('is-warn'); hint.textContent = 'Passwords do not match yet.'; } else { hint.classList.add('is-ok'); hint.textContent = '✓ Passwords match'; } } } });
 document.addEventListener('change', async event => {
-  const t = event.target; if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
+  const t = event.target;
+  const colorCtrl = t.closest('[data-hehe-color-group]');
+  if (colorCtrl && colorCtrl.dataset.heheColorGroup === 'instant' && (t.matches('[data-hehe-color-picker]') || t.matches('[data-hehe-color-input]'))) {
+    await persistInstantHeheColor(colorCtrl, t.value);
+    return;
+  }
+  if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
   if (t.id === 'sort-filter') { filter.sort = t.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'available-filter') { filter.available = t.checked; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'category-filter') location.hash = t.value ? `collection/${t.value}` : 'shop'; if (t.id === 'admin-category') { adminCategory = t.value; renderAdminTable(); }
   if (t.id === 'admin-artwork-sort' && isAdmin) {
     const nextSort = t.value;
@@ -4137,6 +4239,17 @@ document.addEventListener('change', async event => {
     try {
       await withSavingOverlay('Updating homepage story section…', () => store.saveSettings(storeSettings));
       toast(nextVisible ? '"Welcome to hehe.cafe" story section is now visible on the homepage.' : 'Hidden "Welcome to hehe.cafe" story section from the homepage.');
+    } catch (error) {
+      toast(store.friendlyError(error));
+    }
+  }
+  if (t.id === 'admin-toggle-rolling-brand' && isAdmin) {
+    const nextEnabled = Boolean(t.checked);
+    storeSettings = normalizeSettings({ ...storeSettings, rollingBrandEnabled: nextEnabled });
+    applyStoreBanners();
+    try {
+      await withSavingOverlay('Updating rolling wordmark…', () => store.saveSettings(storeSettings));
+      toast(nextEnabled ? 'Multi-language rolling "hehe" wordmark is now enabled.' : 'Reverted wordmark to normal hehe.cafe only.');
     } catch (error) {
       toast(store.friendlyError(error));
     }
@@ -4366,6 +4479,11 @@ store.observeSettings(settings => {
     if (adminTab === 'policies' && $('admin-toggle-about-page')) $('admin-toggle-about-page').checked = Boolean(storeSettings.aboutVisible);
     if (adminTab === 'policies' && $('admin-toggle-about-admin-only')) $('admin-toggle-about-admin-only').checked = Boolean(storeSettings.aboutAdminOnly);
     if (adminTab === 'policies' && $('admin-toggle-story-section')) $('admin-toggle-story-section').checked = storeSettings.storyVisible !== false;
+    if (adminTab === 'policies' && $('admin-toggle-rolling-brand')) $('admin-toggle-rolling-brand').checked = storeSettings.rollingBrandEnabled !== false;
+    if (adminTab === 'policies' && $('admin-hehe-color-input')) {
+      const grp = $('admin-hehe-color-input').closest('[data-hehe-color-group]');
+      if (grp && !grp.contains(document.activeElement)) syncHeheColorGroup(grp, storeSettings.heheColor || '');
+    }
     if (adminTab === 'settings' && !settingsDirty && !$('banner-form')?.contains(document.activeElement)) renderAdminContent();
     if (adminTab === 'products') {
       if ($('admin-artwork-sort')) $('admin-artwork-sort').value = storeSettings.artworkSort || 'manual';
@@ -4435,7 +4553,7 @@ function refreshStoreContent() {
   categoryLinks = `<a href="#home">Home &amp; Banner</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
   $('collection-menu').innerHTML = categoryLinks;
   $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
-  $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); syncUnderlayActiveRoute(route().page); setConsentCopy(siteContent.consent);
+  $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); syncUnderlayActiveRoute(route().page); setConsentCopy(siteContent.consent); syncRollingHeheMarks();
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();
 }
