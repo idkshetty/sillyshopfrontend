@@ -79,9 +79,6 @@ export function mountAdminAccessTab(container, { load, save, toast }) {
       return;
     }
     const readOnly = !state.isMasterAdmin;
-    const updatedLabel = state.updatedAt
-      ? `Last saved ${new Date(state.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`
-      : 'Using environment bootstrap defaults until saved';
 
     container.innerHTML = `<div class="admin-title">
         <div>
@@ -98,47 +95,36 @@ export function mountAdminAccessTab(container, { load, save, toast }) {
       ${readOnly ? '<div class="notice" style="margin-bottom:14px"><strong>View-only:</strong> Only the Master Admin can add, remove, or change administrator permissions.</div>' : ''}
 
       <section class="card" style="padding:18px;margin-bottom:16px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div>
-            <p class="eyebrow" style="margin:0 0 4px">Primary Owner</p>
-            <strong style="font-size:1.05rem">${e(state.masterEmail || 'Not set (configure MASTER_ADMIN_EMAIL env)')}</strong>
-            <p class="small muted" style="margin:4px 0 0">${e(updatedLabel)}</p>
-          </div>
-          ${state.envBootstrapActive ? '<span class="status-pill is-unpaid">Env bootstrap active</span>' : '<span class="status-pill is-paid">Saved in database</span>'}
-        </div>
-      </section>
-
-      <section class="card" style="padding:18px;margin-bottom:16px">
         <h2 style="margin:0 0 12px;font-size:1.05rem">Administrators (${state.admins.length}/25)</h2>
-        <div class="admin-access-list" style="display:grid;gap:10px">
+        <div class="admin-access-list">
           ${state.admins.map((item, idx) => {
             const isMaster = cleanEmail(item.email) === state.masterEmail;
-            return `<div class="admin-access-row" data-idx="${idx}" style="display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(140px,1fr) auto auto;gap:10px;align-items:center;padding:12px;border:1px solid #e2ddd2;border-radius:12px;background:#fff">
-              <div>
-                <div style="font-weight:600;word-break:break-all">${e(item.email)}</div>
+            return `<div class="admin-access-row" data-idx="${idx}">
+              <div class="admin-access-identity">
+                <div class="admin-access-email">${e(item.email)}</div>
                 <div class="small muted">${isMaster ? 'Master Admin (locked)' : 'Studio Admin'}</div>
               </div>
-              <label class="field" style="margin:0">
+              <label class="field admin-access-field">
                 <span class="sr-only">Display label</span>
                 <input type="text" maxlength="60" placeholder="Role / name label" value="${e(item.label || '')}" data-access-label="${idx}" ${readOnly || saving ? 'disabled' : ''}>
               </label>
-              <label class="checkbox" style="margin:0;white-space:nowrap">
+              <label class="checkbox admin-access-notify">
                 <input type="checkbox" data-access-notify="${idx}" ${item.notifyOnOrder !== false ? 'checked' : ''} ${readOnly || saving ? 'disabled' : ''}>
                 <span>Order email alerts</span>
               </label>
-              <button type="button" class="button outline small danger-button" data-access-remove="${idx}" ${readOnly || saving || isMaster ? 'disabled' : ''} title="${isMaster ? 'Master Admin cannot be removed' : 'Remove administrator'}">${isMaster ? 'Locked' : 'Remove'}</button>
+              <button type="button" class="button outline small danger-button admin-access-remove" data-access-remove="${idx}" ${readOnly || saving || isMaster ? 'disabled' : ''} title="${isMaster ? 'Master Admin cannot be removed' : 'Remove administrator'}">${isMaster ? 'Locked' : 'Remove'}</button>
             </div>`;
           }).join('')}
         </div>
 
-        ${!readOnly ? `<form data-access-add-form style="display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(140px,1fr) auto auto;gap:10px;align-items:end;margin-top:16px;padding-top:16px;border-top:1px solid #e2ddd2">
-          <label class="field" style="margin:0"><span>Add admin email</span><input type="email" required placeholder="teammate@example.com" value="${e(newEmail)}" data-access-new-email></label>
-          <label class="field" style="margin:0"><span>Label (optional)</span><input type="text" maxlength="60" placeholder="e.g. Studio ops" value="${e(newLabel)}" data-access-new-label></label>
-          <label class="checkbox" style="margin:0 0 8px"><input type="checkbox" data-access-new-notify ${newNotify ? 'checked' : ''}><span>Order alerts</span></label>
-          <button type="submit" class="button outline small" ${saving ? 'disabled' : ''}>+ Add to list</button>
+        ${!readOnly ? `<form class="admin-access-add-form" data-access-add-form>
+          <label class="field admin-access-field"><span>Add admin email</span><input type="email" required placeholder="teammate@example.com" value="${e(newEmail)}" data-access-new-email></label>
+          <label class="field admin-access-field"><span>Label (optional)</span><input type="text" maxlength="60" placeholder="e.g. Studio ops" value="${e(newLabel)}" data-access-new-label></label>
+          <label class="checkbox admin-access-notify"><input type="checkbox" data-access-new-notify ${newNotify ? 'checked' : ''}><span>Order alerts</span></label>
+          <button type="submit" class="button outline small admin-access-add-btn" ${saving ? 'disabled' : ''}>+ Add to list</button>
         </form>` : ''}
 
-        ${!readOnly ? `<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
+        ${!readOnly ? `<div class="admin-access-save-row">
           <button type="button" class="button" data-access-action="save" ${saving ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save team & access'}</button>
         </div>` : ''}
       </section>`;

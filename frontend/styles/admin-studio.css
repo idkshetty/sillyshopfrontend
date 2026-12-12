@@ -1748,11 +1748,175 @@ body[data-page="admin"] .content-preview-frame.is-mobile-device {
     padding: 10px;
   }
 
+  body[data-page="admin"] .ce-preview-route-bar {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  body[data-page="admin"] .ce-preview-route-bar label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   body[data-page="admin"] .ce-preview-route-bar select {
     max-width: none;
+  }
+
+  body[data-page="admin"] .content-devices-group {
+    width: 100%;
+    justify-content: space-between;
   }
 
   body[data-page="admin"] .content-preview-stage {
     padding: 10px;
   }
+
+  /* Mobile horizontal scroll for wide admin data tables */
+  body[data-page="admin"] .table-wrap:not(:has(.admin-products-table)),
+  body[data-page="admin"] .pilot-table-scroll:not(:has(.pilot-data-table)) {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    border: 1px solid #e6dfd2;
+    border-radius: 14px;
+    background: #ffffff;
+  }
+
+  body[data-page="admin"] .admin-audit-table {
+    min-width: 580px;
+  }
+
+  body[data-page="admin"] .admin-audit-table code {
+    word-break: break-word;
+  }
+
+  /* Labeled mobile card layout for Network & analytics summary tables */
+  body[data-page="admin"] .pilot-table-scroll:has(.pilot-data-table) {
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  body[data-page="admin"] .pilot-data-table,
+  body[data-page="admin"] .pilot-data-table tbody {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+  }
+
+  body[data-page="admin"] .pilot-data-table thead {
+    display: none;
+  }
+
+  body[data-page="admin"] .pilot-data-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 13px 14px;
+    border: 1px solid #e5dfd3;
+    border-radius: 14px;
+    background: #ffffff;
+    align-items: center;
+  }
+
+  body[data-page="admin"] .pilot-data-table td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  body[data-page="admin"] .pilot-data-table td[data-label="Channel"],
+  body[data-page="admin"] .pilot-data-table td[data-label="Artwork"] {
+    grid-column: 1 / -1;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #efe9dd;
+    font-size: 14px;
+  }
+
+  body[data-page="admin"] .pilot-data-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font: 600 10px/1.2 'JetBrains Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7c7469;
+  }
+
+  /* Team & access stacked mobile layout */
+  .admin-access-row,
+  .admin-access-add-form {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+  }
+
+  .admin-access-remove,
+  .admin-access-add-btn,
+  .admin-access-save-row .button {
+    width: 100%;
+  }
+}
+
+/* Team & access desktop layout + Analytics data tables */
+.pilot-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-access-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-access-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) minmax(140px, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e2ddd2;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.admin-access-identity {
+  min-width: 0;
+}
+
+.admin-access-email {
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.admin-access-field {
+  margin: 0;
+  min-width: 0;
+}
+
+.admin-access-notify {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.admin-access-add-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(140px, 1fr) auto auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e2ddd2;
+}
+
+.admin-access-add-form .admin-access-notify {
+  margin-bottom: 8px;
+}
+
+.admin-access-save-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
 }

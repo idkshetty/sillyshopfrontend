@@ -19,6 +19,7 @@ export function mountLiveSiteEditor({
   onRefresh
 }) {
   let active = false;
+  let expanded = false;
   let busy = false;
   let host = null;
   let draftContent = null;
@@ -42,6 +43,22 @@ export function mountLiveSiteEditor({
     });
     return host;
   }
+
+  const handleOutsidePointer = event => {
+    if (active || !expanded || !host || host.hidden) return;
+    if (!event.target.closest?.('.live-site-editor-ui')) {
+      expanded = false;
+      renderBar();
+    }
+  };
+  const handleGlobalKeydown = event => {
+    if (event.key === 'Escape' && expanded && !active) {
+      expanded = false;
+      renderBar();
+    }
+  };
+  document.addEventListener('pointerdown', handleOutsidePointer);
+  document.addEventListener('keydown', handleGlobalKeydown);
 
   function resolvePageKind() {
     const r = getRoute?.() || { page: 'home', id: '' };
@@ -233,15 +250,22 @@ export function mountLiveSiteEditor({
     const r = getRoute?.() || { page: 'home' };
     const show = Boolean(isAdmin?.()) && !['admin', 'account', 'checkout'].includes(r.page);
     if (!show) {
+      expanded = false;
       if (active) deactivate({ keepChanges: false });
       el.hidden = true;
       return;
     }
     el.hidden = false;
     if (!active) {
-      el.className = 'live-site-editor-ui is-idle';
+      if (!expanded) {
+        el.className = 'live-site-editor-ui is-idle is-collapsed';
+        el.innerHTML = `<button type="button" class="live-edit-bubble" data-live-action="toggle-bubble" aria-label="Open studio quick actions" aria-expanded="false" title="Edit page or open Admin Studio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
+        return;
+      }
+      el.className = 'live-site-editor-ui is-idle is-expanded';
       el.innerHTML = `<button type="button" class="live-edit-fab" data-live-action="enter">✎ Edit this page</button>
-        <a class="live-edit-admin-chip" href="#admin" title="Open Admin Studio">Admin ↗</a>`;
+        <a class="live-edit-admin-chip" href="#admin" title="Open Admin Studio">Admin ↗</a>
+        <button type="button" class="live-edit-bubble-close" data-live-action="collapse-bubble" aria-label="Collapse studio quick actions" title="Collapse"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>`;
       return;
     }
     const dirtyCount = changedIds.size;
@@ -327,7 +351,14 @@ export function mountLiveSiteEditor({
     const target = event.target.closest('[data-live-action]');
     if (!target) return;
     const action = target.dataset.liveAction;
-    if (action === 'enter') {
+    if (action === 'toggle-bubble') {
+      expanded = !expanded;
+      renderBar();
+    } else if (action === 'collapse-bubble') {
+      expanded = false;
+      renderBar();
+    } else if (action === 'enter') {
+      expanded = false;
       snapshotDrafts();
       active = true;
       document.body.classList.add('is-live-site-editing');
@@ -363,6 +394,9 @@ export function mountLiveSiteEditor({
       if (active) inline.bind();
     },
     destroy() {
+      expanded = false;
+      document.removeEventListener('pointerdown', handleOutsidePointer);
+      document.removeEventListener('keydown', handleGlobalKeydown);
       deactivate({ keepChanges: true });
       inline.destroy();
       host?.remove();

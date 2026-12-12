@@ -3944,12 +3944,82 @@ body.is-live-site-editing {
 .live-site-editor-ui.is-idle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
   border-radius: 999px;
   background: #181715;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, .28);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
   border: 1px solid rgba(255, 255, 255, .16)
+}
+
+.live-site-editor-ui.is-idle.is-collapsed {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  justify-content: center
+}
+
+.live-edit-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #181715;
+  color: #faf8f5;
+  cursor: pointer;
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, color .18s ease
+}
+
+.live-edit-bubble:hover {
+  background: #d96b43;
+  color: #ffffff;
+  transform: scale(1.06)
+}
+
+.live-site-editor-ui.is-idle.is-expanded {
+  gap: 6px;
+  padding: 5px;
+  transform-origin: bottom right;
+  animation: liveBubbleExpand .2s cubic-bezier(.22, 1, .36, 1)
+}
+
+@keyframes liveBubbleExpand {
+  from {
+    opacity: .6;
+    transform: scale(.9) translateY(4px)
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0)
+  }
+}
+
+.live-edit-bubble-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: rgba(250, 248, 245, .82);
+  cursor: pointer;
+  flex-shrink: 0
+}
+
+.live-edit-bubble-close:hover {
+  background: rgba(255, 255, 255, .18);
+  color: #ffffff
+}
+
+@media (max-width: 760px) {
+  .live-site-editor-ui {
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px))
+  }
 }
 
 .live-edit-fab {

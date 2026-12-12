@@ -366,14 +366,14 @@ export function pilotCommerceAnalyticsMarkup(traffic = {}) {
       <div class="stat"><span>1st-Time vs Repeat</span><strong>${inr(k.firstTimeRevenueInr)}</strong><small class="pilot-muted">Repeat: ${inr(k.returningRevenueInr)}</small></div>
     </div>
     <h3 style="margin:0 0 8px;font-size:.95rem">Channel &amp; UTM Revenue Attribution</h3>
-    ${channels.length ? `<div class="pilot-table-scroll table-wrap"><table class="admin-products-table">
+    ${channels.length ? `<div class="pilot-table-scroll table-wrap"><table class="pilot-log-table pilot-data-table">
       <thead><tr><th>Channel / UTM Source</th><th>Sessions</th><th>Paid Orders</th><th>Conv %</th><th>Attributed Revenue</th></tr></thead>
       <tbody>${channels.map(ch => `<tr>
-        <td><strong>${escHtml(ch.channel || 'Direct')}</strong></td>
-        <td>${ch.sessions || 0}</td>
-        <td>${ch.orders || 0}</td>
-        <td>${Number(ch.conversionRatePct || 0).toFixed(2)}%</td>
-        <td><strong>${inr(ch.revenueInr)}</strong></td>
+        <td data-label="Channel"><strong>${escHtml(ch.channel || 'Direct')}</strong></td>
+        <td data-label="Sessions">${ch.sessions || 0}</td>
+        <td data-label="Paid Orders">${ch.orders || 0}</td>
+        <td data-label="Conv %">${Number(ch.conversionRatePct || 0).toFixed(2)}%</td>
+        <td data-label="Revenue"><strong>${inr(ch.revenueInr)}</strong></td>
       </tr>`).join('')}</tbody>
     </table></div>` : '<p class="pilot-muted">No attributed channels or paid orders recorded in this window yet.</p>'}
   </section>`;
@@ -733,19 +733,19 @@ export function mountNetworkAnalyticsPanel(root, { loadTraffic, loadHealth, call
           <button type="button" class="pilot-chip ${itemSort === 'carts' ? 'is-active' : ''}" data-na-demand-sort="carts">Most in bags</button>
         </div>
       </div>
-      ${sortedDemand.length ? `<div class="pilot-table-scroll table-wrap"><table class="admin-products-table">
+      ${sortedDemand.length ? `<div class="pilot-table-scroll table-wrap"><table class="pilot-log-table pilot-data-table">
         <thead><tr><th>#</th><th>Artwork</th><th>Status</th><th>Clicks</th><th>In bags</th><th>Price</th></tr></thead>
         <tbody>${sortedDemand.slice(0, 20).map((it, idx) => {
           const statusPill = it.inStock
             ? '<span class="pilot-stock-pill is-in-stock">In stock</span>'
             : (it.visible ? '<span class="pilot-stock-pill is-sold">Sold</span>' : '<span class="pilot-stock-pill is-hidden">Hidden</span>');
           return `<tr>
-          <td>${idx + 1}</td>
-          <td><strong>${esc(it.title)}</strong> <small class="muted">${esc(it.artist)}</small></td>
-          <td>${statusPill}</td>
-          <td><strong>${it.clicks}</strong></td>
-          <td>${it.inCartCount || 0}</td>
-          <td>${esc(moneyInr(it.price))}</td>
+          <td data-label="#">${idx + 1}</td>
+          <td data-label="Artwork"><strong>${esc(it.title)}</strong> <small class="muted">${esc(it.artist)}</small></td>
+          <td data-label="Status">${statusPill}</td>
+          <td data-label="Clicks"><strong>${it.clicks}</strong></td>
+          <td data-label="In bags">${it.inCartCount || 0}</td>
+          <td data-label="Price">${esc(moneyInr(it.price))}</td>
         </tr>`;
         }).join('')}</tbody>
       </table></div>` : '<p class="muted">No product demand recorded yet.</p>'}`);
