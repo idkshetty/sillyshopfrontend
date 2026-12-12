@@ -1410,6 +1410,12 @@ body[data-page="admin"] .content-preview-frame.is-mobile-device {
     position: static !important;
     top: auto !important;
     z-index: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     max-height: none !important;
     margin: 0 0 16px !important;
     padding: 10px 12px !important;
@@ -1417,7 +1423,8 @@ body[data-page="admin"] .content-preview-frame.is-mobile-device {
     border-top: 1px solid #e8e3da !important;
     border-radius: 16px !important;
     box-shadow: none !important;
-    overflow: visible !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
     gap: 8px;
     background: #ffffff !important;
   }
@@ -1430,20 +1437,39 @@ body[data-page="admin"] .content-preview-frame.is-mobile-device {
   .admin-nav {
     display: flex !important;
     flex-direction: row !important;
-    align-items: center;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     gap: 6px;
     overflow-x: auto !important;
     overflow-y: hidden !important;
-    padding: 2px 2px 4px !important;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scroll-padding-inline: 8px;
+    padding: 2px 4px 6px !important;
     margin: 0 !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(22, 21, 19, 0.22) transparent;
     -webkit-overflow-scrolling: touch;
   }
 
   .admin-nav::-webkit-scrollbar {
-    display: none;
+    height: 4px;
+  }
+
+  .admin-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-nav::-webkit-scrollbar-thumb {
+    background: rgba(22, 21, 19, 0.2);
+    border-radius: 999px;
   }
 
   .admin-nav-group {
@@ -1478,6 +1504,9 @@ body[data-page="admin"] .content-preview-frame.is-mobile-device {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
     margin: 0 !important;
     padding: 8px 0 0 !important;
     border-top: 1px solid #eeeae1 !important;

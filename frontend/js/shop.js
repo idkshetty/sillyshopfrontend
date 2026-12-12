@@ -52,7 +52,7 @@ const loadQuoteEditorMod = () => loadMod('quoteEditor', () => import('./quote-ed
 const loadLabelsMod = () => loadMod('labels', () => import('./labels.js'));
 const loadSalesMod = () => loadMod('sales', () => import('./sales-dashboard.js'));
 const loadNetworkAnalyticsMod = () => loadMod('analytics', () => import('./pilot-analytics-ui.js'));
-const loadTrafficGlobeMod = () => loadMod('globe', () => import('./manager/traffic-globe.js'));
+const loadTrafficGlobeMod = () => loadMod('globe', () => import('../manager/traffic-globe.js'));
 const loadContentEditorMod = () => loadMod('contentEditor', () => import('./content-editor.js'));
 const loadSitePreviewMod = () => loadMod('sitePreview', () => import('./site-preview.js'));
 const loadArtistStudioMod = () => loadMod('artistStudio', () => import('./artist-studio.js'));
@@ -4301,6 +4301,13 @@ document.addEventListener('click', event => {
     void persistInstantHeheColor(groupEl, cleaned);
   }
 });
+document.addEventListener('wheel', event => {
+  const nav = event.target.closest('.admin-nav');
+  if (!nav || nav.scrollWidth <= nav.clientWidth + 2) return;
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  nav.scrollLeft += event.deltaY;
+  event.preventDefault();
+}, { passive: false });
 document.addEventListener('input', event => {
   if (event.target.id === 'admin-nav-filter') {
     const q = event.target.value.trim().toLowerCase();
