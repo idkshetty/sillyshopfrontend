@@ -3073,7 +3073,7 @@ function onCatalogUpdated() {
 }
 async function startCatalog() { const generation = ++catalogGeneration; if (unsubscribeProducts) unsubscribeProducts(); catalogError = ''; updateBanner(); if (!catalogReady) { render(); if ($('cart-dialog').open) renderCart(); if ($('search-dialog').open) renderSearch(); } try { const stop = await store.observeProducts(isAdmin, list => { if (generation !== catalogGeneration) return; products = mergeWithStarterProducts(list); for (const p of products) rememberedProducts.set(p.id, p); catalogReady = true; catalogSynced = true; catalogError = ''; reconcileCart(); updateBanner(); onCatalogUpdated(); if ($('cart-dialog').open) renderCart(); if ($('search-dialog').open) renderSearch(); }, error => { if (generation !== catalogGeneration) return; catalogReady = false; catalogSynced = false; catalogError = 'The gallery catalogue could not load. Check your connection and try again.'; reconcileCart(); updateBanner(); if (route().page === 'checkout' && $('checkout-form')) updateCheckoutAvailability(); else onCatalogUpdated(); if ($('cart-dialog').open) renderCart(); if ($('search-dialog').open) renderSearch(); }); if (generation !== catalogGeneration) stop(); else unsubscribeProducts = stop; } catch (error) { if (generation !== catalogGeneration) return; catalogReady = false; catalogSynced = false; catalogError = 'The gallery catalogue could not load. Check your connection and try again.'; reconcileCart(); updateBanner(); onCatalogUpdated(); if ($('cart-dialog').open) renderCart(); if ($('search-dialog').open) renderSearch(); } }
 
-function launchProductWashTransition(card, href) {
+function launchProductWashTransition(card, href, clickOrigin = null) {
   saveRouteScroll(activeScrollRouteKey, window.scrollY);
   routeScrollMemory.set(routeScrollKey(href), 0);
   if (!href || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -3081,7 +3081,9 @@ function launchProductWashTransition(card, href) {
   const sampled = sampleArtworkBgFromImage(card?.querySelector('img'));
   const bg = sampled || card?.dataset?.bgColor || card?.style?.getPropertyValue('--artwork-bg')?.trim() || '#f3cfa8';
   const rect = card.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const hasOrigin = clickOrigin && Number.isFinite(clickOrigin.x) && Number.isFinite(clickOrigin.y) && (clickOrigin.x > 0 || clickOrigin.y > 0);
+  const cx = hasOrigin ? clickOrigin.x : (rect.left + rect.width / 2);
+  const cy = hasOrigin ? clickOrigin.y : (rect.top + rect.height / 2);
   const wash = document.createElement('div');
   wash.className = 'product-wash-transition';
   wash.style.setProperty('--wash-bg', bg);
@@ -3477,6 +3479,19 @@ document.addEventListener('click', async event => {
     const pid = productLink.closest('[data-product-card]')?.dataset?.productId || '';
     if (pid) trackProductClick(pid);
     if (launchProductWashTransition(productLink.closest('[data-product-card]'), productLink.getAttribute('href'))) { event.preventDefault(); return; }
+  }
+  const heroBanner = event.target.closest('[data-hero-banner]');
+  if (heroBanner && !event.target.closest('a, button, [data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin' && !liveSiteEditor?.isActive?.()) {
+    const activeSlide = heroBanner.querySelector('[data-hero-slide].is-active') || heroBanner.querySelector('[data-hero-slide]');
+    const heroProductHref = activeSlide?.dataset?.href || '';
+    if (/^#product\/.+/.test(heroProductHref)) {
+      trackProductClick(heroProductHref.slice('#product/'.length));
+      event.preventDefault();
+      if (!launchProductWashTransition(activeSlide, heroProductHref, { x: event.clientX, y: event.clientY })) {
+        location.hash = heroProductHref.slice(1);
+      }
+      return;
+    }
   }
   const artistLink = event.target.closest('#main a[href^="#artist/"]:not(.product-float-btn)');
   if (artistLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin') {
@@ -4692,12 +4707,20 @@ async function ensureAdminOverlayTools() {
           await withSavingOverlay('Saving artist changes…', () => store.saveArtists(clean));
           artists = clean;
         },
-        onRefresh: () => render()
+        onRefresh: () => render(),
+        isHeatmapActive: () => Boolean(heatmapOverlay?.isActive?.()),
+        onToggleHeatmap: () => {
+          if (!heatmapOverlay) return;
+          if (heatmapOverlay.isActive()) heatmapOverlay.close();
+          else void heatmapOverlay.open();
+        }
       });
       heatmapOverlay = mountHeatmapOverlay({
         isAdmin: () => isAdmin,
         getRoute: route,
-        fetchTraffic: opts => store.callBackend('managerSiteTraffic', opts)
+        fetchTraffic: opts => store.callBackend('managerSiteTraffic', opts),
+        hideFloatingButton: true,
+        onStateChange: () => liveSiteEditor?.sync?.()
       });
       liveSiteEditor.sync();
       heatmapOverlay.sync();

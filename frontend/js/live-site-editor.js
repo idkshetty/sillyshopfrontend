@@ -16,7 +16,9 @@ export function mountLiveSiteEditor({
   onSaveContent,
   onSaveSettings,
   onSaveArtists,
-  onRefresh
+  onRefresh,
+  isHeatmapActive,
+  onToggleHeatmap
 }) {
   let active = false;
   let expanded = false;
@@ -262,8 +264,13 @@ export function mountLiveSiteEditor({
         el.innerHTML = `<button type="button" class="live-edit-bubble" data-live-action="toggle-bubble" aria-label="Open studio quick actions" aria-expanded="false" title="Edit page or open Admin Studio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`;
         return;
       }
+      const heatmapOn = Boolean(isHeatmapActive?.());
+      const heatmapHtml = typeof onToggleHeatmap === 'function'
+        ? `<button type="button" class="live-edit-admin-chip live-edit-heatmap-btn ${heatmapOn ? 'is-on' : ''}" data-live-action="toggle-heatmap" title="Toggle live click &amp; scroll heatmap">${heatmapOn ? '● Heatmap' : 'Heatmap'}</button>`
+        : '';
       el.className = 'live-site-editor-ui is-idle is-expanded';
       el.innerHTML = `<button type="button" class="live-edit-fab" data-live-action="enter">✎ Edit this page</button>
+        ${heatmapHtml}
         <a class="live-edit-admin-chip" href="#admin" title="Open Admin Studio">Admin ↗</a>
         <button type="button" class="live-edit-bubble-close" data-live-action="collapse-bubble" aria-label="Collapse studio quick actions" title="Collapse"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>`;
       return;
@@ -356,6 +363,10 @@ export function mountLiveSiteEditor({
       renderBar();
     } else if (action === 'collapse-bubble') {
       expanded = false;
+      renderBar();
+    } else if (action === 'toggle-heatmap') {
+      expanded = false;
+      onToggleHeatmap?.();
       renderBar();
     } else if (action === 'enter') {
       expanded = false;

@@ -36,7 +36,7 @@ const HEATMAP_SECTION_ELS = [
   ['footer', '#footer', 'Footer']
 ];
 
-export function mountHeatmapOverlay({ isAdmin, getRoute, fetchTraffic }) {
+export function mountHeatmapOverlay({ isAdmin, getRoute, fetchTraffic, hideFloatingButton = false, onStateChange }) {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return { isActive: () => false, open() {}, close() {}, sync() {}, destroy() {} };
   }
@@ -61,7 +61,7 @@ export function mountHeatmapOverlay({ isAdmin, getRoute, fetchTraffic }) {
   }
 
   function ensureToggle() {
-    if (!isAdmin?.() || pageKey() === 'admin') {
+    if (hideFloatingButton || !isAdmin?.() || pageKey() === 'admin') {
       if (toggleBtn) toggleBtn.hidden = true;
       return;
     }
@@ -224,6 +224,7 @@ export function mountHeatmapOverlay({ isAdmin, getRoute, fetchTraffic }) {
     }
     layerRoot.hidden = false;
     ensureToggle();
+    onStateChange?.(true);
     await refresh();
   }
 
@@ -232,6 +233,7 @@ export function mountHeatmapOverlay({ isAdmin, getRoute, fetchTraffic }) {
     if (layerRoot) { layerRoot.innerHTML = ''; layerRoot.hidden = true; }
     if (hudEl) { hudEl.remove(); hudEl = null; }
     ensureToggle();
+    onStateChange?.(false);
   }
 
   function scheduleRedraw() {

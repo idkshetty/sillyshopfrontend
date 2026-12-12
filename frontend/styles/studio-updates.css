@@ -2705,7 +2705,12 @@ dialog.label-dialog[open] {
 }
 
 .hehe-hero-banner {
-  position: relative
+  position: relative;
+  cursor: pointer
+}
+
+body.is-live-site-editing .hehe-hero-banner {
+  cursor: default
 }
 
 .hero-banner-cta {
@@ -4020,6 +4025,38 @@ body.is-live-site-editing {
     right: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom, 0px))
   }
+
+  .live-site-editor-ui.is-idle.is-expanded {
+    max-width: calc(100vw - 24px)
+  }
+}
+
+@media (max-width: 480px) {
+  .live-site-editor-ui.is-idle.is-expanded {
+    gap: 4px;
+    padding: 4px
+  }
+
+  .live-site-editor-ui.is-idle.is-expanded .live-edit-fab {
+    padding: 7px 11px;
+    font-size: 11.5px
+  }
+
+  .live-site-editor-ui.is-idle.is-expanded .live-edit-admin-chip {
+    padding: 6px 9px;
+    font-size: 11.5px
+  }
+}
+
+.live-edit-heatmap-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer
+}
+
+.live-edit-heatmap-btn.is-on {
+  background: rgba(217, 107, 67, .26);
+  color: #ffd6c4
 }
 
 .live-edit-fab {

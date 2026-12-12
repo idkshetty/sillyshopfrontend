@@ -180,7 +180,7 @@ export function mountHeroBanner(root = document) {
   if (slides.length <= 1) return () => {};
 
   let activeIndex = 0;
-  let paused = false;
+  let timer = 0;
 
   function showSlide(nextIndex) {
     activeIndex = ((nextIndex % slides.length) + slides.length) % slides.length;
@@ -217,41 +217,38 @@ export function mountHeroBanner(root = document) {
     if (ctaEl) ctaEl.setAttribute('href', slide.dataset.href || '#artworks');
   }
 
+  function startAutoRoll() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!document.hidden && !reduced() && !document.body.classList.contains('is-live-site-editing')) {
+        showSlide(activeIndex + 1);
+      }
+    }, 4000);
+  }
+
   const onClick = event => {
     const btn = event.target.closest('[data-action]');
     if (!btn) return;
     if (btn.dataset.action === 'banner-prev') {
       event.preventDefault();
       showSlide(activeIndex - 1);
+      startAutoRoll();
     } else if (btn.dataset.action === 'banner-next') {
       event.preventDefault();
       showSlide(activeIndex + 1);
+      startAutoRoll();
     } else if (btn.dataset.action === 'banner-slide') {
       event.preventDefault();
       showSlide(Number(btn.dataset.index) || 0);
+      startAutoRoll();
     }
   };
   banner.addEventListener('click', onClick);
-  const onEnter = () => { paused = true; };
-  const onLeave = () => { paused = false; };
-  banner.addEventListener('mouseenter', onEnter);
-  banner.addEventListener('mouseleave', onLeave);
-  banner.addEventListener('focusin', onEnter);
-  banner.addEventListener('focusout', onLeave);
-
-  const timer = setInterval(() => {
-    if (!paused && !document.hidden && !reduced()) {
-      showSlide(activeIndex + 1);
-    }
-  }, 4000);
+  startAutoRoll();
 
   return () => {
     clearInterval(timer);
     banner.removeEventListener('click', onClick);
-    banner.removeEventListener('mouseenter', onEnter);
-    banner.removeEventListener('mouseleave', onLeave);
-    banner.removeEventListener('focusin', onEnter);
-    banner.removeEventListener('focusout', onLeave);
   };
 }
 
