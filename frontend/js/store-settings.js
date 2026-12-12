@@ -31,6 +31,52 @@ export const HEHE_COLOR_PRESETS = [
   ['#181715', 'Charcoal']
 ];
 
+export const DEFAULT_ROLLING_BRAND_AREAS = Object.freeze({
+  navbar: true,
+  footer: true,
+  hero: false,
+  story: false,
+  lanyard: false,
+  loader: false
+});
+
+export const ROLLING_BRAND_AREA_OPTIONS = [
+  ['navbar', 'Navbar wordmark'],
+  ['footer', 'Footer wordmarks'],
+  ['hero', 'Homepage hero banner'],
+  ['story', 'Story section badge'],
+  ['lanyard', 'Artist lanyard badge'],
+  ['loader', 'Loading screens']
+];
+
+export function normalizeRollingBrandAreas(raw = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const key of Object.keys(DEFAULT_ROLLING_BRAND_AREAS)) {
+    out[key] = Object.prototype.hasOwnProperty.call(src, key)
+      ? Boolean(src[key])
+      : DEFAULT_ROLLING_BRAND_AREAS[key];
+  }
+  return out;
+}
+
+export function rollingAreasControlMarkup({ areas = DEFAULT_ROLLING_BRAND_AREAS, enabled = true, idPrefix = '', instant = false } = {}) {
+  const norm = normalizeRollingBrandAreas(areas);
+  const dis = enabled ? '' : ' disabled';
+  return `<div class="rolling-areas-control${enabled ? '' : ' is-disabled'}" data-rolling-area-group="${instant ? 'instant' : 'form'}">
+    <div class="rolling-areas-head">
+      <div><strong>Where "hehe" rolls across scripts</strong><small>Default: navbar &amp; footer only. Turn on extra areas below if you want rolling there too.</small></div>
+      <span class="rolling-areas-status" data-rolling-area-status role="status" aria-live="polite"></span>
+    </div>
+    <div class="rolling-areas-grid">
+      ${ROLLING_BRAND_AREA_OPTIONS.map(([key, label]) => {
+        const idAttr = idPrefix ? ` id="${e(idPrefix)}-${e(key)}"` : '';
+        return `<label class="rolling-area-pill"><input type="checkbox"${idAttr} name="rollingArea_${e(key)}" data-rolling-area="${e(key)}" ${norm[key] ? 'checked' : ''}${dis}><span>${e(label)}</span></label>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
 export function heheColorControlMarkup({ color = '', inputName = 'heheColor', idPrefix = '', instant = false } = {}) {
   let clean = String(color || '').trim();
   if (/^[0-9a-f]{3}$/i.test(clean) || /^[0-9a-f]{6}$/i.test(clean)) clean = '#' + clean;
@@ -42,7 +88,7 @@ export function heheColorControlMarkup({ color = '', inputName = 'heheColor', id
   const nameAttr = inputName ? ` name="${e(inputName)}"` : '';
   return `<div class="hehe-color-control" data-hehe-color-group="${instant ? 'instant' : 'form'}">
     <div class="hehe-color-head">
-      <div><strong>Color of "hehe" only</strong><small>Only "hehe" uses this tint across navbar, banner, footer &amp; loader — ".cafe" stays unchanged.</small></div>
+      <div><strong>Footer "hehe" color only</strong><small>Only "hehe" in the footer uses this tint — ".cafe" and the rest of the site stay unchanged.</small></div>
       <div class="hehe-color-meta">
         <span class="hehe-color-status" data-hehe-color-status role="status" aria-live="polite"></span>
         <span class="hehe-color-preview" aria-live="polite"><span data-hehe-color-preview${clean ? ` style="color:${e(clean)}"` : ''}>hehe</span>.cafe</span>
@@ -292,6 +338,7 @@ export const DEFAULT_SETTINGS = {
   aboutAdminOnly: false,
   storyVisible: true,
   rollingBrandEnabled: true,
+  rollingBrandAreas: { ...DEFAULT_ROLLING_BRAND_AREAS },
   heheColor: '',
   productImageStorage: 'firebase',
   backAttachmentsEnabled: false,
@@ -516,6 +563,7 @@ export function normalizeSettings(value = {}) {
   result.aboutAdminOnly = value.aboutAdminOnly === true;
   result.storyVisible = value.storyVisible !== false;
   result.rollingBrandEnabled = value.rollingBrandEnabled !== false;
+  result.rollingBrandAreas = normalizeRollingBrandAreas(value.rollingBrandAreas);
   let rawHeheColor = String(value.heheColor || '').trim();
   if (/^[0-9a-f]{3}$/i.test(rawHeheColor) || /^[0-9a-f]{6}$/i.test(rawHeheColor)) rawHeheColor = '#' + rawHeheColor;
   if (/^#[0-9a-f]{3}$/i.test(rawHeheColor)) rawHeheColor = '#' + rawHeheColor[1] + rawHeheColor[1] + rawHeheColor[2] + rawHeheColor[2] + rawHeheColor[3] + rawHeheColor[3];
@@ -743,6 +791,7 @@ export function settingsForm(s) {
       <label class="visibility-toggle"><input type="checkbox" name="aboutAdminOnly" ${s.aboutAdminOnly?'checked':''}><span>Show "About hehe.cafe" page only to admins</span></label>
       <label class="visibility-toggle"><input type="checkbox" name="storyVisible" ${s.storyVisible!==false?'checked':''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>
       <label class="visibility-toggle"><input type="checkbox" name="rollingBrandEnabled" ${s.rollingBrandEnabled!==false?'checked':''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label>
+      ${rollingAreasControlMarkup({ areas: s.rollingBrandAreas, enabled: s.rollingBrandEnabled !== false })}
       ${heheColorControlMarkup({ color: s.heheColor || '' })}
       <div class="form-grid" style="margin-top:10px">
         <label class="field wide">Mobile 1-per-row max width (phones &amp; closed foldables show 1 artwork per row; opened foldables &amp; tablets above this show 2 per row)

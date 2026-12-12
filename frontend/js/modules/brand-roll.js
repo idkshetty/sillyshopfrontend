@@ -12,15 +12,81 @@ export const HEHE_SCRIPTS = [
   { lang: 'or', name: 'Odia', text: '\u0B39\u0B3F\u0B39\u0B3F', script: 'indic', font: "'Noto Serif Oriya', serif", scale: 1.06 }
 ];
 
-const TARGET_SELECTOR = '.brand-wordmark, .story-symbol > span, .artist-lanyard-mark, .hehe-scribble-wordmark, .footer-brand-link';
-const STATIC_TINT_ONLY_SELECTOR = '.hero-banner-heading';
+export const DEFAULT_ROLLING_AREAS = Object.freeze({
+  navbar: true,
+  footer: true,
+  hero: false,
+  story: false,
+  lanyard: false,
+  loader: false
+});
+
+const AREA_SELECTORS = Object.freeze({
+  navbar: '.site-header .brand-wordmark',
+  footer: '.site-footer .brand-wordmark, .site-footer .footer-brand-link',
+  hero: '.hero-banner-heading',
+  story: '.story-symbol > span',
+  lanyard: '.artist-lanyard-mark',
+  loader: '.hehe-scribble-wordmark'
+});
+
+const FOOTER_TINT_SELECTOR = '.site-footer .brand-wordmark, .site-footer .footer-brand-link';
 const ROLL_PREF_KEY = 'hehe_rolling_brand_enabled';
+const ROLL_AREAS_PREF_KEY = 'hehe_rolling_brand_areas';
+const ROLL_IDX_SESSION_KEY = 'hehe_roll_active_idx';
 const COLOR_PREF_KEY = 'hehe_brand_color';
 const CYCLE_MS = 2800;
 const ROLL_MS = 340;
 const LOADER_KICK_MS = 340;
 const LOADER_CYCLE_MS = 1200;
 const FONT_PRELOAD_TIMEOUT_MS = 1400;
+
+export function normalizeRollingAreas(raw = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const key of Object.keys(DEFAULT_ROLLING_AREAS)) {
+    out[key] = Object.prototype.hasOwnProperty.call(src, key)
+      ? Boolean(src[key])
+      : DEFAULT_ROLLING_AREAS[key];
+  }
+  return out;
+}
+
+function readSavedRollAreas() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(ROLL_AREAS_PREF_KEY);
+      if (saved) return normalizeRollingAreas(JSON.parse(saved));
+    }
+  } catch {}
+  return { ...DEFAULT_ROLLING_AREAS };
+}
+
+function readSavedActiveIdx() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const raw = Number(sessionStorage.getItem(ROLL_IDX_SESSION_KEY));
+      if (Number.isInteger(raw) && raw >= 0 && raw < HEHE_SCRIPTS.length) return raw;
+    }
+  } catch {}
+  return 0;
+}
+
+function saveActiveIdx(idx) {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(ROLL_IDX_SESSION_KEY, String(idx));
+    }
+  } catch {}
+}
+
+function areasEqual(a, b) {
+  if (!a || !b) return false;
+  for (const k of Object.keys(DEFAULT_ROLLING_AREAS)) {
+    if (Boolean(a[k]) !== Boolean(b[k])) return false;
+  }
+  return true;
+}
 
 function normalizeHeheColor(value = '') {
   let clean = String(value || '').trim();
@@ -52,8 +118,9 @@ function readSavedHeheColor() {
 }
 
 let rollEnabled = readSavedRollEnabled();
+let rollAreas = readSavedRollAreas();
 let brandHeheColor = readSavedHeheColor();
-let activeIdx = 0;
+let activeIdx = readSavedActiveIdx();
 
 function applyBrandColorVar(doc = typeof document !== 'undefined' ? document : null) {
   const root = doc?.documentElement;
@@ -268,8 +335,11 @@ function enhanceMark(el) {
     const slot = el.querySelector('[data-hehe-slot]');
     if (curEl?.querySelector('.hehe-roll-glyph') && nextEl?.querySelector('.hehe-roll-glyph') && slot) {
       if (!slot.classList.contains('is-rolling')) {
-        applyScriptEntry(curEl, HEHE_SCRIPTS[activeIdx]);
-        applyScriptEntry(nextEl, HEHE_SCRIPTS[(activeIdx + 1) % HEHE_SCRIPTS.length]);
+        const curLang = curEl.querySelector('.hehe-roll-glyph')?.getAttribute('lang');
+        if (curLang !== HEHE_SCRIPTS[activeIdx].lang) {
+          applyScriptEntry(curEl, HEHE_SCRIPTS[activeIdx]);
+          applyScriptEntry(nextEl, HEHE_SCRIPTS[(activeIdx + 1) % HEHE_SCRIPTS.length]);
+        }
         if (slot.dataset.sized !== '1') syncSlotWidth(slot, curEl);
       }
       return true;
@@ -350,8 +420,29 @@ export function setHeheBrandColor(color = '') {
   }
 }
 
+export function getRollingHeheAreas() {
+  return { ...rollAreas };
+}
+
+export function setRollingHeheAreas(areas = {}) {
+  const next = normalizeRollingAreas(areas);
+  if (areasEqual(rollAreas, next)) return;
+  rollAreas = next;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ROLL_AREAS_PREF_KEY, JSON.stringify(rollAreas));
+    }
+  } catch {}
+  if (typeof document !== 'undefined') {
+    syncRollingHeheMarks(document);
+    if (loaderActive) setLoaderRollActive(rollEnabled && rollAreas.loader);
+  }
+}
+
 export function setRollingHeheEnabled(enabled) {
-  rollEnabled = enabled !== false;
+  const nextEnabled = enabled !== false;
+  if (nextEnabled === rollEnabled) return;
+  rollEnabled = nextEnabled;
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(ROLL_PREF_KEY, rollEnabled ? '1' : '0');
@@ -360,14 +451,13 @@ export function setRollingHeheEnabled(enabled) {
   if (!rollEnabled) {
     clearTimers();
     mounted = false;
-    activeIdx = 0;
     if (typeof document !== 'undefined') syncRollingHeheMarks(document);
     return;
   }
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     mountRollingHehe();
     syncRollingHeheMarks(document);
-    if (loaderActive) setLoaderRollActive(true);
+    if (loaderActive && rollAreas.loader) setLoaderRollActive(true);
   }
 }
 
@@ -375,20 +465,20 @@ export function setLoaderRollActive(active) {
   loaderActive = Boolean(active);
   if (loaderTimer) { clearInterval(loaderTimer); loaderTimer = 0; }
   if (loaderKickTimer) { clearTimeout(loaderKickTimer); loaderKickTimer = 0; }
-  if (!loaderActive || !rollEnabled || typeof document === 'undefined' || prefersReducedMotion()) return;
+  if (!loaderActive || !rollEnabled || !rollAreas.loader || typeof document === 'undefined' || prefersReducedMotion()) return;
   mountRollingHehe();
   preloadIndicFonts().then(() => {
-    if (!loaderActive || !rollEnabled || typeof document === 'undefined') return;
+    if (!loaderActive || !rollEnabled || !rollAreas.loader || typeof document === 'undefined') return;
     resyncAllSlots();
     if (!loaderKickTimer) {
       loaderKickTimer = setTimeout(() => {
         loaderKickTimer = 0;
-        if (loaderActive && rollEnabled) stepRoll();
+        if (loaderActive && rollEnabled && rollAreas.loader) stepRoll();
       }, LOADER_KICK_MS);
     }
     if (!loaderTimer) {
       loaderTimer = setInterval(() => {
-        if (!loaderActive || !rollEnabled) {
+        if (!loaderActive || !rollEnabled || !rollAreas.loader) {
           clearInterval(loaderTimer);
           loaderTimer = 0;
           return;
@@ -404,24 +494,35 @@ export function syncRollingHeheMarks(root = typeof document !== 'undefined' ? do
   const hostDoc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   applyBrandColorVar(hostDoc);
   const page = hostDoc?.body?.dataset?.page || root.body?.dataset?.page || '';
-  if (!rollEnabled || page === 'admin' || prefersReducedMotion()) {
-    root.querySelectorAll('[data-hehe-roll="1"]').forEach(restoreElement);
-    if (brandHeheColor) {
-      root.querySelectorAll(`${TARGET_SELECTOR}, ${STATIC_TINT_ONLY_SELECTOR}`).forEach(applyStaticTint);
-    } else {
-      root.querySelectorAll('[data-hehe-tinted="1"]').forEach(restoreElement);
+  const activeRollingSet = new Set();
+  if (rollEnabled && page !== 'admin' && !prefersReducedMotion()) {
+    for (const [areaKey, selector] of Object.entries(AREA_SELECTORS)) {
+      if (!rollAreas[areaKey]) continue;
+      root.querySelectorAll(selector).forEach(el => activeRollingSet.add(el));
     }
-    return 0;
   }
-  root.querySelectorAll(STATIC_TINT_ONLY_SELECTOR).forEach(el => {
-    if (el.dataset?.heheRoll === '1') restoreElement(el);
-    if (brandHeheColor) applyStaticTint(el);
-    else restoreElement(el);
+
+  root.querySelectorAll('[data-hehe-roll="1"]').forEach(el => {
+    if (!activeRollingSet.has(el)) restoreElement(el);
   });
+
   let count = 0;
-  root.querySelectorAll(TARGET_SELECTOR).forEach(el => {
+  activeRollingSet.forEach(el => {
     if (enhanceMark(el)) count++;
   });
+
+  const footerEls = new Set(root.querySelectorAll(FOOTER_TINT_SELECTOR));
+  root.querySelectorAll('[data-hehe-tinted="1"]').forEach(el => {
+    if (!footerEls.has(el) || !brandHeheColor || activeRollingSet.has(el)) {
+      restoreElement(el);
+    }
+  });
+  if (brandHeheColor) {
+    footerEls.forEach(el => {
+      if (el.dataset?.heheRoll !== '1') applyStaticTint(el);
+    });
+  }
+
   return count;
 }
 
@@ -470,6 +571,7 @@ function stepRoll() {
     rollTimer = setTimeout(() => {
       rollTimer = 0;
       activeIdx = nextIdx;
+      saveActiveIdx(activeIdx);
       const afterEntry = HEHE_SCRIPTS[activeIdx];
       const upcomingEntry = HEHE_SCRIPTS[(activeIdx + 1) % HEHE_SCRIPTS.length];
       if (typeof document === 'undefined') return;

@@ -663,6 +663,90 @@ body[data-page="admin"] .visibility-toggle input[type="checkbox"]:focus-visible 
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #161513;
 }
 
+/* Rolling Brand Areas Control */
+.rolling-areas-control {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 1px solid #e5dfd3;
+  border-radius: 14px;
+  background: #faf7f1;
+}
+
+.rolling-areas-control.is-disabled {
+  opacity: 0.58;
+}
+
+.rolling-areas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.rolling-areas-head strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #161513;
+}
+
+.rolling-areas-head small {
+  display: block;
+  font-size: 11.5px;
+  color: #6b645a;
+}
+
+.rolling-areas-status {
+  font: 600 11.5px/1.2 'JetBrains Mono', monospace;
+  color: #6b645a;
+}
+
+.rolling-areas-status:empty {
+  display: none;
+}
+
+.rolling-areas-status.is-saved {
+  color: #2c6e49;
+}
+
+.rolling-areas-status.is-error {
+  color: #9f2c1f;
+}
+
+.rolling-areas-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rolling-area-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid #dfd7c8;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #262420;
+  cursor: pointer;
+}
+
+.rolling-area-pill:has(input:checked) {
+  border-color: #161513;
+  background: #f5f1e8;
+}
+
+.rolling-area-pill input[type="checkbox"] {
+  accent-color: #161513;
+  margin: 0;
+  cursor: pointer;
+}
+
 /* Settings Workspace & Sticky Save Bar */
 body[data-page="admin"] .settings-toolbar {
   padding: 12px 14px;

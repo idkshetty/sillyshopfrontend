@@ -19,7 +19,7 @@ import { mountProductCarousels } from './product-carousel.js';
 import { steppedProgress } from './stepped-progress.js';
 import { normalizeProfile, validateProfile, checkoutDefaults } from './profile.js';
 import { logoutMarkup, mountLogout, animateLogout } from './logout.js';
-import { DEFAULT_SETTINGS, FALLBACK_BANNER_ARTWORKS, MOBILE_BREAKPOINT_OPTIONS, mobileGridBreakpointCss, normalizeSettings, normalizeBackAttachments, resolveBackAttachment, normalizeDiyKit, safeStoreLink, bannerMarkup, settingsToolbarMarkup, settingsForm, heheColorControlMarkup } from './store-settings.js';
+import { DEFAULT_SETTINGS, FALLBACK_BANNER_ARTWORKS, MOBILE_BREAKPOINT_OPTIONS, ROLLING_BRAND_AREA_OPTIONS, mobileGridBreakpointCss, normalizeSettings, normalizeRollingBrandAreas, normalizeBackAttachments, resolveBackAttachment, normalizeDiyKit, safeStoreLink, bannerMarkup, settingsToolbarMarkup, settingsForm, heheColorControlMarkup, rollingAreasControlMarkup } from './store-settings.js';
 import { DEFAULT_CONTENT, normalizeContent, contentCategories, applyStoreContent, footerMarkup } from './store-content.js';
 import { homeMarkup, homeFilterPanelMarkup, categoryTabsMarkup, artistsPageMarkup, artistDetailMarkup, storyMarkup, infoMarkup, productCardMarkup } from './storefront-view.js';
 import { mountPilotTelemetry } from './pilot-telemetry.js';
@@ -32,7 +32,7 @@ import { applyRouteSEO } from './seo.js';
 import { hasAnalyticsConsent, onConsentChange, mountConsentBanner, openConsentPreferences, setConsentCopy, setConsent, getConsent, getSavedConsent, hydrateConsentFromProfile, withdrawOptionalConsent } from './modules/consent.js';
 import { mountRumMonitor } from './modules/rum.js';
 import { mountScrollReveal } from './modules/scroll-reveal.js';
-import { syncRollingHeheMarks, setRollingHeheEnabled, setHeheBrandColor } from './modules/brand-roll.js';
+import { syncRollingHeheMarks, setRollingHeheEnabled, setRollingHeheAreas, setHeheBrandColor } from './modules/brand-roll.js';
 import { initUnderlayNav, toggleUnderlayNav, closeUnderlayNav, syncUnderlayActiveRoute } from './modules/underlay-nav.js';
 import { ABOUT_PAGE_URL, writeAboutCache, clearAboutAdminHint } from './modules/about-experience.js';
 
@@ -1567,6 +1567,7 @@ function applyStoreBanners() {
   announcement.hidden = !storeSettings.announcementVisible;
   announcement.innerHTML = `<a href="${e(storeSettings.announcementLink)}"><span class="announcement-text">${e(storeSettings.announcementText)}</span> <span aria-hidden="true">→</span></a>`;
   document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
+  setRollingHeheAreas(storeSettings.rollingBrandAreas);
   setRollingHeheEnabled(storeSettings.rollingBrandEnabled !== false);
   setHeheBrandColor(storeSettings.heheColor || '');
   applyAboutPageVisibility();
@@ -1601,6 +1602,9 @@ function draftSettingsFromForm() {
   draft.aboutVisible = draft.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   draft.storyVisible = data.get('storyVisible') === 'on';
   draft.rollingBrandEnabled = data.get('rollingBrandEnabled') === 'on';
+  draft.rollingBrandAreas = normalizeRollingBrandAreas(
+    Object.fromEntries(ROLLING_BRAND_AREA_OPTIONS.map(([k]) => [k, form.elements[`rollingArea_${k}`] ? Boolean(form.elements[`rollingArea_${k}`].checked) : Boolean(storeSettings.rollingBrandAreas?.[k])]))
+  );
   draft.heheColor = String(data.get('heheColor') || '').trim();
   draft.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   draft.diyKitEnabled = data.get('diyKitEnabled') === 'on';
@@ -1670,6 +1674,10 @@ async function submitBanners(event) {
   value.aboutVisible = value.aboutAdminOnly ? false : data.get('aboutVisible') === 'on';
   value.storyVisible = data.get('storyVisible') === 'on';
   value.rollingBrandEnabled = data.get('rollingBrandEnabled') === 'on';
+  value.rollingBrandAreas = normalizeRollingBrandAreas(
+    Object.fromEntries(ROLLING_BRAND_AREA_OPTIONS.map(([k]) => [k, form.elements[`rollingArea_${k}`] ? Boolean(form.elements[`rollingArea_${k}`].checked) : Boolean(storeSettings.rollingBrandAreas?.[k])]))
+  );
+  for (const [k] of ROLLING_BRAND_AREA_OPTIONS) delete value[`rollingArea_${k}`];
   value.heheColor = String(data.get('heheColor') || '').trim();
   value.backAttachmentsEnabled = data.get('backAttachmentsEnabled') === 'on';
   value.diyKitEnabled = data.get('diyKitEnabled') === 'on';
@@ -2032,7 +2040,7 @@ async function renderAdminContent() {
     renderAdminAuditTab();
   } else if (adminTab === 'policies') {
     if (!contentReady && !contentError) { host.innerHTML = skeletonMarkup('editor', 'Loading your published pages…'); return; }
-    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, wordmark styling, and store policies from one place.</p></div></div><section class="admin-quick-controls-card"><div class="admin-quick-toggles"><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-admin-only" ${storeSettings.aboutAdminOnly ? 'checked' : ''}><span>Show "About hehe.cafe" page only to admins</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-rolling-brand" ${storeSettings.rollingBrandEnabled !== false ? 'checked' : ''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label></div>${heheColorControlMarkup({ color: storeSettings.heheColor || '', inputName: '', idPrefix: 'admin-hehe-color', instant: true })}</section>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
+    host.innerHTML = `<div class="admin-title"><div><h1>Pages &amp; policies</h1><p>Edit your contact page, About page visibility, wordmark styling, and store policies from one place.</p></div></div><section class="admin-quick-controls-card"><div class="admin-quick-toggles"><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-page" ${storeSettings.aboutVisible ? 'checked' : ''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-about-admin-only" ${storeSettings.aboutAdminOnly ? 'checked' : ''}><span>Show "About hehe.cafe" page only to admins</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-story-section" ${storeSettings.storyVisible !== false ? 'checked' : ''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label><label class="visibility-toggle admin-about-toggle"><input type="checkbox" id="admin-toggle-rolling-brand" ${storeSettings.rollingBrandEnabled !== false ? 'checked' : ''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label></div>${rollingAreasControlMarkup({ areas: storeSettings.rollingBrandAreas, enabled: storeSettings.rollingBrandEnabled !== false, idPrefix: 'admin-roll-area', instant: true })}${heheColorControlMarkup({ color: storeSettings.heheColor || '', inputName: '', idPrefix: 'admin-hehe-color', instant: true })}</section>${policySubnavMarkup(activePolicyTab)}<div id="admin-policy-editor"></div>`;
     const { mountContentEditor } = await loadContentEditorMod();
     if (!guard() || !$('admin-policy-editor')) return;
     contentEditor = mountContentEditor($('admin-policy-editor'), siteContent, {
@@ -4136,7 +4144,7 @@ async function persistInstantHeheColor(groupEl, rawColor) {
       statusEl.className = 'hehe-color-status is-saved';
       statusEl.textContent = nextHex ? `Saved ${nextHex}` : 'Reset to default';
     }
-    toast(nextHex ? `Set "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset "hehe" color to default.');
+    toast(nextHex ? `Set footer "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset footer "hehe" color to default.');
   } catch (error) {
     if (seq !== heheColorSaveSeq) return;
     if (statusEl) {
@@ -4223,7 +4231,33 @@ document.addEventListener('change', async event => {
     }
     return;
   }
-  if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
+  const rollAreaCtrl = t.closest('[data-rolling-area-group]');
+  if (rollAreaCtrl && t.matches('[data-rolling-area]')) {
+    const areasObj = {};
+    rollAreaCtrl.querySelectorAll('[data-rolling-area]').forEach(cb => {
+      areasObj[cb.dataset.rollingArea] = Boolean(cb.checked);
+    });
+    const normalizedAreas = normalizeRollingBrandAreas(areasObj);
+    setRollingHeheAreas(normalizedAreas);
+    if (rollAreaCtrl.dataset.rollingAreaGroup === 'form') {
+      settingsDirty = true;
+      settingsPreviewController?.update();
+    } else if (rollAreaCtrl.dataset.rollingAreaGroup === 'instant' && isAdmin) {
+      storeSettings = normalizeSettings({ ...storeSettings, rollingBrandAreas: normalizedAreas });
+      writeAboutCache({ content: siteContent, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), settings: storeSettings, isAdmin });
+      const statusEl = rollAreaCtrl.querySelector('[data-rolling-area-status]');
+      if (statusEl) { statusEl.className = 'rolling-areas-status'; statusEl.textContent = 'Saving…'; }
+      try {
+        await store.saveSettings(storeSettings);
+        if (statusEl) { statusEl.className = 'rolling-areas-status is-saved'; statusEl.textContent = 'Saved'; }
+      } catch (error) {
+        if (statusEl) { statusEl.className = 'rolling-areas-status is-error'; statusEl.textContent = store.friendlyError(error); }
+        toast(store.friendlyError(error));
+      }
+    }
+    return;
+  }
+  if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; if (t.name === 'rollingBrandEnabled') { setRollingHeheEnabled(t.checked); const grp = f.querySelector('[data-rolling-area-group]'); if (grp) { grp.classList.toggle('is-disabled', !t.checked); grp.querySelectorAll('[data-rolling-area]').forEach(cb => { cb.disabled = !t.checked; }); } } settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
   if (t.id === 'sort-filter') { filter.sort = t.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'available-filter') { filter.available = t.checked; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'category-filter') location.hash = t.value ? `collection/${t.value}` : 'shop'; if (t.id === 'admin-category') { adminCategory = t.value; renderAdminTable(); }
   if (t.id === 'admin-artwork-sort' && isAdmin) {
     const nextSort = t.value;
@@ -4324,6 +4358,11 @@ document.addEventListener('change', async event => {
   if (t.id === 'admin-toggle-rolling-brand' && isAdmin) {
     const nextEnabled = Boolean(t.checked);
     storeSettings = normalizeSettings({ ...storeSettings, rollingBrandEnabled: nextEnabled });
+    const grp = document.querySelector('[data-rolling-area-group="instant"]');
+    if (grp) {
+      grp.classList.toggle('is-disabled', !nextEnabled);
+      grp.querySelectorAll('[data-rolling-area]').forEach(cb => { cb.disabled = !nextEnabled; });
+    }
     applyStoreBanners();
     try {
       await withSavingOverlay('Updating rolling wordmark…', () => store.saveSettings(storeSettings));

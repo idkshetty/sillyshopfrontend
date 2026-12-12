@@ -6488,11 +6488,11 @@ strong {
   font-size: calc(1em * var(--roll-scale, 1));
   vertical-align: baseline;
   line-height: 0;
-  color: var(--hehe-brand-color, inherit);
+  color: inherit;
 }
 
 .hehe-static-accent {
-  color: var(--hehe-brand-color, inherit);
+  color: inherit;
 }
 
 .hehe-roll-glyph[data-script="indic"] {

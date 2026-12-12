@@ -1,6 +1,6 @@
 // Fourthwall-style editorial scroll-reveal, parallax, 3D hover & micro-interaction controller for hehe.cafe
 import { mountLanyardPhysics } from './lanyard-physics.js';
-import { mountRollingHehe, syncRollingHeheMarks, restoreRollingHeheMarks } from './brand-roll.js';
+import { mountRollingHehe, syncRollingHeheMarks } from './brand-roll.js';
 
 const SKIP_PAGES = new Set(['admin', 'checkout']);
 
@@ -302,7 +302,7 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
   const footer = document.getElementById('footer');
   if (!main) return () => {};
 
-  if (page === 'admin') restoreRollingHeheMarks(document);
+  if (page === 'admin') syncRollingHeheMarks(document);
   else {
     mountRollingHehe();
     syncRollingHeheMarks(document);

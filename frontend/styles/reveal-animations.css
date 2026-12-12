@@ -1331,21 +1331,24 @@ body[data-page="admin"] .underlay-menu-trigger {
   content: '\200b';
 }
 
-.hehe-roll-glyph,
-.site-header .brand-wordmark .hehe-roll-glyph,
-.site-footer .footer-giant-wordmark .brand-wordmark .hehe-roll-glyph,
-.footer-brand-link .hehe-roll-glyph {
+.hehe-roll-glyph {
   display: inline;
   font-size: calc(1em * var(--roll-scale, 1));
   vertical-align: baseline;
   line-height: 0;
-  color: var(--hehe-brand-color, inherit);
+  color: inherit;
 }
 
-.hehe-static-accent,
-.site-header .brand-wordmark .hehe-static-accent,
+.hehe-static-accent {
+  color: inherit;
+}
+
+.site-footer .hehe-roll-glyph,
+.site-footer .hehe-static-accent,
+.site-footer .footer-giant-wordmark .brand-wordmark .hehe-roll-glyph,
 .site-footer .footer-giant-wordmark .brand-wordmark .hehe-static-accent,
-.footer-brand-link .hehe-static-accent {
+.site-footer .footer-brand-link .hehe-roll-glyph,
+.site-footer .footer-brand-link .hehe-static-accent {
   color: var(--hehe-brand-color, inherit);
 }
 
