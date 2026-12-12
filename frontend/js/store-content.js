@@ -100,7 +100,7 @@ export function applyStoreContent(c,page,root=document) {
   const hasCustomLogo = c.brand.logo && !/^assets\/(?:brand-logo\.(?:webp|png)|hehe-emblem\.svg)$/.test(c.brand.logo);
   image('.brand-logo',c.brand.logo);root.querySelectorAll('.brand-logo').forEach(el=>{el.alt=brandName;el.hidden=!hasCustomLogo;});
   root.querySelectorAll('.footer-custom-brand').forEach(el=>{el.hidden=!hasCustomLogo;});
-  set('.brand-wordmark',brandName);
+  root.querySelectorAll('.brand-wordmark').forEach(el=>{if((el.dataset?.heheRoll==='1'||el.dataset?.heheTinted==='1')&&el.dataset?.heheOriginal===brandName)return;el.textContent=brandName;});
   image('.story-symbol>img,.dashboard-studio>img',c.brand.mascot);
   image('.account-welcome-art>img',c.brand.accountLogo);
   root.querySelectorAll('.account-welcome-art').forEach(el=>{el.hidden=!c.brand.showAccountMascot;});

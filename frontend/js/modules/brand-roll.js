@@ -12,17 +12,21 @@ export const HEHE_SCRIPTS = [
   { lang: 'or', name: 'Odia', text: '\u0B39\u0B3F\u0B39\u0B3F', script: 'indic', font: "'Noto Serif Oriya', serif", scale: 1.06 }
 ];
 
-const TARGET_SELECTOR = '.brand-wordmark, .hero-banner-heading, .story-symbol > span, .artist-lanyard-mark, .hehe-scribble-wordmark';
+const TARGET_SELECTOR = '.brand-wordmark, .hero-banner-heading, .story-symbol > span, .artist-lanyard-mark, .hehe-scribble-wordmark, .footer-brand-link';
 const ROLL_PREF_KEY = 'hehe_rolling_brand_enabled';
 const COLOR_PREF_KEY = 'hehe_brand_color';
-const CYCLE_MS = 3600;
-const ROLL_MS = 680;
-const LOADER_KICK_MS = 420;
-const LOADER_CYCLE_MS = 1500;
+const CYCLE_MS = 2800;
+const ROLL_MS = 340;
+const LOADER_KICK_MS = 340;
+const LOADER_CYCLE_MS = 1200;
 const FONT_PRELOAD_TIMEOUT_MS = 1400;
 
 function normalizeHeheColor(value = '') {
-  const clean = String(value || '').trim();
+  let clean = String(value || '').trim();
+  if (/^[0-9a-f]{3}$/i.test(clean) || /^[0-9a-f]{6}$/i.test(clean)) clean = '#' + clean;
+  if (/^#[0-9a-f]{3}$/i.test(clean)) {
+    clean = '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+  }
   return /^#[0-9a-f]{6}$/i.test(clean) ? clean.toLowerCase() : '';
 }
 
@@ -117,17 +121,60 @@ function measureWidth(el) {
   }
 }
 
-function syncSlotWidth(slot, targetEl, { immediate = false } = {}) {
-  if (!slot || !targetEl) return 0;
-  const w = measureWidth(targetEl);
+function measureMaxSlotWidth(slot, itemEl) {
+  if (!slot || !itemEl || typeof itemEl.getBoundingClientRect !== 'function') return 0;
+  const glyph = itemEl.querySelector?.('.hehe-roll-glyph') || itemEl;
+  const prevTrans = itemEl.style?.transition || '';
+  const prevTransform = itemEl.style?.transform || '';
+  const prevText = glyph.textContent;
+  const prevLang = glyph.getAttribute('lang');
+  const prevScript = glyph.dataset?.script;
+  const prevScale = glyph.style?.getPropertyValue('--roll-scale') || '';
+  const prevFont = glyph.style?.fontFamily || '';
+
+  let maxW = 0;
+  try {
+    if (itemEl.style) {
+      itemEl.style.transition = 'none';
+      itemEl.style.transform = 'none';
+    }
+    for (const entry of HEHE_SCRIPTS) {
+      applyScriptEntry(itemEl, entry);
+      const w = measureWidth(itemEl);
+      if (w > maxW) maxW = w;
+    }
+  } catch {}
+
+  try {
+    glyph.textContent = prevText;
+    if (prevLang !== null && prevLang !== undefined) glyph.setAttribute('lang', prevLang);
+    else glyph.removeAttribute('lang');
+    if (prevScript) glyph.dataset.script = prevScript;
+    else if (glyph.dataset) delete glyph.dataset.script;
+    if (prevScale) glyph.style.setProperty('--roll-scale', prevScale);
+    else glyph.style?.removeProperty('--roll-scale');
+    if (prevFont) glyph.style.fontFamily = prevFont;
+    else glyph.style?.removeProperty('font-family');
+    if (itemEl.style) {
+      if (prevTransform) itemEl.style.transform = prevTransform;
+      else itemEl.style.removeProperty('transform');
+      if (prevTrans) itemEl.style.transition = prevTrans;
+      else itemEl.style.removeProperty('transition');
+    }
+  } catch {}
+
+  return maxW > 0 ? Math.ceil(maxW) : 0;
+}
+
+function syncSlotWidth(slot, probeEl) {
+  if (!slot || !probeEl) return 0;
+  const w = measureMaxSlotWidth(slot, probeEl);
   if (w <= 0) return 0;
-  if (immediate) slot.classList.add('is-resetting');
+  slot.classList.add('is-resetting');
   slot.dataset.sized = '1';
-  slot.style.width = `${w.toFixed(2)}px`;
-  if (immediate) {
-    void slot.offsetWidth;
-    slot.classList.remove('is-resetting');
-  }
+  slot.style.width = `${w}px`;
+  void slot.offsetWidth;
+  slot.classList.remove('is-resetting');
   return w;
 }
 
@@ -200,7 +247,7 @@ function resyncAllSlots() {
     const slot = el.querySelector('[data-hehe-slot]');
     const curEl = el.querySelector('[data-hehe-current]');
     if (!slot || !curEl || slot.classList.contains('is-rolling')) return;
-    syncSlotWidth(slot, curEl, { immediate: true });
+    syncSlotWidth(slot, curEl);
   });
 }
 
@@ -222,7 +269,7 @@ function enhanceMark(el) {
       if (!slot.classList.contains('is-rolling')) {
         applyScriptEntry(curEl, HEHE_SCRIPTS[activeIdx]);
         applyScriptEntry(nextEl, HEHE_SCRIPTS[(activeIdx + 1) % HEHE_SCRIPTS.length]);
-        syncSlotWidth(slot, curEl, { immediate: true });
+        if (slot.dataset.sized !== '1') syncSlotWidth(slot, curEl);
       }
       return true;
     }
@@ -276,7 +323,7 @@ function enhanceMark(el) {
 
   word.append(slot, dot);
   el.replaceChildren(word);
-  syncSlotWidth(slot, curEl, { immediate: true });
+  syncSlotWidth(slot, curEl);
   return true;
 }
 
@@ -358,7 +405,7 @@ export function syncRollingHeheMarks(root = typeof document !== 'undefined' ? do
   const page = hostDoc?.body?.dataset?.page || root.body?.dataset?.page || '';
   if (!rollEnabled || page === 'admin' || prefersReducedMotion()) {
     root.querySelectorAll('[data-hehe-roll="1"]').forEach(restoreElement);
-    if (page !== 'admin' && brandHeheColor) {
+    if (brandHeheColor) {
       root.querySelectorAll(TARGET_SELECTOR).forEach(applyStaticTint);
     } else {
       root.querySelectorAll('[data-hehe-tinted="1"]').forEach(restoreElement);
@@ -393,11 +440,10 @@ function stepRoll() {
     if (!slot || !curEl || !nextEl) continue;
 
     if (slot.dataset.sized !== '1') {
-      syncSlotWidth(slot, curEl, { immediate: true });
+      syncSlotWidth(slot, curEl);
     }
     applyScriptEntry(nextEl, nextEntry);
-    const nextW = measureWidth(nextEl);
-    prepared.push({ slot, curEl, nextEl, nextW });
+    prepared.push({ slot, curEl, nextEl });
   }
   if (!prepared.length) return;
 
@@ -409,13 +455,9 @@ function stepRoll() {
     rafId1 = 0;
     rafId2 = 0;
     if (!rollEnabled || typeof document === 'undefined' || document.hidden) return;
-    for (const { slot, nextW } of prepared) {
+    for (const { slot } of prepared) {
       if (!slot.isConnected) continue;
       slot.classList.add('is-rolling');
-      if (nextW > 0) {
-        slot.dataset.sized = '1';
-        slot.style.width = `${nextW.toFixed(2)}px`;
-      }
     }
 
     if (rollTimer) clearTimeout(rollTimer);
@@ -435,11 +477,6 @@ function stepRoll() {
         slot.classList.remove('is-rolling');
         applyScriptEntry(curEl, afterEntry);
         applyScriptEntry(nextEl, upcomingEntry);
-        const curW = measureWidth(curEl);
-        if (curW > 0) {
-          slot.dataset.sized = '1';
-          slot.style.width = `${curW.toFixed(2)}px`;
-        }
         void slot.offsetWidth;
         slot.classList.remove('is-resetting');
       });

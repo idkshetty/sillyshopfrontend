@@ -130,13 +130,15 @@ export function mountSitePreviewPanel(container, {
 
   function size() {
     if (disposed || !stage.isConnected) return;
-    const avail = Math.max(240, (stage.clientWidth || 720) - 24);
+    const avail = Math.max(220, (stage.clientWidth || 720) - 24);
     const width = device === 'mobile' ? 390 : 1200;
     const scale = Math.min(1, avail / width);
+    const targetH = typeof window !== 'undefined' && window.innerWidth <= 980 ? Math.min(height, 440) : height;
+    holder.classList.toggle('is-mobile-device', device === 'mobile');
     holder.style.width = `${width}px`;
-    holder.style.height = `${height / scale}px`;
+    holder.style.height = `${targetH / scale}px`;
     holder.style.transform = `scale(${scale})`;
-    stage.style.height = `${height + 24}px`;
+    stage.style.height = `${targetH + 24}px`;
   }
 
   function renderFrame() {

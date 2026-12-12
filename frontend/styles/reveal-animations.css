@@ -1283,7 +1283,7 @@ body[data-page="admin"] .underlay-menu-trigger {
   }
 }
 
-/* Multi-script rolling "hehe" brand wordmark (.cafe stays fixed) */
+/* Multi-script Magic UI Word Rotate "hehe" wordmark (.cafe stays fixed) */
 .hehe-roll-word {
   display: inline-flex;
   align-items: baseline;
@@ -1297,12 +1297,10 @@ body[data-page="admin"] .underlay-menu-trigger {
   display: inline-block;
   overflow: clip;
   vertical-align: baseline;
-  padding: 0.44em 0.08em;
-  margin: -0.44em -0.08em;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
-  transition: width 0.56s cubic-bezier(0.25, 1, 0.5, 1) 0.05s;
-  will-change: width;
+  padding: 0.42em 0.08em;
+  margin: -0.42em -0.08em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 
 .hehe-roll-strut {
@@ -1319,19 +1317,24 @@ body[data-page="admin"] .underlay-menu-trigger {
 
 .hehe-roll-item {
   position: absolute;
-  top: 0.44em;
-  left: 0.08em;
+  top: 0.42em;
+  right: 0.08em;
+  left: auto;
+  text-align: right;
   line-height: inherit;
   width: max-content;
   white-space: nowrap;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
 .hehe-roll-item::before {
   content: '\200b';
 }
 
-.hehe-roll-glyph {
+.hehe-roll-glyph,
+.site-header .brand-wordmark .hehe-roll-glyph,
+.site-footer .footer-giant-wordmark .brand-wordmark .hehe-roll-glyph,
+.footer-brand-link .hehe-roll-glyph {
   display: inline;
   font-size: calc(1em * var(--roll-scale, 1));
   vertical-align: baseline;
@@ -1339,7 +1342,10 @@ body[data-page="admin"] .underlay-menu-trigger {
   color: var(--hehe-brand-color, inherit);
 }
 
-.hehe-static-accent {
+.hehe-static-accent,
+.site-header .brand-wordmark .hehe-static-accent,
+.site-footer .footer-giant-wordmark .brand-wordmark .hehe-static-accent,
+.footer-brand-link .hehe-static-accent {
   color: var(--hehe-brand-color, inherit);
 }
 
@@ -1355,33 +1361,27 @@ body[data-page="admin"] .underlay-menu-trigger {
 .hehe-roll-item.is-current {
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  filter: blur(0);
 }
 
 .hehe-roll-item.is-incoming {
-  transform: translate3d(0, 108%, 0);
+  transform: translate3d(0, 62%, 0);
   opacity: 0;
-  filter: blur(2.5px);
 }
 
 .hehe-roll-slot.is-rolling .hehe-roll-item.is-current {
-  transform: translate3d(0, -108%, 0);
+  transform: translate3d(0, -62%, 0);
   opacity: 0;
-  filter: blur(2.5px);
   transition:
-    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.22s ease-out,
-    filter 0.26s ease-out;
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease-out;
 }
 
 .hehe-roll-slot.is-rolling .hehe-roll-item.is-incoming {
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  filter: blur(0);
   transition:
-    transform 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.11s,
-    opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.13s,
-    filter 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.11s;
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease-out 0.04s;
 }
 
 .hehe-roll-slot.is-resetting,
@@ -1392,6 +1392,7 @@ body[data-page="admin"] .underlay-menu-trigger {
 .hehe-roll-dot {
   display: inline-block;
   white-space: nowrap;
+  color: inherit;
 }
 
 /* Respect user's reduced-motion preference */

@@ -214,6 +214,9 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
  assert.equal(normalizeSettings({}).rollingBrandEnabled,true);
  assert.equal(normalizeSettings({rollingBrandEnabled:false}).rollingBrandEnabled,false);
  const formDom=parseHTML(settingsForm(DEFAULT_SETTINGS));
+ assert.equal(formDom.document.querySelectorAll('details[open]').length,0);
+ assert.equal(formDom.document.querySelectorAll('[data-settings-heading]').length,3);
+ assert.ok(formDom.document.querySelector('[data-hehe-color-status]'));
  const rollInput=formDom.document.querySelector('input[name="rollingBrandEnabled"]');
  assert.ok(rollInput);
  assert.equal(rollInput.hasAttribute('checked'),true);
@@ -222,6 +225,7 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
 
  assert.equal(DEFAULT_SETTINGS.heheColor,'');
  assert.equal(normalizeSettings({heheColor:'#C85A32'}).heheColor,'#c85a32');
+ assert.equal(normalizeSettings({heheColor:'abc'}).heheColor,'#aabbcc');
  assert.equal(normalizeSettings({heheColor:'red'}).heheColor,'');
  assert.equal(normalizeSettings({heheColor:'javascript:alert(1)'}).heheColor,'');
  const colorInput=formDom.document.querySelector('input[name="heheColor"]');
@@ -247,6 +251,15 @@ test('multi-script rolling wordmark enhances hehe.cafe while keeping .cafe fixed
   assert.equal(dom.document.querySelectorAll('.hehe-static-accent').length,0);
   assert.equal(dom.document.querySelector('.brand-wordmark').textContent,'hehe.cafe');
   setRollingHeheEnabled(true);
+  const adminDom=parseHTML('<html><body data-page="admin"><header><span class="brand-wordmark">hehe.cafe</span></header><div class="admin-layout"><span class="brand-wordmark">hehe.cafe</span></div><footer><span class="brand-wordmark">hehe.cafe</span><a class="footer-brand-link">hehe.cafe</a></footer></body></html>');
+  globalThis.document=adminDom.document;
+  setHeheBrandColor('#2c6e49');
+  syncRollingHeheMarks(adminDom.document);
+  assert.equal(adminDom.document.querySelector('header .hehe-static-accent')?.textContent,'hehe');
+  assert.equal(adminDom.document.querySelector('footer .footer-giant-wordmark, footer .brand-wordmark .hehe-static-accent')?.textContent,'hehe');
+  assert.equal(adminDom.document.querySelector('footer .footer-brand-link .hehe-static-accent')?.textContent,'hehe');
+  assert.equal(adminDom.document.querySelector('.admin-layout .hehe-static-accent'),null);
+  setHeheBrandColor('');
  }finally{
   globalThis.document=prevDoc;
  }

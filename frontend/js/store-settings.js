@@ -32,19 +32,25 @@ export const HEHE_COLOR_PRESETS = [
 ];
 
 export function heheColorControlMarkup({ color = '', inputName = 'heheColor', idPrefix = '', instant = false } = {}) {
-  const clean = /^#[0-9a-f]{6}$/i.test(String(color || '').trim()) ? String(color).trim().toLowerCase() : '';
+  let clean = String(color || '').trim();
+  if (/^[0-9a-f]{3}$/i.test(clean) || /^[0-9a-f]{6}$/i.test(clean)) clean = '#' + clean;
+  if (/^#[0-9a-f]{3}$/i.test(clean)) clean = '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+  clean = /^#[0-9a-f]{6}$/i.test(clean) ? clean.toLowerCase() : '';
   const pickerId = idPrefix ? ` id="${e(idPrefix)}-picker"` : '';
   const inputId = idPrefix ? ` id="${e(idPrefix)}-input"` : '';
   const resetId = idPrefix ? ` id="${e(idPrefix)}-reset"` : '';
   const nameAttr = inputName ? ` name="${e(inputName)}"` : '';
   return `<div class="hehe-color-control" data-hehe-color-group="${instant ? 'instant' : 'form'}">
     <div class="hehe-color-head">
-      <div><strong>Color of "hehe" only</strong><small>Only the "hehe" part uses this tint — ".cafe" stays unchanged.</small></div>
-      <span class="hehe-color-preview" aria-live="polite"><span data-hehe-color-preview${clean ? ` style="color:${e(clean)}"` : ''}>hehe</span>.cafe</span>
+      <div><strong>Color of "hehe" only</strong><small>Only "hehe" uses this tint across navbar, banner, footer &amp; loader — ".cafe" stays unchanged.</small></div>
+      <div class="hehe-color-meta">
+        <span class="hehe-color-status" data-hehe-color-status role="status" aria-live="polite"></span>
+        <span class="hehe-color-preview" aria-live="polite"><span data-hehe-color-preview${clean ? ` style="color:${e(clean)}"` : ''}>hehe</span>.cafe</span>
+      </div>
     </div>
     <div class="hehe-color-controls">
       <input type="color"${pickerId} data-hehe-color-picker value="${e(clean || '#c85a32')}" aria-label="Pick color for hehe">
-      <input type="text"${nameAttr}${inputId} data-hehe-color-input maxlength="7" autocomplete="off" spellcheck="false" placeholder="Default (auto)" value="${e(clean)}" aria-label="Hex color for hehe">
+      <input type="text"${nameAttr}${inputId} data-hehe-color-input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Default (auto)" value="${e(clean)}" aria-label="Hex color for hehe">
       <div class="hehe-color-swatches" role="group" aria-label="Preset colors for hehe">
         ${HEHE_COLOR_PRESETS.map(([hex, label]) => `<button type="button" class="hehe-color-swatch${clean === hex ? ' is-active' : ''}" data-hehe-swatch="${hex}" style="--swatch:${hex}" title="${e(label)}" aria-label="${e(label)} (${hex})"></button>`).join('')}
       </div>
@@ -510,7 +516,9 @@ export function normalizeSettings(value = {}) {
   result.aboutAdminOnly = value.aboutAdminOnly === true;
   result.storyVisible = value.storyVisible !== false;
   result.rollingBrandEnabled = value.rollingBrandEnabled !== false;
-  const rawHeheColor = String(value.heheColor || '').trim();
+  let rawHeheColor = String(value.heheColor || '').trim();
+  if (/^[0-9a-f]{3}$/i.test(rawHeheColor) || /^[0-9a-f]{6}$/i.test(rawHeheColor)) rawHeheColor = '#' + rawHeheColor;
+  if (/^#[0-9a-f]{3}$/i.test(rawHeheColor)) rawHeheColor = '#' + rawHeheColor[1] + rawHeheColor[1] + rawHeheColor[2] + rawHeheColor[2] + rawHeheColor[3] + rawHeheColor[3];
   result.heheColor = /^#[0-9a-f]{6}$/i.test(rawHeheColor) ? rawHeheColor.toLowerCase() : '';
   result.productImageStorage = value.productImageStorage === 'freeimage' ? 'freeimage' : 'firebase';
   result.backAttachmentsEnabled = value.backAttachmentsEnabled === true;
@@ -649,7 +657,8 @@ export function settingsForm(s) {
     return `<label class="field wide">${label}<input name="${e(fieldName)}" maxlength="100000" data-saved-image="${saved}" data-default-image="${e(defImg)}" data-image-url="${e(fieldName)}" placeholder="${saved ? 'Uploaded photo saved · paste URL or upload new below' : 'https://… or upload below'}" value="${saved ? '' : e(currentVal || '')}"></label>`;
   };
   return `<form id="banner-form" class="settings-note banner-editor">
-  <details class="settings-acc-card" open data-settings-sec="banner" data-settings-keywords="hero banner headline subtitle artist cta button position offset fallback image explore artworks">
+  <p class="settings-cat-heading" data-settings-heading="hero">Hero &amp; Homepage Layout</p>
+  <details class="settings-acc-card" data-settings-cat-group="hero" data-settings-sec="banner" data-settings-keywords="hero banner headline subtitle artist cta button position offset fallback image explore artworks">
     <summary class="settings-acc-sum">
       <div><strong>Homepage hero banner</strong><small>Headline, subtitle, artist link, CTA button placement &amp; fallback photo</small></div>
       ${accRight(pill(s.bannerVisible !== false))}
@@ -700,64 +709,7 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="attachments" data-settings-keywords="back attachment magnet magnetic strip sticky tape desk buddy stand bag checkout customization">
-    <summary class="settings-acc-sum">
-      <div><strong>Back attachment customization</strong><small>Let shoppers choose Magnet, Sticky Tape, or Desk Buddy Stand in Art Bag</small></div>
-      ${accRight(pill(s.backAttachmentsEnabled === true))}
-    </summary>
-    <div class="settings-acc-body">
-      <p class="small muted">When turned on, shoppers can pick Magnet, Sticky Tape, or Desk Buddy Stand directly in their bag (base price + selected add-on). Selections appear automatically inside Admin Orders &amp; invoices.</p>
-      <label class="visibility-toggle"><input type="checkbox" name="backAttachmentsEnabled" ${s.backAttachmentsEnabled===true?'checked':''}><span>Enable back attachment options on storefront bag &amp; checkout</span></label>
-      <div class="back-attach-admin-grid">
-        ${normalizeBackAttachments(s.backAttachmentOptions).map(opt => {
-          const defImg = DEFAULT_BACK_ATTACHMENTS.find(d => d.id === opt.id)?.image || opt.image;
-          const fieldName = `attach_${opt.id}_image`;
-          return `<div class="back-attach-admin-card" data-attach-row="${e(opt.id)}">
-          <div class="back-attach-admin-head">
-            <img class="back-attach-admin-thumb" data-image-preview="${e(fieldName)}" src="${e(safeImage(opt.image, defImg))}" alt="${e(opt.label)} preview">
-            <label class="visibility-toggle" style="margin:0;flex:1"><input type="checkbox" name="attach_${e(opt.id)}_enabled" ${opt.enabled!==false?'checked':''}><span>Enable ${e(opt.label)}</span></label>
-          </div>
-          <div class="form-grid" style="margin-top:8px">
-            <label class="field">Display name<input name="attach_${e(opt.id)}_label" maxlength="48" value="${e(opt.label)}"></label>
-            <label class="field">Short chip label<input name="attach_${e(opt.id)}_shortLabel" maxlength="24" value="${e(opt.shortLabel)}"></label>
-            <label class="field">Extra add-on price (₹)<input type="number" name="attach_${e(opt.id)}_price" min="0" max="5000" step="1" value="${e(opt.price)}"></label>
-            <label class="field wide">Short description<input name="attach_${e(opt.id)}_description" maxlength="160" value="${e(opt.description)}"></label>
-            ${imageUrlField('Back photo URL (swap anytime)', fieldName, opt.image, defImg)}
-            ${imageUploadRow(fieldName, isInlineImage(opt.image), defImg)}
-          </div>
-        </div>`;
-        }).join('')}
-      </div>
-    </div>
-  </details>
-
-  <details class="settings-acc-card" data-settings-sec="diy" data-settings-keywords="diy paint kit category spotlight homepage banner line art price">
-    <summary class="settings-acc-sum">
-      <div><strong>DIY Paint Kit category &amp; spotlight</strong><small>Show/hide the DIY Kit product category, filter tab &amp; homepage card</small></div>
-      ${accRight(pill(s.diyKitEnabled === true))}
-    </summary>
-    <div class="settings-acc-body">
-      <p class="small muted">Control whether DIY Paint Kit artworks, category tab, and homepage spotlight appear on the storefront. Toggle off anytime to hide all DIY Kits without deleting products.</p>
-      <label class="visibility-toggle"><input type="checkbox" name="diyKitEnabled" ${s.diyKitEnabled===true?'checked':''}><span>Enable DIY Paint Kits on storefront (show DIY Kit artworks, category tab &amp; spotlight)</span></label>
-      <div class="back-attach-admin-card" style="margin-top:10px">
-        <div class="back-attach-admin-head">
-          <img class="back-attach-admin-thumb" data-image-preview="diyKitImage" src="${e(safeImage(diy.image, DEFAULT_DIY_KIT.image))}" alt="${e(diy.title)} preview">
-          <label class="visibility-toggle" style="margin:0;flex:1"><input type="checkbox" name="diyKitShowBanner" ${diy.showHomepageBanner!==false?'checked':''}><span>Show DIY Kit spotlight banner on homepage</span></label>
-        </div>
-        <div class="form-grid" style="margin-top:8px">
-          <label class="field">Spotlight title<input name="diyKitTitle" maxlength="64" value="${e(diy.title)}"></label>
-          <label class="field">Card badge text<input name="diyKitBadge" maxlength="28" value="${e(diy.badgeText)}"></label>
-          <label class="field">Starting price hint (₹)<input type="number" name="diyKitPriceHint" min="0" max="50000" step="1" value="${e(diy.priceHint)}"></label>
-          <label class="field wide">Subtitle<input name="diyKitSubtitle" maxlength="220" value="${e(diy.subtitle)}"></label>
-          <label class="field wide">What's included line (shown on spotlight, cards &amp; product page)<input name="diyKitIncludes" maxlength="180" value="${e(diy.includesText)}"></label>
-          ${imageUrlField('Placeholder / photo URL (swap anytime)', 'diyKitImage', diy.image, DEFAULT_DIY_KIT.image)}
-          ${imageUploadRow('diyKitImage', isInlineImage(diy.image), DEFAULT_DIY_KIT.image)}
-        </div>
-      </div>
-    </div>
-  </details>
-
-  <details class="settings-acc-card" data-settings-sec="layout" data-settings-keywords="homepage section order promo blocks reorder custom section">
+  <details class="settings-acc-card" data-settings-cat-group="hero" data-settings-sec="layout" data-settings-keywords="homepage section order promo blocks reorder custom section">
     <summary class="settings-acc-sum">
       <div><strong>Homepage section order &amp; promo blocks</strong><small>Reorder sections and manage custom homepage promotional cards</small></div>
       ${accRight(`<span class="settings-status-pill is-on">${(s.promoBlocks||[]).length} promos</span>`)}
@@ -769,7 +721,49 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
+  <details class="settings-acc-card" data-settings-cat-group="hero" data-settings-sec="announcement" data-settings-keywords="announcement top bar banner text link">
+    <summary class="settings-acc-sum">
+      <div><strong>Announcement bar</strong><small>Top slim notice bar across storefront pages</small></div>
+      ${accRight(pill(s.announcementVisible === true))}
+    </summary>
+    <div class="settings-acc-body">
+      <label class="visibility-toggle"><input type="checkbox" name="announcementVisible" ${s.announcementVisible?'checked':''}><span>Announcement bar visible</span></label>
+      <div class="form-grid"><label class="field wide">Announcement text<input name="announcementText" maxlength="160" value="${e(s.announcementText)}"></label><label class="field wide">Announcement link<input name="announcementLink" maxlength="500" value="${e(s.announcementLink)}"></label></div>
+    </div>
+  </details>
+
+  <p class="settings-cat-heading" data-settings-heading="appearance">Brand &amp; Appearance</p>
+  <details class="settings-acc-card" data-settings-cat-group="appearance" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable rolling language multilingual hehe wordmark color hex tint">
+    <summary class="settings-acc-sum">
+      <div><strong>hehe colour, wordmark &amp; page visibility</strong><small>Wordmark tint, Indian script roll, About visibility &amp; mobile grid</small></div>
+      ${accRight()}
+    </summary>
+    <div class="settings-acc-body">
+      <label class="visibility-toggle"><input type="checkbox" name="aboutVisible" ${s.aboutVisible?'checked':''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label>
+      <label class="visibility-toggle"><input type="checkbox" name="aboutAdminOnly" ${s.aboutAdminOnly?'checked':''}><span>Show "About hehe.cafe" page only to admins</span></label>
+      <label class="visibility-toggle"><input type="checkbox" name="storyVisible" ${s.storyVisible!==false?'checked':''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>
+      <label class="visibility-toggle"><input type="checkbox" name="rollingBrandEnabled" ${s.rollingBrandEnabled!==false?'checked':''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label>
+      ${heheColorControlMarkup({ color: s.heheColor || '' })}
+      <div class="form-grid" style="margin-top:10px">
+        <label class="field wide">Mobile 1-per-row max width (phones &amp; closed foldables show 1 artwork per row; opened foldables &amp; tablets above this show 2 per row)
+          <select name="mobileBreakpoint">
+            ${MOBILE_BREAKPOINT_OPTIONS.map(([val, label]) => `<option value="${val}" ${mobileBp === val ? 'selected' : ''}>${e(label)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field">Meta Pixel ID (optional, for ads attribution)
+          <input name="metaPixelId" maxlength="20" inputmode="numeric" placeholder="e.g. 123456789012345" value="${e(s.metaPixelId || '')}">
+        </label>
+        <label class="field">Google Analytics 4 ID (optional)
+          <input name="ga4MeasurementId" maxlength="20" placeholder="e.g. G-XXXXXXXXXX" value="${e(s.ga4MeasurementId || '')}">
+        </label>
+        <label class="field wide">Branded social share origin (optional, requires Cloudflare Worker route or custom domain)
+          <input name="shareOrigin" type="url" maxlength="120" placeholder="e.g. https://share.hehe.cafe or https://hehe.cafe" value="${e(s.shareOrigin || '')}">
+        </label>
+      </div>
+    </div>
+  </details>
+
+  <details class="settings-acc-card" data-settings-cat-group="appearance" data-settings-sec="textures" data-settings-keywords="texture background plaster wall navbar frosty glass blur surface no texture">
     <summary class="settings-acc-sum">
       <div><strong>Page &amp; navbar textures</strong><small>Toggle page texture (2 modes), navbar style (3 modes: frosty glass, texture, none) &amp; swap texture images</small></div>
       ${accRight(`<span class="settings-status-pill is-on" data-texture-status-pill>${e(navTexMode === 'frosty' ? 'Frosty nav' : navTexMode === 'texture' ? 'Textured nav' : 'Flat nav')}</span>`)}
@@ -813,48 +807,65 @@ export function settingsForm(s) {
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="pages" data-settings-keywords="about page story section mobile grid breakpoint 1 per row foldable rolling language multilingual hehe wordmark color hex tint">
+  <p class="settings-cat-heading" data-settings-heading="features">Shopping Features &amp; Social Proof</p>
+  <details class="settings-acc-card" data-settings-cat-group="features" data-settings-sec="attachments" data-settings-keywords="back attachment magnet magnetic strip sticky tape desk buddy stand bag checkout customization">
     <summary class="settings-acc-sum">
-      <div><strong>Storefront visibility &amp; mobile grid</strong><small>About page link, story block, and mobile 1-per-row breakpoint</small></div>
-      ${accRight()}
+      <div><strong>Back attachment customization</strong><small>Let shoppers choose Magnet, Sticky Tape, or Desk Buddy Stand in Art Bag</small></div>
+      ${accRight(pill(s.backAttachmentsEnabled === true))}
     </summary>
     <div class="settings-acc-body">
-      <label class="visibility-toggle"><input type="checkbox" name="aboutVisible" ${s.aboutVisible?'checked':''}><span>Show "About hehe.cafe" page &amp; menu links on storefront</span></label>
-      <label class="visibility-toggle"><input type="checkbox" name="aboutAdminOnly" ${s.aboutAdminOnly?'checked':''}><span>Show "About hehe.cafe" page only to admins</span></label>
-      <label class="visibility-toggle"><input type="checkbox" name="storyVisible" ${s.storyVisible!==false?'checked':''}><span>Show "Welcome to hehe.cafe" story section on homepage</span></label>
-      <label class="visibility-toggle"><input type="checkbox" name="rollingBrandEnabled" ${s.rollingBrandEnabled!==false?'checked':''}><span>Roll "hehe" across Indian languages (off = normal hehe.cafe only)</span></label>
-      ${heheColorControlMarkup({ color: s.heheColor || '' })}
-      <div class="form-grid" style="margin-top:10px">
-        <label class="field wide">Mobile 1-per-row max width (phones &amp; closed foldables show 1 artwork per row; opened foldables &amp; tablets above this show 2 per row)
-          <select name="mobileBreakpoint">
-            ${MOBILE_BREAKPOINT_OPTIONS.map(([val, label]) => `<option value="${val}" ${mobileBp === val ? 'selected' : ''}>${e(label)}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field">Meta Pixel ID (optional, for ads attribution)
-          <input name="metaPixelId" maxlength="20" inputmode="numeric" placeholder="e.g. 123456789012345" value="${e(s.metaPixelId || '')}">
-        </label>
-        <label class="field">Google Analytics 4 ID (optional)
-          <input name="ga4MeasurementId" maxlength="20" placeholder="e.g. G-XXXXXXXXXX" value="${e(s.ga4MeasurementId || '')}">
-        </label>
-        <label class="field wide">Branded social share origin (optional, requires Cloudflare Worker route or custom domain)
-          <input name="shareOrigin" type="url" maxlength="120" placeholder="e.g. https://share.hehe.cafe or https://hehe.cafe" value="${e(s.shareOrigin || '')}">
-        </label>
+      <p class="small muted">When turned on, shoppers can pick Magnet, Sticky Tape, or Desk Buddy Stand directly in their bag (base price + selected add-on). Selections appear automatically inside Admin Orders &amp; invoices.</p>
+      <label class="visibility-toggle"><input type="checkbox" name="backAttachmentsEnabled" ${s.backAttachmentsEnabled===true?'checked':''}><span>Enable back attachment options on storefront bag &amp; checkout</span></label>
+      <div class="back-attach-admin-grid">
+        ${normalizeBackAttachments(s.backAttachmentOptions).map(opt => {
+          const defImg = DEFAULT_BACK_ATTACHMENTS.find(d => d.id === opt.id)?.image || opt.image;
+          const fieldName = `attach_${opt.id}_image`;
+          return `<div class="back-attach-admin-card" data-attach-row="${e(opt.id)}">
+          <div class="back-attach-admin-head">
+            <img class="back-attach-admin-thumb" data-image-preview="${e(fieldName)}" src="${e(safeImage(opt.image, defImg))}" alt="${e(opt.label)} preview">
+            <label class="visibility-toggle" style="margin:0;flex:1"><input type="checkbox" name="attach_${e(opt.id)}_enabled" ${opt.enabled!==false?'checked':''}><span>Enable ${e(opt.label)}</span></label>
+          </div>
+          <div class="form-grid" style="margin-top:8px">
+            <label class="field">Display name<input name="attach_${e(opt.id)}_label" maxlength="48" value="${e(opt.label)}"></label>
+            <label class="field">Short chip label<input name="attach_${e(opt.id)}_shortLabel" maxlength="24" value="${e(opt.shortLabel)}"></label>
+            <label class="field">Extra add-on price (₹)<input type="number" name="attach_${e(opt.id)}_price" min="0" max="5000" step="1" value="${e(opt.price)}"></label>
+            <label class="field wide">Short description<input name="attach_${e(opt.id)}_description" maxlength="160" value="${e(opt.description)}"></label>
+            ${imageUrlField('Back photo URL (swap anytime)', fieldName, opt.image, defImg)}
+            ${imageUploadRow(fieldName, isInlineImage(opt.image), defImg)}
+          </div>
+        </div>`;
+        }).join('')}
       </div>
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="announcement" data-settings-keywords="announcement top bar banner text link">
+  <details class="settings-acc-card" data-settings-cat-group="features" data-settings-sec="diy" data-settings-keywords="diy paint kit category spotlight homepage banner line art price">
     <summary class="settings-acc-sum">
-      <div><strong>Announcement bar</strong><small>Top slim notice bar across storefront pages</small></div>
-      ${accRight(pill(s.announcementVisible === true))}
+      <div><strong>DIY Paint Kit category &amp; spotlight</strong><small>Show/hide the DIY Kit product category, filter tab &amp; homepage card</small></div>
+      ${accRight(pill(s.diyKitEnabled === true))}
     </summary>
     <div class="settings-acc-body">
-      <label class="visibility-toggle"><input type="checkbox" name="announcementVisible" ${s.announcementVisible?'checked':''}><span>Announcement bar visible</span></label>
-      <div class="form-grid"><label class="field wide">Announcement text<input name="announcementText" maxlength="160" value="${e(s.announcementText)}"></label><label class="field wide">Announcement link<input name="announcementLink" maxlength="500" value="${e(s.announcementLink)}"></label></div>
+      <p class="small muted">Control whether DIY Paint Kit artworks, category tab, and homepage spotlight appear on the storefront. Toggle off anytime to hide all DIY Kits without deleting products.</p>
+      <label class="visibility-toggle"><input type="checkbox" name="diyKitEnabled" ${s.diyKitEnabled===true?'checked':''}><span>Enable DIY Paint Kits on storefront (show DIY Kit artworks, category tab &amp; spotlight)</span></label>
+      <div class="back-attach-admin-card" style="margin-top:10px">
+        <div class="back-attach-admin-head">
+          <img class="back-attach-admin-thumb" data-image-preview="diyKitImage" src="${e(safeImage(diy.image, DEFAULT_DIY_KIT.image))}" alt="${e(diy.title)} preview">
+          <label class="visibility-toggle" style="margin:0;flex:1"><input type="checkbox" name="diyKitShowBanner" ${diy.showHomepageBanner!==false?'checked':''}><span>Show DIY Kit spotlight banner on homepage</span></label>
+        </div>
+        <div class="form-grid" style="margin-top:8px">
+          <label class="field">Spotlight title<input name="diyKitTitle" maxlength="64" value="${e(diy.title)}"></label>
+          <label class="field">Card badge text<input name="diyKitBadge" maxlength="28" value="${e(diy.badgeText)}"></label>
+          <label class="field">Starting price hint (₹)<input type="number" name="diyKitPriceHint" min="0" max="50000" step="1" value="${e(diy.priceHint)}"></label>
+          <label class="field wide">Subtitle<input name="diyKitSubtitle" maxlength="220" value="${e(diy.subtitle)}"></label>
+          <label class="field wide">What's included line (shown on spotlight, cards &amp; product page)<input name="diyKitIncludes" maxlength="180" value="${e(diy.includesText)}"></label>
+          ${imageUrlField('Placeholder / photo URL (swap anytime)', 'diyKitImage', diy.image, DEFAULT_DIY_KIT.image)}
+          ${imageUploadRow('diyKitImage', isInlineImage(diy.image), DEFAULT_DIY_KIT.image)}
+        </div>
+      </div>
     </div>
   </details>
 
-  <details class="settings-acc-card" data-settings-sec="reviews" data-settings-keywords="customer reviews collector cards photos screenshots">
+  <details class="settings-acc-card" data-settings-cat-group="features" data-settings-sec="reviews" data-settings-keywords="customer reviews collector cards photos screenshots">
     <summary class="settings-acc-sum">
       <div><strong>Customer reviews gallery</strong><small>Up to 7 collector screenshots shown on the homepage</small></div>
       ${accRight(pill(s.reviewsVisible === true))}

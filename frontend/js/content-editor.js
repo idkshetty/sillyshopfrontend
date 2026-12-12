@@ -210,10 +210,12 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
   const doc=new DOMParser().parseFromString(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${e(new URL('./',document.baseURI).href)}"><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">${['shop.css','brand.css','features.css','dashboard.css','animations.css','animation-integration.css','reveal-animations.css','studio-updates.css'].map(css=>`<link rel="stylesheet" href="styles/${css}">`).join('')}<style id="preview-surface-textures">${texVarsCss}</style><style id="preview-mobile-breakpoint">${bpCss}</style><style>a,button,input,select{pointer-events:none}body{overflow-x:hidden}.site-header{position:relative}.story-copy>p{white-space:pre-line}.hehe-static-accent{color:var(--hehe-brand-color,inherit)}[data-edit-highlight="true"]{outline:3px solid #d96b43!important;outline-offset:4px!important;box-shadow:0 0 0 5px rgba(217,107,67,.28),0 0 0 2px rgba(255,255,255,.88)!important;animation:edit-pulse 1.5s ease-in-out infinite;scroll-margin-block:80px}@keyframes edit-pulse{0%,100%{box-shadow:0 0 0 4px rgba(217,107,67,.22),0 0 0 2px rgba(255,255,255,.85)}50%{box-shadow:0 0 0 9px rgba(217,107,67,.38),0 0 0 2px rgba(255,255,255,.95)}}</style></head><body data-page="${kind}" data-page-texture="${e(pageTexMode)}" data-nav-texture="${e(navTexMode)}">${settings.announcementVisible?`<div class="announcement">${e(settings.announcementText)}</div>`:''}${header}<main>${main}</main><footer id="footer" class="site-footer">${footerMarkup(c)}</footer></body></html>`,'text/html');
   applyStoreContent(c,kind,doc);
   if(heheColor){
-    doc.querySelectorAll('.brand-wordmark, .hero-banner-heading, .story-symbol > span').forEach(el=>{
-      const raw=(el.textContent||'').trim();
+    doc.querySelectorAll('.brand-wordmark, .footer-brand-link, .hero-banner-heading, .story-symbol > span').forEach(el=>{
+      const raw=(el.dataset?.heheOriginal||el.textContent||'').trim();
       const match=/^(hehe)(\.cafe)$/i.exec(raw);
       if(!match)return;
+      delete el.dataset.heheRoll;
+      delete el.dataset.heheTinted;
       const accent=doc.createElement('span');
       accent.className='hehe-static-accent';
       accent.textContent=match[1];
@@ -225,17 +227,77 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
   return '<!doctype html>'+doc.documentElement.outerHTML;
 }
 
+const EDITOR_CATEGORIES = [
+  {
+    id: 'brand-header',
+    label: 'Brand & Header',
+    sections: ['brand', 'navigation'],
+    shortcuts: [
+      ['#admin/settings?sec=pages', 'hehe colour & script roll'],
+      ['#admin/settings?sec=textures', 'Page & navbar textures']
+    ]
+  },
+  {
+    id: 'homepage',
+    label: 'Homepage & Catalogue',
+    sections: ['home', 'collections', 'sections'],
+    shortcuts: [
+      ['#admin/settings?sec=banner', 'Hero banner'],
+      ['#admin/settings?sec=layout', 'Section order & promos'],
+      ['#admin/settings?sec=announcement', 'Announcement bar'],
+      ['#admin/settings?sec=attachments', 'Back attachments'],
+      ['#admin/settings?sec=diy', 'DIY Paint Kit'],
+      ['#admin/settings?sec=reviews', 'Customer reviews']
+    ]
+  },
+  {
+    id: 'pages-footer',
+    label: 'Pages & Footer',
+    sections: ['story', 'artists', 'footer'],
+    shortcuts: []
+  },
+  {
+    id: 'account-seo',
+    label: 'Account, Legal & SEO',
+    sections: ['account', 'pages', 'consent', 'seo'],
+    shortcuts: []
+  }
+];
+
+const SECTION_HINTS = {
+  brand: 'Store name, browser title, logo & mascot images',
+  navigation: 'Top bar menu links & account label',
+  home: 'Hero intro, shop catalogue titles, search & checkout copy',
+  collections: 'Fallback category thumbnails when artwork photos are missing',
+  sections: 'Show or hide Artworks, Story & Footer blocks',
+  story: 'Homepage story section & About page heading',
+  artists: 'Artists directory eyebrow, heading & subtitle',
+  footer: 'Trust highlights, 2 link columns, locale & copyright',
+  account: 'Sign-in / create account headings, benefits & login methods',
+  pages: 'Contact, shipping, cancellation & returns, privacy, terms',
+  consent: 'Cookie preferences banner text & button labels',
+  seo: 'Search engine description & social link preview image'
+};
+
 export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=>[],settings=()=>({}),header=()=>'',artists=()=>[],onDraft=()=>{},draft:priorDraft,loadError='',pageOnly=''}) {
-  let published=normalizeContent(initial),draft=normalizeContent(priorDraft||initial),busy=false,timer,page=pageOnly||'home',device='desktop',previousPage=pageOnly||'home',lastPreviewHtml='';
+  let published=normalizeContent(initial),draft=normalizeContent(priorDraft||initial),busy=false,timer,page=pageOnly||'home',device='desktop',previousPage=pageOnly||'home',lastPreviewHtml='',activeCat='all';
   const schema=pageOnly?{pages:{label:CONTENT_SCHEMA.pages.fields[pageOnly+'Title'].value,fields:Object.fromEntries(Object.entries(CONTENT_SCHEMA.pages.fields).filter(([key])=>key===pageOnly+'Title'||key===pageOnly+'Body'))}}:CONTENT_SCHEMA;
   const fieldMarkup=(section,key,f,groupLabel)=>{const id=`content-${section}-${key}`,name=section+'.'+key,v=draft[section][key];
-    const searchMeta=e(`${f.label} ${groupLabel} ${section} ${key}`.toLowerCase());
+    const searchMeta=e(`${f.label} ${groupLabel} ${SECTION_HINTS[section]||''} ${section} ${key}`.toLowerCase());
     let inner='';
     if(f.kind==='checkbox')inner=`<label class="visibility-toggle" for="${id}"><input id="${id}" name="${name}" type="checkbox" ${v?'checked':''}><span>${e(f.label)}</span></label>`;
     else if(f.kind==='image')inner=`<label class="field" for="${id}">${e(f.label)}<input id="${id}" name="${name}" maxlength="${f.max}" data-saved-image="${isInlineImage(v)}" value="${isInlineImage(v)?'':e(v)}" placeholder="${isInlineImage(v)?'Image selected · paste a URL to replace':'https://… or choose a file below'}"></label><div class="content-image-control"><img data-image-preview="${name}" src="${e(v)}" alt="${e(f.label)} preview"><div class="content-image-actions"><label class="content-upload"><span>Upload new image</span><input type="file" data-upload="${name}" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="text-link" data-image-reset="${name}">Restore default</button></div></div>`;
     else inner=`<label class="field" for="${id}">${e(f.label)}${f.kind==='textarea'?`<textarea id="${id}" name="${name}" maxlength="${f.max}" rows="${f.max>500?5:3}">${e(v)}</textarea>`:`<input id="${id}" name="${name}" maxlength="${f.max}" value="${e(v)}">`}</label>`;
     return `<div class="content-field-item" data-search-text="${searchMeta}">${inner}</div>`;
   };
+  const groupHtml=(section,group)=>`<details class="content-group" data-section="${section}"><summary><div class="ce-group-sum-copy"><span>${e(group.label)}</span>${SECTION_HINTS[section]&&!pageOnly?`<small class="ce-group-sub">${e(SECTION_HINTS[section])}</small>`:''}</div><span class="ce-group-count">${Object.keys(group.fields).length}</span></summary><div class="content-fields">${Object.entries(group.fields).map(([key,f])=>fieldMarkup(section,key,f,group.label)).join('')}</div></details>`;
+  const categoriesMarkup = pageOnly
+    ? Object.entries(schema).map(([section,group])=>groupHtml(section,group)).join('')
+    : EDITOR_CATEGORIES.map(cat => {
+        const blocks = cat.sections.filter(sec => schema[sec]).map(sec => groupHtml(sec, schema[sec])).join('');
+        const links = cat.shortcuts.length ? `<div class="ce-cat-shortcuts" aria-label="${e(cat.label)} design settings"><span>Design settings:</span>${cat.shortcuts.map(([href, label]) => `<a class="pilot-chip" href="${href}">${e(label)} ↗</a>`).join('')}</div>` : '';
+        return `<section class="ce-cat-block" data-ce-category="${e(cat.id)}"><header class="ce-cat-head"><span>${e(cat.label)}</span></header><div class="ce-cat-groups">${blocks}</div>${links}</section>`;
+      }).join('');
   const options=previewPageOptions(artists(),products());
   const inlineOn=readInlinePref();
   const modeBarHtml = pageOnly ? '' : `<div class="admin-mode-switcher" role="navigation" aria-label="Editor workspace switcher">
@@ -244,22 +306,13 @@ export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=
   </div>`;
   const inspectorControlsHtml = pageOnly ? '' : `<div class="ce-inspector-head">
     <div class="content-search-wrap"><svg class="ce-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="content-search-input" data-content-search aria-label="Search editable fields" placeholder="Filter fields (heading, hero, footer, colour…)"></div>
-    <div class="content-section-pills" role="navigation" aria-label="Jump to text section">
-      ${Object.entries(schema).map(([section,group],idx)=>`<button type="button" class="pilot-chip${idx===0?' is-active':''}" data-content-jump="${section}">${e(group.label)}</button>`).join('')}
+    <div class="content-section-pills" role="group" aria-label="Filter by category">
+      <button type="button" class="pilot-chip is-active" data-ce-cat-btn="all">All</button>
+      ${EDITOR_CATEGORIES.map(cat=>`<button type="button" class="pilot-chip" data-ce-cat-btn="${e(cat.id)}">${e(cat.label)}</button>`).join('')}
     </div>
   </div>`;
-  const quickFeatureLinksHtml = pageOnly ? '' : `<div class="content-quick-jumps" aria-label="Quick feature shortcuts">
-    <span class="ce-jumps-label">Need layout, banners or colours?</span>
-    <div class="ce-jumps-list">
-      <a class="pilot-chip" href="#admin/settings?sec=pages">hehe colour &amp; languages</a>
-      <a class="pilot-chip" href="#admin/settings?sec=banner">Hero banner</a>
-      <a class="pilot-chip" href="#admin/settings?sec=attachments">Back attachments</a>
-      <a class="pilot-chip" href="#admin/settings?sec=diy">DIY Paint Kit</a>
-      <a class="pilot-chip" href="#admin/settings?sec=layout">Section order</a>
-      <a class="pilot-chip" href="#admin/settings?sec=reviews">Reviews</a>
-    </div>
-  </div>`;
-  root.innerHTML=`<div class="ce-studio-bar content-toolbar"><div class="ce-studio-left"><div class="ce-studio-title"><h1>${pageOnly?e(CONTENT_SCHEMA.pages.fields[pageOnly+'Title'].value):'Storefront editor'}</h1><p>${pageOnly?'Edit policy title and body with live preview.':'Click fields or click directly in the preview to edit.'}</p></div>${modeBarHtml}</div><div class="ce-studio-actions"><span class="content-save-state" role="status"></span><button type="button" class="button outline small" data-content-discard>Discard</button><button type="submit" form="content-form" class="button small">Publish changes</button></div></div>${loadError?`<p class="notice" role="alert">${e(loadError)}</p>`:''}<p class="content-message" role="status"></p><div class="content-workspace${pageOnly?' is-policy-editor':''}"><form id="content-form" class="content-form">${inspectorControlsHtml}<div class="content-crosslink-card" data-content-crosslink hidden></div>${Object.entries(schema).map(([section,group],i)=>`<details class="content-group" ${i===0?'open':''} data-section="${section}"><summary><span>${e(group.label)}</span><span class="ce-group-count">${Object.keys(group.fields).length}</span></summary><div class="content-fields">${Object.entries(group.fields).map(([key,f])=>fieldMarkup(section,key,f,group.label)).join('')}</div></details>`).join('')}${quickFeatureLinksHtml}</form><section class="content-preview" aria-label="Storefront draft preview"><div class="content-preview-toolbar"><div class="ce-preview-route-bar"><span class="ce-browser-dots" aria-hidden="true"><span></span><span></span><span></span></span><label><span class="sr-only">Preview page</span><select aria-label="Preview page">${options.map(([id,label])=>`<option value="${e(id)}">${e(label)}</option>`).join('')}</select></label></div><div class="content-devices-group">${inlineToolbarMarkup(inlineOn)}<div class="content-devices" role="group" aria-label="Preview screen size"><button type="button" data-device="desktop" aria-pressed="true">Desktop</button><button type="button" data-device="mobile" aria-pressed="false">Mobile</button></div><a class="content-preview-open-link button outline small" data-preview-live-link href="${e(hashForPreviewPage(page,products()))}">Open live ↗</a></div></div>${inlineHintMarkup(inlineOn)}<div class="content-preview-stage"><div class="content-preview-frame"><iframe title="Live storefront preview" sandbox="allow-same-origin" tabindex="-1"></iframe></div></div></section></div>`;
+  const mobileSwitchHtml = `<div class="ce-mobile-view-switch" role="tablist" aria-label="Switch editor view"><button type="button" class="is-active" data-ce-mobile-view="edit" role="tab" aria-selected="true">Fields</button><button type="button" data-ce-mobile-view="preview" role="tab" aria-selected="false">Live preview</button></div>`;
+  root.innerHTML=`<div class="ce-studio-bar content-toolbar"><div class="ce-studio-left"><div class="ce-studio-title"><h1>${pageOnly?e(CONTENT_SCHEMA.pages.fields[pageOnly+'Title'].value):'Storefront editor'}</h1><p>${pageOnly?'Edit policy title and body with live preview.':'Pick a category below to edit text, images, and page copy.'}</p></div>${modeBarHtml}</div><div class="ce-studio-actions"><span class="content-save-state" role="status"></span><button type="button" class="button outline small" data-content-discard>Discard</button><button type="submit" form="content-form" class="button small">Publish changes</button></div></div>${loadError?`<p class="notice" role="alert">${e(loadError)}</p>`:''}<p class="content-message" role="status"></p>${mobileSwitchHtml}<div class="content-workspace${pageOnly?' is-policy-editor':''}"><form id="content-form" class="content-form">${inspectorControlsHtml}<div class="content-crosslink-card" data-content-crosslink hidden></div>${categoriesMarkup}</form><section class="content-preview" aria-label="Storefront draft preview"><div class="content-preview-toolbar"><div class="ce-preview-route-bar"><span class="ce-browser-dots" aria-hidden="true"><span></span><span></span><span></span></span><label><span class="sr-only">Preview page</span><select aria-label="Preview page">${options.map(([id,label])=>`<option value="${e(id)}">${e(label)}</option>`).join('')}</select></label></div><div class="content-devices-group">${inlineToolbarMarkup(inlineOn)}<div class="content-devices" role="group" aria-label="Preview screen size"><button type="button" data-device="desktop" aria-pressed="true">Desktop</button><button type="button" data-device="mobile" aria-pressed="false">Mobile</button></div><a class="content-preview-open-link button outline small" data-preview-live-link href="${e(hashForPreviewPage(page,products()))}">Open live ↗</a></div></div>${inlineHintMarkup(inlineOn)}<div class="content-preview-stage"><div class="content-preview-frame"><iframe title="Live storefront preview" sandbox="allow-same-origin" tabindex="-1"></iframe></div></div></section></div>`;
   const form=root.querySelector('form'),notice=root.querySelector('.content-message'),state=root.querySelector('.content-save-state'),frame=root.querySelector('iframe'),stage=root.querySelector('.content-preview-stage'),holder=root.querySelector('.content-preview-frame'),liveLink=root.querySelector('[data-preview-live-link]'),searchField=root.querySelector('[data-content-search]');
   let pendingPreview=false,suppressNavUntil=0,commitTimer=null;
   const inlineControl=key=>form.elements.namedItem(key);
@@ -297,14 +350,15 @@ export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=
   function status(){state.textContent=dirty()?'● Unpublished changes':'✓ All changes published';root.querySelector('[data-content-discard]').disabled=busy||!dirty();root.querySelector('[type="submit"]').disabled=busy||!dirty()||!!loadError;}
   function size(){
     const width=device==='mobile'?390:1200;
-    const availW=Math.max(240,(stage.clientWidth||900)-28);
+    const availW=Math.max(220,(stage.clientWidth||900)-24);
     const scale=Math.min(1,availW/width);
-    const targetH=typeof window!=='undefined'?Math.max(580,Math.min(760,window.innerHeight-250)):624;
+    const isNarrow=typeof window!=='undefined'&&window.innerWidth<=980;
+    const targetH=typeof window!=='undefined'?(isNarrow?Math.max(400,Math.min(520,window.innerHeight-220)):Math.max(580,Math.min(760,window.innerHeight-250))):624;
     holder.classList.toggle('is-mobile-device',device==='mobile');
     holder.style.width=width+'px';
     holder.style.height=(targetH/scale)+'px';
     holder.style.transform=`scale(${scale})`;
-    stage.style.height=(targetH+28)+'px';
+    stage.style.height=(targetH+24)+'px';
   }
   let activeHighlight='';
   let pendingHighlightScroll=false;
@@ -366,14 +420,30 @@ export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=
   form.querySelectorAll('[data-image-reset]').forEach(button=>button.addEventListener('click',()=>{const [section,key]=button.dataset.imageReset.split('.');draft[section][key]=CONTENT_SCHEMA[section].fields[key].value;restoreFields();capture();preview();}));
   function changed(event){if(event?.target===searchField)return;capture();notice.textContent='';clearTimeout(timer);timer=setTimeout(preview,180);status();}
   function locked(value){busy=value;form.inert=value;root.querySelectorAll('.content-toolbar button').forEach(el=>el.disabled=value);status();}
-  root.querySelectorAll('[data-content-jump]').forEach(btn => btn.addEventListener('click', () => {
-    const sec = btn.dataset.contentJump;
-    root.querySelectorAll('[data-content-jump]').forEach(b => b.classList.toggle('is-active', b === btn));
-    const grp = form.querySelector(`.content-group[data-section="${CSS.escape(sec)}"]`);
-    if (grp) {
-      grp.open = true;
-      grp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const workspaceEl = root.querySelector('.content-workspace');
+  root.querySelectorAll('[data-ce-mobile-view]').forEach(btn => btn.addEventListener('click', () => {
+    const showPreview = btn.dataset.ceMobileView === 'preview';
+    workspaceEl?.classList.toggle('is-mobile-preview', showPreview);
+    root.querySelectorAll('[data-ce-mobile-view]').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (showPreview) requestAnimationFrame(size);
+  }));
+  const applyCategoryFilter = (catId = 'all') => {
+    activeCat = catId || 'all';
+    root.querySelectorAll('[data-ce-cat-btn]').forEach(b => b.classList.toggle('is-active', b.dataset.ceCatBtn === activeCat));
+    form.querySelectorAll('.ce-cat-block').forEach(block => {
+      block.hidden = activeCat !== 'all' && block.dataset.ceCategory !== activeCat;
+    });
+  };
+  root.querySelectorAll('[data-ce-cat-btn]').forEach(btn => btn.addEventListener('click', () => {
+    if (searchField && searchField.value) {
+      searchField.value = '';
+      searchField.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    applyCategoryFilter(btn.dataset.ceCatBtn || 'all');
   }));
   const crosslinkCard = root.querySelector('[data-content-crosslink]');
   const SETTINGS_HINTS = [
@@ -389,6 +459,12 @@ export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=
   if(searchField){
     searchField.addEventListener('input',()=>{
       const q=searchField.value.trim().toLowerCase();
+      if(q){
+        root.querySelectorAll('[data-ce-cat-btn]').forEach(b=>b.classList.toggle('is-active',b.dataset.ceCatBtn==='all'));
+        form.querySelectorAll('.ce-cat-block').forEach(block=>{block.hidden=false;});
+      }else{
+        applyCategoryFilter(activeCat);
+      }
       form.querySelectorAll('.content-group').forEach(group=>{
         let matches=0;
         group.querySelectorAll('.content-field-item').forEach(item=>{
@@ -400,7 +476,14 @@ export function mountContentEditor(root,initial,{onPublish,onUpload,products=()=
         });
         group.hidden=Boolean(q&&matches===0);
         if(q&&matches>0)group.open=true;
+        else if(!q)group.open=false;
       });
+      if(q){
+        form.querySelectorAll('.ce-cat-block').forEach(block=>{
+          const hasVisible=[...block.querySelectorAll('.content-group')].some(g=>!g.hidden);
+          block.hidden=!hasVisible;
+        });
+      }
       if(crosslinkCard){
         const hit=q?SETTINGS_HINTS.find(([rx])=>rx.test(q)):null;
         if(hit){

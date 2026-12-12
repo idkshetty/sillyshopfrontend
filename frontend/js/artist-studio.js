@@ -141,6 +141,7 @@ export function mountArtistStudio(root, {
           </button>`).join('')}
         ${isNew ? `<button type="button" class="artist-studio-pill is-active is-new" role="tab" aria-selected="true"><span><strong>+ ${e(draft.name || 'New Artist')}</strong><small>Unsaved page</small></span></button>` : ''}
       </div>
+      <div class="ce-mobile-view-switch" role="tablist" aria-label="Switch artist editor view"><button type="button" class="is-active" data-ce-mobile-view="edit" role="tab" aria-selected="true">Fields</button><button type="button" data-ce-mobile-view="preview" role="tab" aria-selected="false">Live preview</button></div>
       <div class="content-workspace artist-studio-workspace">
         <form id="artist-studio-form" class="artist-studio-form">
           <div class="artist-studio-toolbar">
@@ -152,7 +153,7 @@ export function mountArtistStudio(root, {
           </div>
           <p id="artist-studio-notice" class="notice" role="status"></p>
 
-          <details class="content-group" open>
+          <details class="content-group">
             <summary>Identity, URL &amp; visibility<span>5</span></summary>
             <div class="content-fields">
               <label class="field">Artist name<input name="name" required maxlength="120" value="${e(draft.name)}" placeholder="e.g. Aarav Kapoor"></label>
@@ -164,7 +165,7 @@ export function mountArtistStudio(root, {
             </div>
           </details>
 
-          <details class="content-group" open>
+          <details class="content-group">
             <summary>Page banner, photos &amp; accent theme<span>6</span></summary>
             <div class="content-fields">
               <label class="field">Banner eyebrow (optional)<input name="bannerEyebrow" maxlength="80" value="${e(draft.bannerEyebrow || '')}" placeholder="e.g. hehe.cafe · resident artist"></label>
@@ -191,7 +192,7 @@ export function mountArtistStudio(root, {
             </div>
           </details>
 
-          <details class="content-group" open>
+          <details class="content-group">
             <summary>Story, quote &amp; gallery heading<span>4</span></summary>
             <div class="content-fields">
               <label class="field">One-liner for Artists directory card<input name="oneLiner" required maxlength="220" value="${e(draft.oneLiner || '')}" placeholder="Short poetic summary shown on directory cards…"></label>
@@ -268,6 +269,19 @@ export function mountArtistStudio(root, {
     root.querySelector('#artist-add-btn').onclick = () => createBlankArtist(null);
     const dupBtn = root.querySelector('#artist-duplicate-btn');
     if (dupBtn) dupBtn.onclick = () => createBlankArtist(draft);
+    const artistWs = root.querySelector('.artist-studio-workspace');
+    root.querySelectorAll('[data-ce-mobile-view]').forEach(btn => {
+      btn.onclick = () => {
+        const showPreview = btn.dataset.ceMobileView === 'preview';
+        artistWs?.classList.toggle('is-mobile-preview', showPreview);
+        root.querySelectorAll('[data-ce-mobile-view]').forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        if (showPreview && previewController?.update) previewController.update();
+      };
+    });
 
     root.querySelectorAll('[data-pick-artist]').forEach(btn => {
       btn.onclick = () => selectArtistById(btn.dataset.pickArtist);

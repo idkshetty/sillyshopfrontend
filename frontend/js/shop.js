@@ -1394,7 +1394,7 @@ function renderAccount() {
   stopProductCarousels();
   deliveryMap?.destroy(); deliveryMap = null;
   const verifyCooldownSec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
-  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
+  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); syncRollingHeheMarks(); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
   mountProfileMap();
   if (user && !user.isAnonymous && !accountState.loaded && !accountState.loading) fetchCustomerAccount();
 }
@@ -2057,7 +2057,7 @@ async function renderAdminContent() {
   } else {
     if (!settingsReady) { host.innerHTML = settingsError ? `<p class="notice" role="alert">${e(settingsError)}</p>` : skeletonMarkup('form', 'Loading store settings…'); return; }
     settingsDirty = false;
-    host.innerHTML = `<div class="admin-title"><div><h1>Homepage &amp; banners</h1><p>Edit hero banner, back attachments, DIY Paint Kits, homepage layout, announcement bar, and customer reviews with a live preview.</p></div></div>${settingsToolbarMarkup(storeSettings)}<div class="content-workspace settings-workspace">${settingsForm(storeSettings)}<div id="settings-live-preview"></div></div>`;
+    host.innerHTML = `<div class="admin-title"><div><h1>Homepage &amp; banners</h1><p>Edit hero banner, back attachments, DIY Paint Kits, homepage layout, announcement bar, and customer reviews with a live preview.</p></div></div>${settingsToolbarMarkup(storeSettings)}<div class="ce-mobile-view-switch" role="tablist" aria-label="Switch settings view"><button type="button" class="is-active" data-ce-mobile-view="edit" role="tab" aria-selected="true">Settings</button><button type="button" data-ce-mobile-view="preview" role="tab" aria-selected="false">Live preview</button></div><div class="content-workspace settings-workspace">${settingsForm(storeSettings)}<div id="settings-live-preview"></div></div>`;
     const [{ mountReviewEditor }, { mountSitePreviewPanel }, { mountHomeLayoutEditor }, { flashControl }] = await Promise.all([
       loadReviewEditorMod(),
       loadSitePreviewMod(),
@@ -2210,7 +2210,27 @@ async function renderAdminContent() {
         }
       });
       const adminRoot = $('admin-content');
-      const applySettingsCat = (catKey = 'all') => {
+      const settingsWs = adminRoot.querySelector('.settings-workspace');
+      adminRoot.querySelectorAll('[data-ce-mobile-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const showPreview = btn.dataset.ceMobileView === 'preview';
+          settingsWs?.classList.toggle('is-mobile-preview', showPreview);
+          adminRoot.querySelectorAll('[data-ce-mobile-view]').forEach(b => {
+            const on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+          if (showPreview) settingsPreviewController?.update?.();
+        });
+      });
+      const syncSettingsHeadings = () => {
+        bannerFormEl.querySelectorAll('[data-settings-heading]').forEach(hd => {
+          const grp = hd.dataset.settingsHeading;
+          const anyVisible = [...bannerFormEl.querySelectorAll(`.settings-acc-card[data-settings-cat-group="${CSS.escape(grp)}"]`)].some(c => !c.hidden);
+          hd.hidden = !anyVisible;
+        });
+      };
+      const applySettingsCat = (catKey = 'all', { openMatch = true } = {}) => {
         adminRoot.querySelectorAll('[data-settings-cat]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.settingsCat === catKey));
         const cards = [...bannerFormEl.querySelectorAll('.settings-acc-card')];
         if (catKey === 'all') {
@@ -2218,13 +2238,15 @@ async function renderAdminContent() {
             card.hidden = false;
             card.removeAttribute('name');
           });
+          syncSettingsHeadings();
           return;
         }
         cards.forEach(card => {
           const match = card.dataset.settingsSec === catKey;
           card.hidden = !match;
-          if (match) card.open = true;
+          if (match && openMatch) card.open = true;
         });
+        syncSettingsHeadings();
       };
       const settingsSearch = adminRoot.querySelector('[data-settings-search]');
       if (settingsSearch) {
@@ -2232,6 +2254,7 @@ async function renderAdminContent() {
           const q = settingsSearch.value.trim().toLowerCase();
           adminRoot.querySelectorAll('[data-settings-cat]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.settingsCat === 'all'));
           if (!q) {
+            bannerFormEl.querySelectorAll('.settings-acc-card').forEach(c => { c.open = false; });
             applySettingsCat('all');
             return;
           }
@@ -2242,6 +2265,7 @@ async function renderAdminContent() {
             card.hidden = !hit;
             if (hit) card.open = true;
           });
+          syncSettingsHeadings();
         });
       }
       adminRoot.querySelectorAll('[data-settings-cat]').forEach(btn => {
@@ -2988,7 +3012,7 @@ function render() {
   syncPageLoadingScreen({ page, isFullPageSkeleton: Boolean($('main').querySelector('[data-full-page-loading="true"]')) });
   const curRoute = route();
   const usePathUrl = !location.hash && location.pathname !== '/' && location.pathname !== '/index.html';
-  applyAboutPageVisibility(); applyMobileBreakpoint(); applyStoreContent(siteContent, page); applyRouteSEO({ page, id: curRoute.id, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), content: siteContent, reviews: publicReviews, usePathUrl }); trackPixelPageView(location.pathname + (location.hash || ''), document.title); decorateCartButtons(); syncInBagButtons(); syncStockRefreshBar(); startStockClockTicker(); stopReviews = mountReviews(); stopHeroBanner = mountHeroBanner(); mountLogout(); syncAdminOrdersLivePoll();
+  applyAboutPageVisibility(); applyMobileBreakpoint(); applyStoreContent(siteContent, page); syncRollingHeheMarks(); applyRouteSEO({ page, id: curRoute.id, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), content: siteContent, reviews: publicReviews, usePathUrl }); trackPixelPageView(location.pathname + (location.hash || ''), document.title); decorateCartButtons(); syncInBagButtons(); syncStockRefreshBar(); startStockClockTicker(); stopReviews = mountReviews(); stopHeroBanner = mountHeroBanner(); mountLogout(); syncAdminOrdersLivePoll();
   if (page === 'home' || page === 'shop') stopArtistPrompt = mountArtistScrollPrompt({ dismissed: artistPromptDismissed, onDismiss: () => { artistPromptDismissed = true; } });
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();
@@ -4048,16 +4072,23 @@ document.addEventListener('submit', async event => {
   }
 });
 document.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.target.id === 'cart-promo-input' || event.target.id === 'checkout-promo-input')) { event.preventDefault(); event.target.closest('.promo-code-box')?.querySelector('[data-action="apply-promo"]')?.click(); } });
-function syncHeheColorGroup(groupEl, rawColor) {
-  if (!groupEl) return '';
-  const cleaned = /^#[0-9a-f]{6}$/i.test(String(rawColor || '').trim()) ? String(rawColor).trim().toLowerCase() : '';
+function parseHeheHex(raw) {
+  let clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (/^[0-9a-f]{3}$/i.test(clean) || /^[0-9a-f]{6}$/i.test(clean)) clean = '#' + clean;
+  if (/^#[0-9a-f]{3}$/i.test(clean)) clean = '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+  return /^#[0-9a-f]{6}$/i.test(clean) ? clean.toLowerCase() : null;
+}
+function syncHeheColorGroup(groupEl, rawColor, { forceInput = false } = {}) {
+  if (!groupEl) return null;
+  const cleaned = parseHeheHex(rawColor);
+  if (cleaned === null) return null;
   const picker = groupEl.querySelector('[data-hehe-color-picker]');
   const hexInput = groupEl.querySelector('[data-hehe-color-input]');
   const preview = groupEl.querySelector('[data-hehe-color-preview]');
   const resetBtn = groupEl.querySelector('[data-hehe-color-reset]');
   if (picker) picker.value = cleaned || '#c85a32';
-  if (hexInput && hexInput !== document.activeElement) hexInput.value = cleaned;
-  else if (hexInput && cleaned) hexInput.value = cleaned;
+  if (hexInput && (forceInput || hexInput !== document.activeElement)) hexInput.value = cleaned;
   if (preview) {
     if (cleaned) preview.style.color = cleaned;
     else preview.style.removeProperty('color');
@@ -4068,17 +4099,50 @@ function syncHeheColorGroup(groupEl, rawColor) {
   if (resetBtn) resetBtn.disabled = !cleaned;
   return cleaned;
 }
+let heheColorSaveSeq = 0;
 async function persistInstantHeheColor(groupEl, rawColor) {
   if (!isAdmin) return;
-  const nextHex = syncHeheColorGroup(groupEl, rawColor);
-  const hexInput = groupEl?.querySelector('[data-hehe-color-input]');
-  if (hexInput) hexInput.value = nextHex;
+  const parsed = parseHeheHex(rawColor);
+  const statusEl = groupEl?.querySelector('[data-hehe-color-status]');
+  if (parsed === null) {
+    syncHeheColorGroup(groupEl, storeSettings.heheColor || '', { forceInput: true });
+    if (statusEl) {
+      statusEl.className = 'hehe-color-status is-error';
+      statusEl.textContent = 'Enter a 6-digit hex (e.g. #c85a32)';
+    }
+    return;
+  }
+  const nextHex = syncHeheColorGroup(groupEl, parsed, { forceInput: true });
+  setHeheBrandColor(nextHex);
+  const prevHex = storeSettings.heheColor || '';
+  if (nextHex === prevHex) {
+    if (statusEl) {
+      statusEl.className = 'hehe-color-status';
+      statusEl.textContent = '';
+    }
+    return;
+  }
   storeSettings = normalizeSettings({ ...storeSettings, heheColor: nextHex });
-  applyStoreBanners();
+  writeAboutCache({ content: siteContent, products: visible(), artists: mergeArtistsWithProducts(artists, products, { includeHidden: false }), settings: storeSettings, isAdmin });
+  const seq = ++heheColorSaveSeq;
+  if (statusEl) {
+    statusEl.className = 'hehe-color-status';
+    statusEl.textContent = 'Saving…';
+  }
   try {
-    await withSavingOverlay('Updating hehe color…', () => store.saveSettings(storeSettings));
+    await store.saveSettings(storeSettings);
+    if (seq !== heheColorSaveSeq) return;
+    if (statusEl) {
+      statusEl.className = 'hehe-color-status is-saved';
+      statusEl.textContent = nextHex ? `Saved ${nextHex}` : 'Reset to default';
+    }
     toast(nextHex ? `Set "hehe" color to ${nextHex} (.cafe stays unchanged).` : 'Reset "hehe" color to default.');
   } catch (error) {
+    if (seq !== heheColorSaveSeq) return;
+    if (statusEl) {
+      statusEl.className = 'hehe-color-status is-error';
+      statusEl.textContent = store.friendlyError(error);
+    }
     toast(store.friendlyError(error));
   }
 }
@@ -4089,14 +4153,14 @@ document.addEventListener('click', event => {
   const groupEl = (swatch || resetBtn).closest('[data-hehe-color-group]');
   if (!groupEl) return;
   const nextVal = swatch ? swatch.dataset.heheSwatch : '';
-  syncHeheColorGroup(groupEl, nextVal);
-  const hexInput = groupEl.querySelector('[data-hehe-color-input]');
-  if (hexInput) hexInput.value = nextVal;
+  const cleaned = syncHeheColorGroup(groupEl, nextVal, { forceInput: true });
+  if (cleaned === null) return;
+  setHeheBrandColor(cleaned);
   if (groupEl.dataset.heheColorGroup === 'form') {
     settingsDirty = true;
     settingsPreviewController?.update();
   } else if (groupEl.dataset.heheColorGroup === 'instant') {
-    void persistInstantHeheColor(groupEl, nextVal);
+    void persistInstantHeheColor(groupEl, cleaned);
   }
 });
 document.addEventListener('input', event => {
@@ -4116,9 +4180,8 @@ document.addEventListener('input', event => {
   const colorCtrl = event.target.closest('[data-hehe-color-group]');
   if (colorCtrl) {
     if (event.target.matches('[data-hehe-color-picker]')) {
-      const nextHex = syncHeheColorGroup(colorCtrl, event.target.value);
-      const hexInput = colorCtrl.querySelector('[data-hehe-color-input]');
-      if (hexInput) hexInput.value = nextHex;
+      const nextHex = syncHeheColorGroup(colorCtrl, event.target.value, { forceInput: true });
+      if (nextHex !== null) setHeheBrandColor(nextHex);
       if (colorCtrl.dataset.heheColorGroup === 'form') {
         settingsDirty = true;
         settingsPreviewController?.update();
@@ -4126,9 +4189,11 @@ document.addEventListener('input', event => {
       return;
     }
     if (event.target.matches('[data-hehe-color-input]')) {
-      const val = String(event.target.value || '').trim();
-      if (!val || /^#[0-9a-f]{6}$/i.test(val)) {
-        syncHeheColorGroup(colorCtrl, val);
+      const cleaned = syncHeheColorGroup(colorCtrl, event.target.value, { forceInput: false });
+      const statusEl = colorCtrl.querySelector('[data-hehe-color-status]');
+      if (cleaned !== null) {
+        setHeheBrandColor(cleaned);
+        if (statusEl) { statusEl.className = 'hehe-color-status'; statusEl.textContent = ''; }
         if (colorCtrl.dataset.heheColorGroup === 'form') {
           settingsDirty = true;
           settingsPreviewController?.update();
@@ -4141,8 +4206,21 @@ document.addEventListener('input', event => {
 document.addEventListener('change', async event => {
   const t = event.target;
   const colorCtrl = t.closest('[data-hehe-color-group]');
-  if (colorCtrl && colorCtrl.dataset.heheColorGroup === 'instant' && (t.matches('[data-hehe-color-picker]') || t.matches('[data-hehe-color-input]'))) {
-    await persistInstantHeheColor(colorCtrl, t.value);
+  if (colorCtrl && (t.matches('[data-hehe-color-picker]') || t.matches('[data-hehe-color-input]'))) {
+    if (colorCtrl.dataset.heheColorGroup === 'instant') {
+      await persistInstantHeheColor(colorCtrl, t.value);
+    } else if (colorCtrl.dataset.heheColorGroup === 'form') {
+      const parsed = parseHeheHex(t.value);
+      if (parsed === null) {
+        syncHeheColorGroup(colorCtrl, storeSettings.heheColor || '', { forceInput: true });
+        setHeheBrandColor(storeSettings.heheColor || '');
+      } else {
+        const clean = syncHeheColorGroup(colorCtrl, parsed, { forceInput: true });
+        setHeheBrandColor(clean);
+      }
+      settingsDirty = true;
+      settingsPreviewController?.update();
+    }
     return;
   }
   if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
