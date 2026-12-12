@@ -6439,10 +6439,6 @@ strong {
   vertical-align: baseline;
 }
 
-.transition-logo__svg.hehe-scribble-wordmark {
-  animation: none;
-}
-
 .hehe-roll-slot {
   position: relative;
   box-sizing: content-box;

@@ -4540,6 +4540,13 @@ body[data-product-wash="true"] {
   transition: opacity .56s cubic-bezier(.22, 1, .36, 1), transform .56s cubic-bezier(.22, 1, .36, 1)
 }
 
+.product-immersive-page.is-wash-exiting {
+  opacity: 0;
+  transform: translateY(18px) scale(.985);
+  pointer-events: none;
+  transition: opacity .3s cubic-bezier(.22, 1, .36, 1), transform .3s cubic-bezier(.22, 1, .36, 1)
+}
+
 .product-immersive-hero {
   padding: 14px 0 64px;
   background: linear-gradient(180deg, var(--art-accent, #f3cfa8) 0%, var(--art-accent, #f3cfa8) 84%, #faf8f5 100%);

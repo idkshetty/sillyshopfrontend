@@ -207,11 +207,11 @@ body[data-nav-texture="none"] .mobile-menu {
 }
 
 /* Smooth route view transition + native View Transitions API polish */
-body:not([data-page="admin"]) .site-header {
+body:not([data-page="admin"]):not(.is-underlay-nav-open):not(.is-route-switching) .site-header {
   view-transition-name: site-header;
 }
 
-body:not([data-page="admin"]) #main {
+body:not([data-page="admin"]):not(.is-underlay-nav-open):not(.is-route-switching) #main {
   view-transition-name: main-content;
 }
 
@@ -220,38 +220,65 @@ body:not([data-page="admin"]) #main {
   animation: none;
 }
 
-::view-transition-group(site-header) {
-  z-index: 40;
+::view-transition-group(site-header),
+::view-transition-group(main-content) {
   animation: none;
 }
 
+::view-transition-group(site-header) {
+  z-index: 40;
+}
+
 ::view-transition-old(main-content) {
-  animation: hehe-vt-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: hehe-vt-out 0.2s ease-out both;
 }
 
 ::view-transition-new(main-content) {
-  animation: hehe-vt-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+  animation: hehe-vt-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
 }
 
 @keyframes hehe-vt-out {
   from {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.994);
+    transform: translate3d(0, -8px, 0);
   }
 }
 
 @keyframes hehe-vt-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.992);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+body.is-route-switching #main,
+body.is-route-switching #footer {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+#main.is-route-entering {
+  animation: hehe-route-enter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hehe-route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -1019,9 +1046,9 @@ body.is-underlay-nav-open {
   min-height: 100dvh;
   background: var(--paper, #faf8f5);
   transition:
-    transform 0.62s var(--underlay-ease),
-    border-radius 0.62s var(--underlay-ease),
-    box-shadow 0.62s var(--underlay-ease);
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.46s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 

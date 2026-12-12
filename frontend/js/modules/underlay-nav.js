@@ -58,7 +58,7 @@ export function openUnderlayNav() {
   triggers.forEach(btn => btn.setAttribute('aria-expanded', 'true'));
 }
 
-export function closeUnderlayNav({ restoreFocus = false } = {}) {
+export function closeUnderlayNav({ restoreFocus = false, immediateOriginClear = false } = {}) {
   const { nav, stage, triggers } = getElements();
   if (!nav || !stage) return;
   const wasOpen = isOpen || document.body.classList.contains('is-underlay-nav-open');
@@ -70,12 +70,17 @@ export function closeUnderlayNav({ restoreFocus = false } = {}) {
   nav.setAttribute('inert', '');
   triggers.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
 
-  if (wasOpen) {
+  if (wasOpen || immediateOriginClear) {
     if (clearOriginTimer) clearTimeout(clearOriginTimer);
-    clearOriginTimer = setTimeout(() => {
+    if (immediateOriginClear) {
       clearOriginTimer = 0;
-      if (!isOpen && stage.isConnected) stage.style.transformOrigin = '';
-    }, 660);
+      if (stage.isConnected) stage.style.transformOrigin = '';
+    } else {
+      clearOriginTimer = setTimeout(() => {
+        clearOriginTimer = 0;
+        if (!isOpen && stage.isConnected) stage.style.transformOrigin = '';
+      }, 500);
+    }
   }
 
   if (restoreFocus) {
@@ -112,7 +117,7 @@ export function initUnderlayNav() {
 
   const onNavClick = event => {
     const link = event.target.closest('a[href^="#"]');
-    if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    if (link && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       closeUnderlayNav();
     }
   };

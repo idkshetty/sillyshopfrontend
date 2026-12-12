@@ -160,6 +160,7 @@
   line-height: 1.1;
   color: inherit;
   -webkit-font-smoothing: antialiased;
+  animation: heheScribbleWiggle 0.3s steps(2, end) infinite;
 }
 
 .hehe-scribble-screen__wordmark .hehe-scribble-wordmark {
@@ -219,19 +220,19 @@
 }
 
 .hehe-scribble-screen.is-leaving .hehe-scribble-screen__path {
-  animation: heheScribbleUnDraw 1.45s cubic-bezier(0.75, 0.15, 0.15, 1) forwards;
+  animation: heheScribbleUnDraw 1.25s cubic-bezier(0.65, 0.05, 0.2, 1) forwards;
 }
 
 .hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__backdrop {
-  transition-duration: 0.65s;
+  transition-duration: 0.85s;
 }
 
 .hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__logo {
-  transition: opacity 0.18s ease 0.16s;
+  transition: opacity 0.22s ease 0.22s;
 }
 
 .hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__path {
-  animation-duration: 0.72s;
+  animation-duration: 0.95s;
 }
 
 @media (max-width: 760px) {

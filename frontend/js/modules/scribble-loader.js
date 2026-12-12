@@ -23,6 +23,7 @@ export function scribbleInlineMarkup({ label = 'Loading…', size = 'md', captio
 let hideTimer = 0;
 let transitionFallbackTimer = 0;
 let transitionHold = false;
+let leaveRafToken = 0;
 const FROM_ABOUT_KEY = 'hehe_from_about_ts';
 
 if (typeof window !== 'undefined') {
@@ -51,6 +52,7 @@ export function isScribbleTransitionHeld() {
 export function showFullPageScribbleLoader(caption = '') {
   const el = getLoaderEl();
   if (!el) return;
+  leaveRafToken += 1;
   if (hideTimer) {
     clearTimeout(hideTimer);
     hideTimer = 0;
@@ -69,6 +71,7 @@ export function showFullPageScribbleLoader(caption = '') {
 
 export function enterScribbleTransition({ maxHoldMs = 3500 } = {}) {
   transitionHold = true;
+  leaveRafToken += 1;
   if (transitionFallbackTimer) {
     clearTimeout(transitionFallbackTimer);
     transitionFallbackTimer = 0;
@@ -109,14 +112,16 @@ export function releaseScribbleTransition({ fast = true, immediate = false } = {
   dismissFullPageScribbleLoader({
     immediate,
     fast,
-    durationMs: fast ? 760 : 1500,
+    durationMs: fast ? 1050 : 1350,
   });
 }
 
-export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 1500, fast = false } = {}) {
+export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 1350, fast = false } = {}) {
   setLoaderRollActive(false);
   const el = getLoaderEl();
   if (!el || el.hidden) return;
+  leaveRafToken += 1;
+  const token = leaveRafToken;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   if (immediate || reduced) {
     if (hideTimer) {
@@ -128,19 +133,49 @@ export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 
     el.setAttribute('aria-hidden', 'true');
     return;
   }
-  const wasEntering = el.classList.contains('is-entering');
-  if (el.classList.contains('is-leaving') && !wasEntering) return;
-  el.classList.remove('is-entering');
-  if (wasEntering) void el.offsetWidth;
-  el.classList.toggle('is-fast', Boolean(fast));
-  el.classList.add('is-leaving');
-  if (hideTimer) clearTimeout(hideTimer);
-  hideTimer = window.setTimeout(() => {
-    hideTimer = 0;
-    el.hidden = true;
-    el.classList.remove('is-leaving', 'is-entering', 'is-fast');
-    el.setAttribute('aria-hidden', 'true');
-  }, durationMs);
+  if (el.classList.contains('is-leaving') && !el.classList.contains('is-entering')) return;
+
+  const beginLeave = () => {
+    if (token !== leaveRafToken || !el.isConnected || el.hidden) return;
+    const wasEntering = el.classList.contains('is-entering');
+    el.classList.remove('is-entering');
+    if (wasEntering) void el.offsetWidth;
+    el.classList.toggle('is-fast', Boolean(fast));
+    el.classList.add('is-leaving');
+
+    const finishLeave = () => {
+      if (token !== leaveRafToken) return;
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+      }
+      el.hidden = true;
+      el.classList.remove('is-leaving', 'is-entering', 'is-fast');
+      el.setAttribute('aria-hidden', 'true');
+    };
+
+    const pathEl = el.querySelector('.hehe-scribble-screen__path');
+    if (pathEl) {
+      const onEnd = (ev) => {
+        if (ev.target !== pathEl) return;
+        pathEl.removeEventListener('animationend', onEnd);
+        finishLeave();
+      };
+      pathEl.addEventListener('animationend', onEnd);
+    }
+
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(finishLeave, durationMs + 240);
+  };
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      if (token !== leaveRafToken) return;
+      requestAnimationFrame(beginLeave);
+    });
+  } else {
+    beginLeave();
+  }
 }
 
 export function syncPageLoadingScreen({ page = 'home', isFullPageSkeleton = false } = {}) {
@@ -160,5 +195,5 @@ export function syncPageLoadingScreen({ page = 'home', isFullPageSkeleton = fals
       }
     }
   } catch {}
-  dismissFullPageScribbleLoader(fast ? { fast: true, durationMs: 760 } : {});
+  dismissFullPageScribbleLoader(fast ? { fast: true, durationMs: 1050 } : {});
 }
