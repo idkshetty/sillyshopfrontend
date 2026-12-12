@@ -14,7 +14,7 @@ function formatTime(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata' });
+  return `${d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata' })} IST`;
 }
 
 function labelForStatus(status) {
@@ -70,7 +70,7 @@ function renderPayload(payload) {
     pill90.textContent = `Uptime: ${Number(payload.overall90dUptime).toFixed(2)}% · ${totalChecks} ${totalChecks === 1 ? 'check' : 'checks'}`;
   }
   if (legendNoteEl && trackedDays > 0 && stats.sinceDate) {
-    legendNoteEl.textContent = `${trackedDays} tracked ${trackedDays === 1 ? 'day' : 'days'} since ${stats.sinceDate} · Green: operational · Amber: degraded · Red: outage · Grey: no samples`;
+    legendNoteEl.textContent = `${trackedDays} tracked ${trackedDays === 1 ? 'day' : 'days'} since ${stats.sinceDate} (IST) · Green: operational · Amber: degraded · Red: outage · Grey: no samples`;
   }
 
   checkedEl.textContent = `Last checked: ${formatTime(payload?.checkedAt)}`;
@@ -79,8 +79,8 @@ function renderPayload(payload) {
   const days = Array.isArray(payload?.uptimeDays) ? payload.uptimeDays : [];
   barsEl.innerHTML = days.map(day => {
     const tip = day.uptimePct === null
-      ? `${day.date}: No samples recorded`
-      : `${day.date}: ${Number(day.uptimePct).toFixed(2)}% uptime (${day.checks} ${day.checks === 1 ? 'check' : 'checks'})`;
+      ? `${day.date} (IST): No samples recorded`
+      : `${day.date} (IST): ${Number(day.uptimePct).toFixed(2)}% uptime (${day.checks} ${day.checks === 1 ? 'check' : 'checks'})`;
     return `<div class="history-bar is-${escapeHtml(day.status || 'no_data')}" role="listitem" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"></div>`;
   }).join('');
 

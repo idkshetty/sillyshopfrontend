@@ -298,7 +298,7 @@ export function pilotFunnelAndBreakdownsMarkup(traffic = {}) {
 export function pilotRecentClicksMarkup(recentClicks = []) {
   const rows = Array.isArray(recentClicks) ? recentClicks : [];
   if (!rows.length) return '<p class="pilot-muted">No clicks recorded in this selected time window.</p>';
-  const fmtClock = ts => ts ? new Date(Number(ts)).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+  const fmtClock = ts => ts ? `${new Date(Number(ts)).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })} IST` : '—';
   return `<div class="pilot-table-scroll table-wrap mgr-table-wrap"><table class="mgr-table pilot-log-table">
     <thead><tr><th>Time</th><th>IP / City</th><th>Signal</th><th>Target &amp; Action</th><th>Section · Page</th></tr></thead>
     <tbody>${rows.slice(0, 40).map(c => {
@@ -321,7 +321,7 @@ export function pilotRecentClicksMarkup(recentClicks = []) {
 export function pilotVisitorsLogMarkup(visitorsLog = []) {
   const rows = Array.isArray(visitorsLog) ? visitorsLog : [];
   if (!rows.length) return '<p class="pilot-muted">No visitors recorded in this selected time window.</p>';
-  const fmtTime = ts => ts ? new Date(Number(ts)).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+  const fmtTime = ts => ts ? `${new Date(Number(ts)).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })} IST` : '—';
   return `<div class="pilot-table-scroll mgr-table-wrap table-wrap"><table class="mgr-table pilot-log-table">
     <thead><tr><th>IP &amp; Network</th><th>Location</th><th>In Time</th><th>Out Time</th><th>Dwell / Span</th><th>Scroll</th><th>Clicks (Major)</th><th>Tech</th><th>Source / UTM</th><th>Entry → Exit</th></tr></thead>
     <tbody>${rows.map(v => {
@@ -488,7 +488,7 @@ export function pilotSystemHealthMarkup(health = null, { loading = false, error 
   return `<div class="pilot-health-head">
       <div>
         <h2>Live System Health <span class="pilot-stock-pill ${overallClass}">${escHtml(overallLabel)} · ${escHtml(uptimeVal)}</span></h2>
-        <p class="small muted">Runtime: ${escHtml(health.runtime || 'API')} · Checked ${health.checkedAt ? escHtml(new Date(health.checkedAt).toLocaleTimeString('en-IN')) : 'just now'}</p>
+        <p class="small muted">Runtime: ${escHtml(health.runtime || 'API')} · Checked ${health.checkedAt ? escHtml(`${new Date(health.checkedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })} IST`) : 'just now'}</p>
       </div>
       <div class="pilot-chip-group">
         <button type="button" class="pilot-chip" data-na-health-refresh ${loading ? 'disabled' : ''}>${loading ? 'Checking…' : 'Run live check ↻'}</button>
