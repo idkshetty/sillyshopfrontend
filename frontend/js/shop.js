@@ -247,11 +247,19 @@ function writeSavedSurfaceTextures(s = storeSettings) {
     }));
   } catch { }
 }
+function resolveCssAssetUrl(src = '') {
+  const clean = String(src || '').trim();
+  if (!clean || /^https?:|^data:/i.test(clean)) return clean;
+  try {
+    if (typeof document === 'object' && document.baseURI) return new URL(clean, document.baseURI).href;
+  } catch {}
+  return clean;
+}
 function applySurfaceTextures(s = storeSettings) {
   const pageMode = s?.pageTextureMode === 'none' ? 'none' : 'texture';
   const navMode = ['frosty', 'texture', 'none'].includes(s?.navbarTextureMode) ? s.navbarTextureMode : 'frosty';
-  const pageImg = safeImage(s?.pageTextureImage, DEFAULT_SETTINGS.pageTextureImage);
-  const navImg = safeImage(s?.navbarTextureImage, DEFAULT_SETTINGS.navbarTextureImage);
+  const pageImg = resolveCssAssetUrl(safeImage(s?.pageTextureImage, DEFAULT_SETTINGS.pageTextureImage));
+  const navImg = resolveCssAssetUrl(safeImage(s?.navbarTextureImage, DEFAULT_SETTINGS.navbarTextureImage));
   document.body.dataset.pageTexture = pageMode;
   document.body.dataset.navTexture = navMode;
   document.documentElement.style.setProperty('--page-texture-url', `url("${String(pageImg).replace(/"/g, '\\"')}")`);

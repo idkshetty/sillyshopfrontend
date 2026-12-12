@@ -202,8 +202,9 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
   const bpCss=mobileGridBreakpointCss(settings?.mobileBreakpoint);
   const pageTexMode=settings?.pageTextureMode==='none'?'none':'texture';
   const navTexMode=['frosty','texture','none'].includes(settings?.navbarTextureMode)?settings.navbarTextureMode:'frosty';
-  const pageTexImg=safeImage(settings?.pageTextureImage,'assets/bg-wall-texture.webp');
-  const navTexImg=safeImage(settings?.navbarTextureImage,'assets/bg-wall-texture.webp');
+  const resolvePreviewAsset=src=>{const clean=String(src||'').trim();if(!clean||/^https?:|^data:/i.test(clean))return clean;try{if(typeof document==='object'&&document.baseURI)return new URL(clean,document.baseURI).href;}catch{}return clean;};
+  const pageTexImg=resolvePreviewAsset(safeImage(settings?.pageTextureImage,'assets/bg-wall-texture.webp'));
+  const navTexImg=resolvePreviewAsset(safeImage(settings?.navbarTextureImage,'assets/bg-wall-texture.webp'));
   const rawHeheColor=String(settings?.heheColor||'').trim();
   const heheColor=/^#[0-9a-f]{6}$/i.test(rawHeheColor)?rawHeheColor.toLowerCase():'';
   const texVarsCss=`:root{--page-texture-url:url("${String(pageTexImg).replace(/"/g,'\\"')}");--nav-texture-url:url("${String(navTexImg).replace(/"/g,'\\"')}");${heheColor?`--hehe-brand-color:${heheColor};`:''}}`;
