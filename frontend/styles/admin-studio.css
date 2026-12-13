@@ -282,6 +282,7 @@ body[data-page="admin"] #main {
   border-color: #161513;
 }
 
+.admin-sidebar-quick-links .admin-manager-link,
 .admin-sidebar-quick-links .admin-env-toggle {
   grid-column: 1 / -1;
 }

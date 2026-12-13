@@ -107,6 +107,7 @@ export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logou
       <div class="admin-sidebar-quick-links">
         <button type="button" class="admin-tab admin-preview-trigger" data-action="open-site-preview"><span>Site preview</span><span aria-hidden="true">👁</span></button>
         <a class="admin-tab" href="#home">Live store ↗</a>
+        <a class="admin-tab admin-manager-link" href="manager/x7k9m4p2v8q3w6r5t1y8z4n9c7b2f5h8/"><span>Chain Manager</span><span aria-hidden="true">↗</span></a>
         <button type="button" class="admin-tab admin-env-toggle ${testMode ? 'is-test-on' : ''}" data-action="toggle-test-mode" ${lockedTestHost ? 'disabled title="Running on testbench host"' : 'title="Switch this browser between Production and Testbench Worker"'}><span>${testMode ? 'Test mode: ON' : 'Test mode'}</span></button>
       </div>
       ${logoutHtml}

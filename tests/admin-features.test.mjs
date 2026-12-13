@@ -237,4 +237,7 @@ test('reformed adminSidebarMarkup renders studio brand header, section filter, S
   assert.equal(doc.querySelectorAll('.admin-nav .admin-tab svg.admin-nav-icon').length, 16);
   assert.equal(doc.querySelector('.admin-tab.active')?.getAttribute('data-tab'), 'content');
   assert.equal(doc.querySelector('#admin-orders-badge')?.textContent, '4');
+  const managerLink = doc.querySelector('.admin-manager-link');
+  assert.equal(managerLink?.getAttribute('href'), 'manager/x7k9m4p2v8q3w6r5t1y8z4n9c7b2f5h8/');
+  assert.match(managerLink?.textContent || '', /Chain Manager/);
 });

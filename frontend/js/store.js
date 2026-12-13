@@ -297,6 +297,36 @@ function verificationActionSettings(){
   if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return undefined;
   return {url:`${location.origin}${location.pathname}#account`,handleCodeInApp:false};
 }
+async function waitForMailforgeDelivery({eventId='',statusToken='',timeoutMs=20000,pollMs=2500}={}){
+  if(!eventId||!statusToken)return {delivered:false,reason:'missing_tracking_token'};
+  const checkStatus=async(cancelIfUnsent=false)=>{
+    const response=await fetch(`${backendURL()}/auth-email-status`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({eventId,statusToken,cancelIfUnsent}),
+      signal:AbortSignal.timeout(8000)
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)return null;
+    return payload?.data||null;
+  };
+  const deadline=Date.now()+timeoutMs;
+  while(Date.now()<deadline){
+    const waitMs=Math.min(pollMs,Math.max(250,deadline-Date.now()));
+    await new Promise(resolve=>setTimeout(resolve,waitMs));
+    let data=null;
+    try{data=await checkStatus(false);}catch{}
+    if(data?.delivered===true)return {delivered:true,delivery:'mailforge'};
+    if(data?.fallbackFirebase===true)return {delivered:false,reason:data.reason||'mailforge_failed'};
+  }
+  try{
+    const finalData=await checkStatus(true);
+    if(finalData?.delivered===true)return {delivered:true,delivery:'mailforge'};
+    return {delivered:false,reason:finalData?.reason||'mailforge_timeout'};
+  }catch{
+    return {delivered:false,reason:'mailforge_status_unreachable'};
+  }
+}
 export async function signUpWithEmail({name='',email='',password=''}={}){
   const cleanName=String(name||'').trim().slice(0,80);
   const cleanEmail=String(email||'').trim().toLowerCase();
@@ -314,14 +344,24 @@ export async function signUpWithEmail({name='',email='',password=''}={}){
   }
   if(result?.user&&cleanEmail!=='test@forrazorpay.test'){
     const settings=verificationActionSettings();
-    let handled=false;
+    const sendViaFirebase=()=>{
+      if(typeof a.sendEmailVerification!=='function')return Promise.resolve();
+      return (settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user))
+        .catch(err=>settings&&/continue-uri|unauthorized/i.test(String(err?.code||''))?a.sendEmailVerification(result.user).catch(()=>{}):undefined);
+    };
+    let queuedRes=null;
     try{
-      const res=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
-      handled=Boolean(res?.alreadyVerified||(res?.sent&&res?.delivery==='mailforge'));
+      queuedRes=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
     }catch{}
-    if(!handled&&typeof a.sendEmailVerification==='function'){
-      (settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user))
-        .catch(()=>settings?a.sendEmailVerification(result.user).catch(()=>{}):undefined);
+    if(queuedRes?.alreadyVerified){
+      return result;
+    }
+    if(queuedRes?.sent===true&&queuedRes?.delivery==='mailforge'&&queuedRes?.eventId&&queuedRes?.statusToken){
+      void waitForMailforgeDelivery({eventId:queuedRes.eventId,statusToken:queuedRes.statusToken})
+        .then(status=>{if(!status?.delivered)return sendViaFirebase();})
+        .catch(()=>sendViaFirebase());
+    }else{
+      void sendViaFirebase();
     }
   }
   return result;
@@ -333,10 +373,17 @@ export async function resendVerificationEmail(){
   if(!user||user.isAnonymous)throw new Error('Sign in to verify your email address.');
   if(user.emailVerified||String(user.email||'').trim().toLowerCase()==='test@forrazorpay.test')return {alreadyVerified:true};
   const settings=verificationActionSettings();
+  let fallbackReason='';
   try{
     const res=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
     if(res?.alreadyVerified)return {alreadyVerified:true};
-    if(res?.sent&&res?.delivery==='mailforge')return {sent:true,delivery:'mailforge'};
+    if(res?.sent===true&&res?.delivery==='mailforge'&&res?.eventId&&res?.statusToken){
+      const delivery=await waitForMailforgeDelivery({eventId:res.eventId,statusToken:res.statusToken});
+      if(delivery.delivered)return {sent:true,delivery:'mailforge'};
+      fallbackReason=delivery.reason||'';
+    }else if(res?.reason){
+      fallbackReason=res.reason;
+    }
   }catch(error){
     if(error?.code==='resource-exhausted'||/wait|too many/i.test(String(error?.message||'')))throw error;
   }
@@ -349,7 +396,7 @@ export async function resendVerificationEmail(){
       throw error;
     }
   }
-  return {sent:true,delivery:'firebase'};
+  return {sent:true,delivery:'firebase',...(fallbackReason?{fallbackReason}:{})};
 }
 export async function refreshAuthUser(){
   const {auth}=await backend();
@@ -364,6 +411,7 @@ export async function resetPassword(email=''){
   const cleanEmail=String(email||'').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))throw new Error('Enter your email address above first, then tap Forgot password.');
   const settings=verificationActionSettings();
+  let fallbackReason='';
   try{
     const response=await fetch(`${backendURL()}/auth-password-reset`,{
       method:'POST',
@@ -377,15 +425,27 @@ export async function resetPassword(email=''){
       err.code='resource-exhausted';
       throw err;
     }
-    if(response.ok&&payload?.data?.sent===true&&payload?.data?.delivery==='mailforge'){
-      return {sent:true,delivery:'mailforge'};
+    if(response.ok&&payload?.data?.sent===true&&payload?.data?.delivery==='mailforge'&&payload?.data?.eventId&&payload?.data?.statusToken){
+      const delivery=await waitForMailforgeDelivery({eventId:payload.data.eventId,statusToken:payload.data.statusToken});
+      if(delivery.delivered)return {sent:true,delivery:'mailforge'};
+      fallbackReason=delivery.reason||'';
+    }else if(payload?.data?.reason){
+      fallbackReason=payload.data.reason;
     }
   }catch(error){
     if(error?.code==='resource-exhausted')throw error;
   }
   const {a,auth}=await backend();
-  await withAuthNetworkRetry(()=>a.sendPasswordResetEmail(auth,cleanEmail),{retries:1,delayMs:650});
-  return {sent:true,delivery:'firebase'};
+  try{
+    await withAuthNetworkRetry(()=>(settings?a.sendPasswordResetEmail(auth,cleanEmail,settings):a.sendPasswordResetEmail(auth,cleanEmail)),{retries:1,delayMs:650});
+  }catch(error){
+    if(settings&&/continue-uri|unauthorized/i.test(String(error?.code||''))){
+      await withAuthNetworkRetry(()=>a.sendPasswordResetEmail(auth,cleanEmail),{retries:1,delayMs:650});
+    }else{
+      throw error;
+    }
+  }
+  return {sent:true,delivery:'firebase',...(fallbackReason?{fallbackReason}:{})};
 }
 export async function observeSettings(onData,onError){return observePublic('settings',v=>onData(normalizeSettings(v)),onError);}
 export async function saveSettings(value){const r=await callBackend('saveStoreData',{kind:'settings',value:normalizeSettings(value)});void refreshPublicStore();return r;}
