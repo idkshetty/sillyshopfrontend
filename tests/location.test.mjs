@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validCoordinates,validLocation,locationLink,featureAddress,featureLabel,encodeDigiPin,decodeDigiPin,formatDigiPin,parseLocationQuery,customerDigiPin} from '../frontend/js/location-utils.js';
+import {validCoordinates,validLocation,locationLink,featureAddress,featureLabel,encodeDigiPin,decodeDigiPin,formatDigiPin,haversineMeters,parseLocationQuery,customerDigiPin} from '../frontend/js/location-utils.js';
 import {labelMarkup} from '../frontend/js/labels.js';
 import {encodeTSPL,encodeTSPL2In,encodeZPL,encodeESCPOS} from '../frontend/js/thermal-printer.js';
 test('only finite confirmed coordinates can be stored or printed as a pin',()=>{
@@ -61,4 +61,12 @@ test('shipping labels (HTML and thermal TSPL/ZPL/ESCPOS) include India Post DIGI
   assert.match(dec.decode(encodeTSPL2In(req)),/39J-49L-L8T4/);
   assert.match(dec.decode(encodeZPL(req)),/DIGIPIN: 39J-49L-L8T4/);
   assert.match(dec.decode(encodeESCPOS(req)),/DIGIPIN: 39J-49L-L8T4/);
+});
+test('haversineMeters measures sub-500m and long-distance offsets accurately',()=>{
+  assert.equal(Math.round(haversineMeters(12.9716,77.5946,12.9716,77.5946)),0);
+  const nearMeters=haversineMeters(12.9716,77.5946,12.9736,77.5966);
+  assert(nearMeters>250&&nearMeters<350);
+  const farKm=haversineMeters(12.9716,77.5946,28.6139,77.2090)/1000;
+  assert(farKm>1700&&farKm<1800);
+  assert.ok(Number.isNaN(haversineMeters(NaN,77,12,77)));
 });

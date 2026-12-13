@@ -3682,22 +3682,10 @@ document.addEventListener('submit', async event => {
 });
 
 const MANAGER_ACCESS_SLUG = 'x7k9m4p2v8q3w6r5t1y8z4n9c7b2f5h8';
-const MANAGER_ACCESS_KEY = '91666494462837195048';
-const MANAGER_GATE_STORAGE_KEY = 'hehe_mgr_gate';
 
 function hasManagerAccess() {
   if (typeof location === 'undefined') return false;
-  if (!location.pathname.includes('/manager/' + MANAGER_ACCESS_SLUG)) return false;
-  const paramKey = new URLSearchParams(location.search).get('k');
-  if (paramKey === MANAGER_ACCESS_KEY) {
-    try { sessionStorage.setItem(MANAGER_GATE_STORAGE_KEY, MANAGER_ACCESS_KEY); } catch { }
-    return true;
-  }
-  try {
-    return sessionStorage.getItem(MANAGER_GATE_STORAGE_KEY) === MANAGER_ACCESS_KEY;
-  } catch {
-    return false;
-  }
+  return location.pathname.includes('/manager/' + MANAGER_ACCESS_SLUG);
 }
 
 if (!hasManagerAccess()) {

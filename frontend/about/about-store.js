@@ -52,7 +52,7 @@ function clearCachedAdminHint() {
   }
 }
 
-async function verifySignedInAdmin({ fallbackCachedAdmin = false } = {}) {
+async function verifySignedInAdmin() {
   try {
     const storeMod = await import('../js/store.js');
     const { auth } = await storeMod.backend();
@@ -71,7 +71,7 @@ async function verifySignedInAdmin({ fallbackCachedAdmin = false } = {}) {
       }
     }
     const tok = await user.getIdTokenResult().catch(() => null);
-    return tok?.claims?.admin === true || Boolean(fallbackCachedAdmin);
+    return tok?.claims?.admin === true;
   } catch {
     return false;
   }
@@ -190,7 +190,7 @@ void (async () => {
       return;
     }
     if (aboutAdminOnly) {
-      const verifiedAdmin = await verifySignedInAdmin({ fallbackCachedAdmin: isCachedAdmin });
+      const verifiedAdmin = await verifySignedInAdmin();
       if (!verifiedAdmin) {
         clearCachedAdminHint();
         window.location.replace('/#not-found');

@@ -42,7 +42,7 @@ async function sendNotFound(req,res){
 http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');let relative=decodeURIComponent(url.pathname);
-    if(relative.startsWith('/api/')||relative.startsWith('/share/')||relative==='/config'||relative==='/sitemap.xml'||relative==='/feed.xml'||relative==='/llms-full.txt'||relative==='/health'||relative.startsWith('/health/')||relative==='/status-data'||relative.startsWith('/webhooks/')||['/public-store','/site-track','/cart-track','/stock-refresh-check'].includes(relative)){
+    if(relative.startsWith('/api/')||relative.startsWith('/share/')||relative.startsWith('/backup-image/')||['/config','/sitemap.xml','/feed.xml','/llms-full.txt','/health','/status-data','/public-store','/site-track','/cart-track','/stock-refresh-check','/auth-password-reset'].includes(relative)||relative.startsWith('/health/')||relative.startsWith('/webhooks/')){
       proxyToBackend(req,res);
       return;
     }

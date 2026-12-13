@@ -57,7 +57,7 @@ export function productCardMarkup(p, content = DEFAULT_CONTENT, { index = 99, se
   const categoryOf = id => CATEGORIES.find(c => c.id === id);
   const fallbackImg = categoryOf(p.category)?.image || 'https://iili.io/ofJ6Nr7.jpg';
   const prog = progressiveImageSources(p, 0, fallbackImg);
-  const eager = Number.isInteger(index) && index >= 0 && index < 2;
+  const eager = Number.isInteger(index) && index >= 0 && index < 6;
   const loadAttr = eager ? (index === 0 ? 'fetchpriority="high"' : '') : 'loading="lazy"';
   const artist = p.artist || 'Suprita Chatterjee';
   const slug = artistSlug(artist);

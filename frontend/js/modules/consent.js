@@ -39,9 +39,34 @@ function canAnimateUi() {
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let bannerObserver = null;
+function syncBannerOffset(active) {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (!active || !bannerEl || !bannerEl.isConnected) {
+    document.body.classList.remove('has-consent-banner');
+    document.body.style?.removeProperty?.('--consent-banner-offset');
+    if (bannerObserver) { bannerObserver.disconnect(); bannerObserver = null; }
+    return;
+  }
+  const h = Number(bannerEl.offsetHeight || bannerEl.getBoundingClientRect?.().height || 0);
+  const offset = Math.max(92, h + 24);
+  document.body.classList.add('has-consent-banner');
+  document.body.style?.setProperty?.('--consent-banner-offset', `${offset}px`);
+  if (!bannerObserver && typeof ResizeObserver === 'function') {
+    bannerObserver = new ResizeObserver(() => {
+      if (bannerEl?.isConnected && bannerEl.dataset.leaving !== '1') {
+        const nextH = Number(bannerEl.offsetHeight || bannerEl.getBoundingClientRect?.().height || 0);
+        document.body?.style?.setProperty?.('--consent-banner-offset', `${Math.max(92, nextH + 24)}px`);
+      }
+    });
+    bannerObserver.observe(bannerEl);
+  }
+}
+
 function dismissBanner(target = bannerEl, { animate = false } = {}) {
   if (!target) return;
   if (target === bannerEl) bannerEl = null;
+  syncBannerOffset(false);
   if (!animate || !canAnimateUi()) {
     target.remove();
     return;
@@ -98,6 +123,7 @@ export function setConsentCopy(copy = null) {
       bannerEl.remove();
       bannerEl = null;
     }
+    syncBannerOffset(false);
     return activeCopy;
   }
   if (bannerEl && bannerEl.ownerDocument === document && bannerEl.isConnected) {
@@ -339,7 +365,9 @@ function ensureStyles() {
     @keyframes heheConsentDialogOut{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,10px,0) scale(.96)}}
     @keyframes heheConsentBackdropIn{from{opacity:0}to{opacity:1}}
     @keyframes heheConsentBackdropOut{from{opacity:1}to{opacity:0}}
-    .hehe-consent-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9990;max-width:740px;margin:0 auto;padding:15px 18px;border-radius:16px;background:rgba(24,23,21,.96);backdrop-filter:blur(12px);border:1px solid rgba(250,248,245,.12);color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.34);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:.86rem;line-height:1.48;will-change:transform,opacity;animation:heheConsentIn 420ms cubic-bezier(.22,1,.36,1) both}
+    .hehe-consent-bar{position:fixed;left:14px;right:14px;bottom:14px;z-index:9990;max-width:min(760px,calc(100vw - 24px));margin:0 auto;padding:11px 16px;border-radius:14px;background:rgba(24,23,21,.96);backdrop-filter:blur(12px);border:1px solid rgba(250,248,245,.14);color:#faf8f5;box-shadow:0 18px 42px rgba(24,23,21,.34);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;font-size:.82rem;line-height:1.42;will-change:transform,opacity;animation:heheConsentIn 420ms cubic-bezier(.22,1,.36,1) both}
+    body.has-consent-banner #footer{padding-bottom:var(--consent-banner-offset,110px)}
+    body.has-consent-banner #main{padding-bottom:24px}
     .hehe-consent-bar.is-leaving{animation:heheConsentOut 240ms cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
     .hehe-consent-copy{flex:1 1 300px;animation:heheConsentItemIn 340ms cubic-bezier(.22,1,.36,1) 60ms both}
     .hehe-consent-copy strong{display:block;font-size:.94rem;margin-bottom:3px}
@@ -514,11 +542,13 @@ export function mountConsentBanner(copy = null) {
   if (typeof document === 'undefined' || !document.body) return;
   if (!activeCopy.enabled) {
     if (bannerEl) { bannerEl.remove(); bannerEl = null; }
+    syncBannerOffset(false);
     return;
   }
   if (getSavedConsent()) return;
   if (bannerEl && bannerEl.ownerDocument === document && bannerEl.isConnected) {
     renderBannerContents(bannerEl, activeCopy);
+    syncBannerOffset(true);
     return;
   }
   bannerEl?.remove?.();
@@ -532,4 +562,5 @@ export function mountConsentBanner(copy = null) {
   bannerEl.setAttribute('aria-describedby', 'hehe-consent-bar-desc');
   renderBannerContents(bannerEl, activeCopy);
   document.body.append(bannerEl);
+  syncBannerOffset(true);
 }

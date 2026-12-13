@@ -1,6 +1,6 @@
 import {MAP_CONFIG} from './map-config.js';
 import {escapeHTML as e} from './commerce.js';
-import {decodeDigiPin,encodeDigiPin,featureAddress,featureLabel,formatDigiPin,parseLocationQuery,validCoordinates,validLocation} from './location-utils.js';
+import {decodeDigiPin,encodeDigiPin,featureAddress,featureLabel,formatDigiPin,haversineMeters,parseLocationQuery,validCoordinates,validLocation} from './location-utils.js';
 import {loadScript} from './browser-library.js';
 
 const PIN_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 1 1 13 0c0 5.3-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>';
@@ -56,6 +56,7 @@ export function mapPanel(location) {
           <strong class="map-pin-state-title">${hasPin ? 'Location set' : 'Set delivery pin'}</strong>
           <span id="map-floating-address-text" class="map-compact-addr">${e(pillText)}</span>
           ${digi ? `<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge data-digipin="${e(digi)}" title="Click to copy DIGIPIN">DIGIPIN · ${e(digi)}</button>` : '<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge hidden></button>'}
+          <span id="map-summary-distance" class="map-summary-distance" hidden></span>
           <p id="map-status" class="map-status" role="status"${hasPin ? ' hidden' : ''}>${hasPin ? 'Delivery pin confirmed.' : 'Tap Locate Me or open the map to pin your roof / entrance.'}</p>
         </div>
       </div>
@@ -75,8 +76,9 @@ export function mapPanel(location) {
 }
 
 export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
-  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,invalidateTimer=0,mapReadyTimer=0,launchTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false;
-  const cache=new Map();
+  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,verifyTimer=0,invalidateTimer=0,mapReadyTimer=0,launchTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false;
+  const cache=new Map(),refGeoCache=new Map();
+  let distanceCheck={status:'idle',meters:null,pinMeters:null,message:'',overrideWarn:false,checkedVersion:-1};
   document.querySelectorAll('.map-picker-dialog').forEach(node=>node.remove());
   const sheet=document.createElement('dialog');
   sheet.className='map-picker-dialog';
@@ -126,6 +128,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
               </div>
               <button type="button" class="map-copy-btn" data-map="copy-coords" aria-label="Copy DIGIPIN and coordinates" title="Copy DIGIPIN and coordinates" hidden>${COPY_ICON}</button>
             </div>
+            <p id="pin-distance-status" class="map-distance-status" role="status" hidden></p>
           </div>
         </div>
         <button type="button" class="map-card-action-btn" data-map="apply-address" hidden>${PIN_ICON}<span>Use address</span></button>
@@ -186,10 +189,10 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
   const enabled=()=>{
     const button=sheet.querySelector('[data-map="confirm"]');
     if(button){
-      button.disabled=!pending;
+      button.disabled=!pending||distanceCheck.status==='error';
       button.classList.toggle('pin-confirmed',!!pending?.confirmed);
       const label=button.querySelector('span');
-      if(label)label.textContent=pending?.confirmed?'Confirm delivery location':'Confirm delivery location';
+      if(label)label.textContent=distanceCheck.status==='warn'&&distanceCheck.overrideWarn?'Confirm pin anyway':'Confirm delivery location';
     }
     const clearBtn=sheet.querySelector('[data-map="clear"]');
     if(clearBtn)clearBtn.disabled=!pending;
@@ -218,12 +221,12 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       mapPromise=(async()=>{
         await loadScript('assets/vendor/leaflet.js');
         if(disposed||map)return;
-        map=window.L.map(sheet.querySelector('#delivery-map'),{scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true,keyboard:true,zoomControl:true,wheelPxPerZoomLevel:60,zoomSnap:0.5,maxZoom:20}).setView(pending?[pending.latitude,pending.longitude]:[22.5,79],pending?18:5);
-        const imagery=window.L.tileLayer(MAP_CONFIG.satelliteTiles,{attribution:MAP_CONFIG.satelliteAttribution,maxZoom:20,maxNativeZoom:18}).on('tileerror',()=>status('Some satellite tiles could not load. Switch to Street map or retry before confirming.')).on('load',markMapReady);
-        const roads=window.L.tileLayer(MAP_CONFIG.roadsTiles,{maxZoom:20,maxNativeZoom:18});
-        const labels=window.L.tileLayer(MAP_CONFIG.labelsTiles,{maxZoom:20,maxNativeZoom:18});
+        map=window.L.map(sheet.querySelector('#delivery-map'),{scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true,keyboard:true,zoomControl:true,wheelPxPerZoomLevel:60,zoomSnap:0.5,maxZoom:22}).setView(pending?[pending.latitude,pending.longitude]:[22.5,79],pending?19:5);
+        const imagery=window.L.tileLayer(MAP_CONFIG.satelliteTiles,{attribution:MAP_CONFIG.satelliteAttribution,maxZoom:22,maxNativeZoom:18}).on('tileerror',()=>status('Some satellite tiles could not load. Switch to Street map or retry before confirming.')).on('load',markMapReady);
+        const roads=window.L.tileLayer(MAP_CONFIG.roadsTiles,{maxZoom:22,maxNativeZoom:18});
+        const labels=window.L.tileLayer(MAP_CONFIG.labelsTiles,{maxZoom:22,maxNativeZoom:18});
         satelliteLayer=window.L.layerGroup([imagery,roads,labels]);
-        streetLayer=window.L.tileLayer(MAP_CONFIG.tiles,{attribution:MAP_CONFIG.attribution,maxZoom:20,maxNativeZoom:19}).on('tileerror',()=>status('Some map tiles could not load. Retry your connection before confirming.')).on('load',markMapReady);
+        streetLayer=window.L.tileLayer(MAP_CONFIG.tiles,{attribution:MAP_CONFIG.attribution,maxZoom:22,maxNativeZoom:19}).on('tileerror',()=>status('Some map tiles could not load. Retry your connection before confirming.')).on('load',markMapReady);
         satelliteLayer.addTo(map);
         clearTimeout(mapReadyTimer);
         mapReadyTimer=setTimeout(markMapReady,650);
@@ -232,7 +235,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
           centerPinEl?.classList.remove('is-panning');
           if(suppressNextMoveEnd){suppressNextMoveEnd=false;return;}
           const c=map.getCenter();
-          setPoint(c.lat,c.lng,'pin',0);
+          const pinAcc=map.getZoom()>=20?1:0;
+          setPoint(c.lat,c.lng,'pin',pinAcc);
         });
         map.on('click',event=>map.panTo(event.latlng));
         if(pending){placeMarker();updatePointUI();}
@@ -323,7 +327,21 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       if(!digiRow.classList.contains('is-copied'))digiRow.textContent=digi?`DIGIPIN ${digi}`:'';
     }
     if(gpsRow){
-      gpsRow.textContent=pending?`${pending.latitude.toFixed(4)}, ${pending.longitude.toFixed(4)}${pending.accuracy?` · ±${Math.round(pending.accuracy)}m`:''}`:'';
+      const acc=Number(pending?.accuracy||0);
+      const isSpotOn=(pending?.source==='pin'&&acc>0&&acc<=1)||(acc>0&&acc<=5);
+      const accText=pending?(isSpotOn?` · <span class="map-precision-pill is-spot">Spot-on (±${Math.max(1,Math.round(acc))}m)</span>`:(acc?` · ±${Math.round(acc)}m`:'')):'';
+      gpsRow.innerHTML=pending?`${e(pending.latitude.toFixed(6))}, ${e(pending.longitude.toFixed(6))}${accText}`:'';
+    }
+    const distEl=sheet.querySelector('#pin-distance-status');
+    const sumDistEl=root.querySelector('#map-summary-distance');
+    for(const el of [distEl,sumDistEl]){
+      if(!el)continue;
+      const show=Boolean(pending&&distanceCheck.status!=='idle'&&distanceCheck.message);
+      el.hidden=!show;
+      el.classList.toggle('is-ok',distanceCheck.status==='ok');
+      el.classList.toggle('is-warn',distanceCheck.status==='warn');
+      el.classList.toggle('is-error',distanceCheck.status==='error');
+      el.textContent=show?distanceCheck.message:'';
     }
     if(copyBtn)copyBtn.hidden=!pending;
     if(badgeEl){
@@ -342,14 +360,78 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
     const summaryText=root.querySelector('#map-floating-address-text');
     if(summaryText)summaryText.textContent=pillLabel;
   }
+  function resetDistanceCheck(){
+    clearTimeout(verifyTimer);
+    distanceCheck={status:'idle',meters:null,pinMeters:null,message:'',overrideWarn:false,checkedVersion:-1};
+  }
+  async function geocodeReference(fields={}){
+    const addrLine=[fields.address,fields.city,fields.state,fields.postalCode,'India'].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+    const pin=String(fields.postalCode||'').trim();
+    const validPin=/^[1-9]\d{5}$/.test(pin)?pin:'';
+    let addrCoord=null,pinCoord=null;
+    const lookupCoords=async q=>{
+      if(!q)return null;
+      const key=`q:${q.toLowerCase()}`;
+      if(refGeoCache.has(key))return refGeoCache.get(key);
+      let list=await nominatimSearch(q).catch(()=>[]);
+      if(!list.length){
+        list=await request('/api/',{q,limit:1,lang:'en',bbox:'68,6,98,38'}).catch(()=>[]);
+      }
+      const f=list[0];
+      const pt=f&&validCoordinates(f.geometry?.coordinates?.[1],f.geometry?.coordinates?.[0])?{lat:Number(f.geometry.coordinates[1]),lng:Number(f.geometry.coordinates[0])}:null;
+      refGeoCache.set(key,pt);
+      return pt;
+    };
+    if(fields.address?.trim()&&(fields.city?.trim()||validPin)){
+      addrCoord=await lookupCoords(addrLine);
+    }
+    if(validPin){
+      const pinInfo=await lookupIndianPincode(validPin).catch(()=>null);
+      const pinQ=pinInfo?[pinInfo.area,pinInfo.city,pinInfo.state,validPin,'India'].filter(Boolean).join(', '):`${validPin}, India`;
+      pinCoord=await lookupCoords(pinQ)||addrCoord;
+    }
+    return {addrCoord,pinCoord,validPin};
+  }
+  async function verifyPinAgainstAddress({immediate=false}={}){
+    if(disposed||!pending){resetDistanceCheck();updatePointUI();return distanceCheck;}
+    const cur=getAddress?.()||{};
+    const typedPin=/^[1-9]\d{5}$/.test(String(cur.postalCode||'').trim())?String(cur.postalCode||'').trim():'';
+    const hasAddr=Boolean(cur.address?.trim()||cur.city?.trim()||typedPin);
+    if(!hasAddr){resetDistanceCheck();updatePointUI();return distanceCheck;}
+    const checkVer=version;
+    if(!immediate&&distanceCheck.checkedVersion===checkVer)return distanceCheck;
+    try{
+      const {addrCoord,pinCoord,validPin}=await geocodeReference(cur);
+      if(disposed||checkVer!==version||!pending)return distanceCheck;
+      const meters=addrCoord?haversineMeters(pending.latitude,pending.longitude,addrCoord.lat,addrCoord.lng):NaN;
+      const pinMeters=pinCoord?haversineMeters(pending.latitude,pending.longitude,pinCoord.lat,pinCoord.lng):NaN;
+      const revPin=String(suggestion?.properties?.postcode||'').replace(/\D/g,'');
+      const revPinMismatch=Boolean(validPin&&/^[1-9]\d{5}$/.test(revPin)&&revPin!==validPin);
+      if(validPin&&((Number.isFinite(pinMeters)&&pinMeters>25000)||(revPinMismatch&&(!Number.isFinite(pinMeters)||pinMeters>15000)))){
+        const kmStr=Number.isFinite(pinMeters)?`${(pinMeters/1000).toFixed(1)} km`:'far';
+        distanceCheck={status:'error',meters:Number.isFinite(meters)?meters:null,pinMeters:Number.isFinite(pinMeters)?pinMeters:null,message:`Pin is ${kmStr} away from PIN ${validPin}. Move the pin to your delivery area or tap "Use address".`,overrideWarn:false,checkedVersion:checkVer};
+      }else if(Number.isFinite(meters)&&meters<=500){
+        distanceCheck={status:'ok',meters,pinMeters:Number.isFinite(pinMeters)?pinMeters:null,message:`✓ Spot-on — ${Math.round(meters)} m from your typed address`,overrideWarn:false,checkedVersion:checkVer};
+      }else if(Number.isFinite(meters)&&meters>500){
+        const fmt=meters>=1000?`${(meters/1000).toFixed(2)} km`:`${Math.round(meters)} m`;
+        distanceCheck={status:'warn',meters,pinMeters:Number.isFinite(pinMeters)?pinMeters:null,message:`⚠ Pin is ${fmt} from typed address (target < 500 m). Zoom onto your doorway or tap "Use address".`,overrideWarn:distanceCheck.overrideWarn,checkedVersion:checkVer};
+      }else{
+        distanceCheck={status:'idle',meters:null,pinMeters:Number.isFinite(pinMeters)?pinMeters:null,message:'',overrideWarn:false,checkedVersion:checkVer};
+      }
+      updatePointUI();
+      enabled();
+    }catch{}
+    return distanceCheck;
+  }
   function setPoint(latitude,longitude,source,accuracy=0,feature=null,{confirmed=false,message='',warn=false}={}){
     if(!validCoordinates(latitude,longitude))return;
-    version++;controller?.abort();clearTimeout(timer);
-    const lat=Number(latitude.toFixed(6)),lng=Number(longitude.toFixed(6));
+    version++;controller?.abort();clearTimeout(timer);resetDistanceCheck();
+    const lat=Number(latitude.toFixed(7)),lng=Number(longitude.toFixed(7));
     const digipin=encodeDigiPin(lat,lng);
     pending={latitude:lat,longitude:lng,source,accuracy,formattedAddress:feature?featureLabel(feature):'',digipin,confirmed};suggestion=feature;
     onChange({...pending});placeMarker();updatePointUI();
     status(message||'Pin placed — pan map to your roof/gate, then tap Confirm delivery location.',{warn});
+    verifyTimer=setTimeout(()=>verifyPinAgainstAddress(),450);
     if(!feature){const current=version;timer=setTimeout(()=>reverse(current),900);}
   }
   async function request(path,params){
@@ -462,13 +544,13 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       const acc=Math.min(Number(accuracy)||0,1000000);
       if(!bestFix||acc<bestFix.accuracy){
         bestFix={latitude,longitude,accuracy:acc};
-        const zoom=acc>400?15:acc>100?17:19;
+        const zoom=acc>400?15:acc>100?17:acc>20?19:20.5;
         moveMapSmooth(latitude,longitude,zoom);
-        if(acc<=25){
+        if(acc<=5){
           stopWatch();
-          setPoint(latitude,longitude,'device',acc,null,{message:`Location locked (±${Math.round(acc)}m) — pan slightly if needed, then Confirm.`});
+          setPoint(latitude,longitude,'device',acc,null,{message:`Location locked (±${Math.max(1,Math.round(acc))}m) — zoom & nudge onto your doorway if needed, then Confirm.`});
         }else{
-          setPoint(latitude,longitude,'device',acc,null,{message:`Refining GPS… (±${Math.round(acc)}m) — wait a moment or pan Satellite view to your gate.`});
+          setPoint(latitude,longitude,'device',acc,null,{message:`Refining GPS… (±${Math.round(acc)}m) — wait a moment or zoom in & pan onto your exact gate for <1m accuracy.`});
         }
       }
     };
@@ -477,8 +559,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       error=>{
         stopWatch();
         if(disposed||current!==version)return;
-        if(bestFix&&bestFix.accuracy>100){
-          status(`Approximate Wi-Fi/tower fix (±${Math.round(bestFix.accuracy)}m) — zoom in & pan the satellite map onto your building.`,{warn:true});
+        if(bestFix&&bestFix.accuracy>15){
+          status(`GPS is ±${Math.round(bestFix.accuracy)}m — zoom in & pan the satellite pin onto your exact gate/door for <1m accuracy.`,{warn:true});
           return;
         }
         if(!bestFix){
@@ -490,10 +572,10 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
     watchTimer=setTimeout(()=>{
       stopWatch();
       if(disposed||current!==version)return;
-      if(bestFix&&bestFix.accuracy>100){
-        status(`Approximate Wi-Fi/tower fix (±${Math.round(bestFix.accuracy)}m) — zoom in & pan the satellite map onto your building.`,{warn:true});
+      if(bestFix&&bestFix.accuracy>15){
+        status(`GPS settled at ±${Math.round(bestFix.accuracy)}m — zoom in & pan the satellite pin onto your exact gate/door for <1m accuracy.`,{warn:true});
       }
-    },5500);
+    },12000);
   }
   async function click(event){
     const target=event.target.closest('[data-map],[data-map-result]');
@@ -561,6 +643,17 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       else if(action==='device')await locate();
       else if(action==='confirm'&&pending){
         stopWatch();
+        await verifyPinAgainstAddress({immediate:true});
+        if(distanceCheck.status==='error'){
+          status(distanceCheck.message,{warn:true});
+          return;
+        }
+        if(distanceCheck.status==='warn'&&!distanceCheck.overrideWarn){
+          distanceCheck.overrideWarn=true;
+          enabled();
+          status(`${distanceCheck.message} Tap "Confirm pin anyway" if this spot is right.`,{warn:true});
+          return;
+        }
         pending.confirmed=true;
         pending.digipin=formatDigiPin(pending.digipin)||encodeDigiPin(pending.latitude,pending.longitude);
         if(suggestion){
@@ -574,6 +667,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       }
       else if(action==='apply-address'&&suggestion&&pending){
         stopWatch();
+        resetDistanceCheck();
         pending.confirmed=true;
         pending.digipin=formatDigiPin(pending.digipin)||encodeDigiPin(pending.latitude,pending.longitude);
         onChange({...pending});
@@ -583,7 +677,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         closeSheet();
       }
       else if(action==='clear'){
-        version++;clearTimeout(timer);controller?.abort();stopWatch();
+        version++;clearTimeout(timer);clearTimeout(verifyTimer);resetDistanceCheck();controller?.abort();stopWatch();
         pending=null;suggestion=null;accuracyCircle?.remove();accuracyCircle=null;
         onChange(null);updatePointUI();
         status('Pin cleared. Pan the map to your roof/gate or tap Locate Me.');
@@ -671,6 +765,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       stopWatch();
       controller?.abort();
       clearTimeout(timer);
+      clearTimeout(verifyTimer);
       clearTimeout(invalidateTimer);
       clearTimeout(mapReadyTimer);
       clearTimeout(launchTimer);

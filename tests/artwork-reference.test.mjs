@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeProduct,cardImage,progressiveImageSources} from '../frontend/js/commerce.js';
+import {normalizeProduct,cardImage,progressiveImageSources,setImageBackupBaseUrl} from '../frontend/js/commerce.js';
 import {FALLBACK_BANNER_ARTWORKS,normalizeSettings} from '../frontend/js/store-settings.js';
 import {orderCardMarkup} from '../frontend/js/admin-ui.js';
 
@@ -30,4 +30,10 @@ test('Freeimage stays opt-in without R2 and card URLs stay intact',()=>{
   assert.equal(prog.src,backup);
   assert.equal(prog.hdSrc,'https://img3.pixhost.to/images/1/art.png');
   assert.equal(prog.fallbackSrc,backup);
+  setImageBackupBaseUrl('https://api.example.com/');
+  const stripped=progressiveImageSources({id:'art-1',images:['https://iili.io/art.jpg'],backupImageCount:1},0);
+  assert.equal(stripped.src,'https://api.example.com/backup-image/art-1/0');
+  assert.equal(stripped.hdSrc,'https://iili.io/art.jpg');
+  assert.equal(stripped.fallbackSrc,'https://api.example.com/backup-image/art-1/0');
+  setImageBackupBaseUrl('');
 });

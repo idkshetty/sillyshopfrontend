@@ -8,6 +8,15 @@ const DIGIPIN_BOUNDS = { minLat: 2.5, maxLat: 38.5, minLon: 63.5, maxLon: 99.5 }
 export function validCoordinates(lat, lng) {
   return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90 && typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180;
 }
+export function haversineMeters(lat1, lng1, lat2, lng2) {
+  if (!validCoordinates(Number(lat1), Number(lng1)) || !validCoordinates(Number(lat2), Number(lng2))) return NaN;
+  const R = 6371000;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(Number(lat2) - Number(lat1));
+  const dLng = toRad(Number(lng2) - Number(lng1));
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(Number(lat1))) * Math.cos(toRad(Number(lat2))) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 export function formatDigiPin(raw) {
   const clean = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   if (!/^[23456789CFJKLMPT]{10}$/.test(clean)) return '';

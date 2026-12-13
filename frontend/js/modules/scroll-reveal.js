@@ -190,14 +190,13 @@ function annotateStorefrontElements(main, footer) {
 
   // 13. Footer (columns + giant wordmark + highlight strip + bottom row)
   if (footer) {
-    markChildren(footer, '.footer-trust-item', 'up', { staggerMs: 90, maxDelayMs: 270 }).forEach(el => targets.push(el));
-    markChildren(footer, '.footer-top > *', 'up', { staggerMs: 85, maxDelayMs: 260 }).forEach(el => targets.push(el));
+    markChildren(footer, '.footer-trust-item', 'up', { staggerMs: 80, maxDelayMs: 240 }).forEach(el => targets.push(el));
+    markChildren(footer, '.footer-top > *', 'up', { staggerMs: 75, maxDelayMs: 225 }).forEach(el => targets.push(el));
     const giant = footer.querySelector('.footer-giant-brand');
-    if (giant) add(giant, 'up', 120);
+    if (giant) add(giant, 'up', 90);
     const bottom = footer.querySelector('.footer-bottom');
-    if (bottom) add(bottom, 'fade', 140);
+    if (bottom) add(bottom, 'fade', 110);
   }
-
   return targets;
 }
 
@@ -393,8 +392,8 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
     },
     {
       root: null,
-      rootMargin: '0px 0px -6% 0px',
-      threshold: 0.05
+      rootMargin: '0px 0px 80px 0px',
+      threshold: 0.01
     }
   );
 

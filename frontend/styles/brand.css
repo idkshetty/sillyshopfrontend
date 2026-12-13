@@ -282,24 +282,50 @@ hr,
 .hero-dots {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0;
   align-items: center;
   justify-content: flex-end;
 }
 
 .hero-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.38);
+  position: relative;
+  min-width: 24px;
+  min-height: 24px;
+  margin-inline: -4px;
   border: 0;
   padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hero-dot::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.44);
   transition: width 0.35s ease, background-color 0.35s ease;
 }
 
 .hero-dot.is-active {
-  width: 26px;
+  min-width: 30px;
+  margin-inline: -2px;
+}
+
+.hero-dot.is-active::before {
+  width: 22px;
+  height: 7px;
   background: #ffffff;
+}
+
+.hero-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 999px;
 }
 
 /* Home Intro & Filter Bar with Colored Lines */

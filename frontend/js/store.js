@@ -1,6 +1,6 @@
 import {backendURL, isTestMode} from './backend-config.js';
 import {firebaseConfig,APP_CHECK_SITE_KEY} from './firebase-config.js';
-import {normalizeProduct,sortArtworks,validateCustomer} from './commerce.js';
+import {normalizeProduct,sortArtworks,validateCustomer,setImageBackupBaseUrl} from './commerce.js';
 import {normalizeArtists} from './artists.js';
 import {normalizeSettings} from './store-settings.js';
 import {normalizePromos} from './promotions.js';
@@ -74,7 +74,9 @@ function deliverPublicPath(path,value){
     sub.publish(payload);
   }
 }
+setImageBackupBaseUrl(backendURL());
 async function fetchPublicStore({force=false,rev=''}={}){
+  setImageBackupBaseUrl(backendURL());
   if(!force&&publicStoreSnapshot&&Date.now()-publicStoreLoadedAt<PUBLIC_STORE_REFRESH_MS)return publicStoreSnapshot;
   if(!publicStorePromise){
     const endpoint=rev?`${backendURL()}/public-store?v=${encodeURIComponent(rev)}`:`${backendURL()}/public-store`;
@@ -310,10 +312,17 @@ export async function signUpWithEmail({name='',email='',password=''}={}){
   if(cleanName&&result?.user&&typeof a.updateProfile==='function'){
     await a.updateProfile(result.user,{displayName:cleanName}).catch(()=>{});
   }
-  if(result?.user&&typeof a.sendEmailVerification==='function'){
+  if(result?.user&&cleanEmail!=='test@forrazorpay.test'){
     const settings=verificationActionSettings();
-    (settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user))
-      .catch(()=>settings?a.sendEmailVerification(result.user).catch(()=>{}):undefined);
+    let handled=false;
+    try{
+      const res=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
+      handled=Boolean(res?.alreadyVerified||(res?.sent&&res?.delivery==='mailforge'));
+    }catch{}
+    if(!handled&&typeof a.sendEmailVerification==='function'){
+      (settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user))
+        .catch(()=>settings?a.sendEmailVerification(result.user).catch(()=>{}):undefined);
+    }
   }
   return result;
 }
@@ -322,8 +331,15 @@ export async function resendVerificationEmail(){
   await auth.authStateReady();
   const user=auth.currentUser;
   if(!user||user.isAnonymous)throw new Error('Sign in to verify your email address.');
-  if(user.emailVerified)return {alreadyVerified:true};
+  if(user.emailVerified||String(user.email||'').trim().toLowerCase()==='test@forrazorpay.test')return {alreadyVerified:true};
   const settings=verificationActionSettings();
+  try{
+    const res=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
+    if(res?.alreadyVerified)return {alreadyVerified:true};
+    if(res?.sent&&res?.delivery==='mailforge')return {sent:true,delivery:'mailforge'};
+  }catch(error){
+    if(error?.code==='resource-exhausted'||/wait|too many/i.test(String(error?.message||'')))throw error;
+  }
   try{
     await withAuthNetworkRetry(()=>(settings?a.sendEmailVerification(user,settings):a.sendEmailVerification(user)),{retries:1,delayMs:650});
   }catch(error){
@@ -333,7 +349,7 @@ export async function resendVerificationEmail(){
       throw error;
     }
   }
-  return {sent:true};
+  return {sent:true,delivery:'firebase'};
 }
 export async function refreshAuthUser(){
   const {auth}=await backend();
@@ -347,8 +363,29 @@ export async function refreshAuthUser(){
 export async function resetPassword(email=''){
   const cleanEmail=String(email||'').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))throw new Error('Enter your email address above first, then tap Forgot password.');
+  const settings=verificationActionSettings();
+  try{
+    const response=await fetch(`${backendURL()}/auth-password-reset`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:cleanEmail,continueUrl:settings?.url||''}),
+      signal:AbortSignal.timeout(12000)
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(response.status===429||payload?.error?.code==='resource-exhausted'){
+      const err=new Error(payload?.error?.message||'Please wait a few minutes before requesting another password reset.');
+      err.code='resource-exhausted';
+      throw err;
+    }
+    if(response.ok&&payload?.data?.sent===true&&payload?.data?.delivery==='mailforge'){
+      return {sent:true,delivery:'mailforge'};
+    }
+  }catch(error){
+    if(error?.code==='resource-exhausted')throw error;
+  }
   const {a,auth}=await backend();
   await withAuthNetworkRetry(()=>a.sendPasswordResetEmail(auth,cleanEmail),{retries:1,delayMs:650});
+  return {sent:true,delivery:'firebase'};
 }
 export async function observeSettings(onData,onError){return observePublic('settings',v=>onData(normalizeSettings(v)),onError);}
 export async function saveSettings(value){const r=await callBackend('saveStoreData',{kind:'settings',value:normalizeSettings(value)});void refreshPublicStore();return r;}

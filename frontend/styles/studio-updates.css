@@ -4823,24 +4823,47 @@ body[data-product-wash="true"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 0;
   margin-top: 2px
 }
 
 .product-gallery-dots button {
-  width: 7px;
-  height: 7px;
+  min-width: 22px;
+  min-height: 24px;
+  margin-inline: -4px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--art-ink, #181715) 32%, transparent);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+
+.product-gallery-dots button::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--art-ink, #181715) 36%, transparent);
   transition: width .2s ease, background-color .2s ease
 }
 
 .product-gallery-dots button.is-active {
-  width: 22px;
+  min-width: 28px;
+  margin-inline: -2px;
+}
+
+.product-gallery-dots button.is-active::before {
+  width: 20px;
   background: var(--art-ink, #181715)
+}
+
+.product-gallery-dots button:focus-visible {
+  outline: 2px solid var(--art-ink, #181715);
+  outline-offset: 2px;
+  border-radius: 999px;
 }
 
 .product-detail-panel {
@@ -6828,11 +6851,13 @@ dialog.map-picker-dialog.is-open .map-sheet-close {
 }
 
 .map-center-pin-dot {
-  width: 8px;
-  height: 4px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: rgba(24, 23, 21, .45);
-  margin-top: -3px;
+  background: rgba(222, 99, 36, .28);
+  border: 1.5px solid #de6324;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
+  margin-top: -5px;
   transition: transform .16s ease, opacity .16s ease
 }
 
@@ -7062,6 +7087,44 @@ dialog.map-picker-dialog.is-open .map-floating-card {
   white-space: nowrap;
   color: #6d665c;
   font: 500 11px/1.25 'JetBrains Mono', monospace
+}
+
+.map-precision-pill {
+  display: inline-block;
+  font-weight: 600;
+  color: #166534;
+}
+
+.map-distance-status,
+.map-summary-distance {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.map-distance-status.is-ok,
+.map-summary-distance.is-ok {
+  background: #ecfdf5;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.map-distance-status.is-warn,
+.map-summary-distance.is-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.map-distance-status.is-error,
+.map-summary-distance.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
 }
 
 .map-copy-btn {
@@ -8220,12 +8283,6 @@ a,
   position: relative
 }
 
-.hero-dot::after {
-  content: '';
-  position: absolute;
-  inset: -12px -6px
-}
-
 .home-filter-btn {
   min-height: 44px;
   padding: 10px 16px
@@ -9215,6 +9272,11 @@ a,
 @media(max-width:760px) {
   .product-immersive-page {
     padding-bottom: 88px
+  }
+
+  body[data-page="product"] #footer,
+  body:has(.product-mobile-buybar) #footer {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .product-mobile-buybar {
@@ -11957,26 +12019,51 @@ input.hehe-cbx-input:checked+.check svg polyline {
 .login-carousel-dots {
   position: absolute;
   left: 24px;
-  bottom: 14px;
+  bottom: 10px;
   z-index: 2;
   display: flex;
-  gap: 8px;
+  gap: 0;
 }
 
 .login-carousel-dot {
-  width: 8px;
-  height: 8px;
+  min-width: 22px;
+  min-height: 24px;
+  margin-inline: -4px;
   padding: 0;
   border-radius: 999px;
   border: 0;
-  background: rgba(255, 255, 255, .45);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+
+.login-carousel-dot::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .48);
   transition: width .25s ease, background-color .25s ease;
 }
 
 .login-carousel-dot.is-active {
-  width: 22px;
+  min-width: 28px;
+  margin-inline: -2px;
+}
+
+.login-carousel-dot.is-active::before {
+  width: 20px;
   background: #fff;
+}
+
+.login-carousel-dot:focus-visible,
+.icon-button:focus-visible,
+.product-float-btn:focus-visible {
+  outline: 2px solid var(--accent, #d96b43);
+  outline-offset: 2px;
 }
 
 .dashboard-stats .dashboard-studio.has-product-carousel {

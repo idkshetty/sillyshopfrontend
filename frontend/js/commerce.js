@@ -17,6 +17,10 @@ export const CATEGORIES = [
 export const categoryOf = id => CATEGORIES.find(c => c.id === id);
 export const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(value || 0);
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let imageBackupBase = '';
+export function setImageBackupBaseUrl(url = '') {
+  imageBackupBase = String(url || '').replace(/\/+$/, '');
+}
 export function safeImage(value, fallback = 'assets/paintings.svg') {
   return validImageSource(value)?value:fallback;
 }
@@ -25,12 +29,16 @@ export function cardImage(value, fallback = 'assets/paintings.svg') {
 }
 export function progressiveImageSources(product = {}, index = 0, fallback = 'assets/paintings.svg') {
   const primary = safeImage(product?.images?.[index], fallback);
-  const backup = safeImage(product?.backupImages?.[index], '');
-  const hasRemoteHd = Boolean(backup && primary && primary !== backup && /^https:\/\//i.test(primary));
+  const inlineOrExtBackup = safeImage(product?.backupImages?.[index], '');
+  const onDemandBackup = !inlineOrExtBackup && imageBackupBase && product?.id && Number(product?.backupImageCount || 0) > index
+    ? `${imageBackupBase}/backup-image/${encodeURIComponent(product.id)}/${index}`
+    : '';
+  const fastBackup = inlineOrExtBackup || onDemandBackup;
+  const hasRemoteHd = Boolean(fastBackup && primary && primary !== fastBackup && /^https:\/\//i.test(primary));
   return {
-    src: hasRemoteHd ? backup : primary,
+    src: hasRemoteHd ? fastBackup : primary,
     hdSrc: hasRemoteHd ? primary : '',
-    fallbackSrc: backup && backup !== primary ? backup : ''
+    fallbackSrc: fastBackup && fastBackup !== primary ? fastBackup : ''
   };
 }
 
