@@ -297,7 +297,7 @@ function verificationActionSettings(){
   if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return undefined;
   return {url:`${location.origin}${location.pathname}#account`,handleCodeInApp:false};
 }
-async function waitForMailforgeDelivery({eventId='',statusToken='',timeoutMs=20000,pollMs=2500}={}){
+async function waitForMailforgeDelivery({eventId='',statusToken='',timeoutMs=36000,pollMs=2500,onLateFallback=null}={}){
   if(!eventId||!statusToken)return {delivered:false,reason:'missing_tracking_token'};
   const checkStatus=async(cancelIfUnsent=false)=>{
     const response=await fetch(`${backendURL()}/auth-email-status`,{
@@ -310,6 +310,27 @@ async function waitForMailforgeDelivery({eventId='',statusToken='',timeoutMs=200
     if(!response.ok)return null;
     return payload?.data||null;
   };
+  const watchQueuedDelivery=()=>{
+    if(typeof onLateFallback!=='function')return;
+    void (async()=>{
+      const watchUntil=Date.now()+40000;
+      while(Date.now()<watchUntil){
+        await new Promise(resolve=>setTimeout(resolve,5000));
+        let next=null;
+        try{next=await checkStatus(false);}catch{}
+        if(next?.delivered===true)return;
+        if(next?.fallbackFirebase===true){
+          await Promise.resolve(onLateFallback(next.reason||'mailforge_failed')).catch(()=>{});
+          return;
+        }
+      }
+      try{
+        const finalRes=await checkStatus(true);
+        if(finalRes?.delivered===true)return;
+        await Promise.resolve(onLateFallback(finalRes?.reason||'mailforge_queue_timeout')).catch(()=>{});
+      }catch{}
+    })();
+  };
   const deadline=Date.now()+timeoutMs;
   while(Date.now()<deadline){
     const waitMs=Math.min(pollMs,Math.max(250,deadline-Date.now()));
@@ -318,10 +339,18 @@ async function waitForMailforgeDelivery({eventId='',statusToken='',timeoutMs=200
     try{data=await checkStatus(false);}catch{}
     if(data?.delivered===true)return {delivered:true,delivery:'mailforge'};
     if(data?.fallbackFirebase===true)return {delivered:false,reason:data.reason||'mailforge_failed'};
+    if(data?.queuedOnPi===true){
+      watchQueuedDelivery();
+      return {delivered:true,delivery:'mailforge',queuedOnPi:true};
+    }
   }
   try{
     const finalData=await checkStatus(true);
     if(finalData?.delivered===true)return {delivered:true,delivery:'mailforge'};
+    if(finalData?.queuedOnPi===true){
+      watchQueuedDelivery();
+      return {delivered:true,delivery:'mailforge',queuedOnPi:true};
+    }
     return {delivered:false,reason:finalData?.reason||'mailforge_timeout'};
   }catch{
     return {delivered:false,reason:'mailforge_status_unreachable'};
@@ -373,7 +402,7 @@ export async function signUpWithEmail({name='',email='',password=''}={}){
       verificationEmail={sent:false,alreadyVerified:true};
     }else if(backendRes?.sent===true&&backendRes?.delivery==='mailforge'&&backendRes?.eventId&&backendRes?.statusToken){
       verificationEmail={sent:true,delivery:'mailforge',confirming:true};
-      void waitForMailforgeDelivery({eventId:backendRes.eventId,statusToken:backendRes.statusToken})
+      void waitForMailforgeDelivery({eventId:backendRes.eventId,statusToken:backendRes.statusToken,onLateFallback:sendViaFirebase})
         .then(status=>{if(!status?.delivered)return sendViaFirebase();})
         .catch(()=>sendViaFirebase());
     }else if(backendErr?.code==='resource-exhausted'){
@@ -402,11 +431,22 @@ export function resendVerificationEmail(){
     if(user.emailVerified||String(user.email||'').trim().toLowerCase()==='test@forrazorpay.test')return {alreadyVerified:true};
     const settings=verificationActionSettings();
     let fallbackReason='';
+    const sendViaFirebaseUser=async()=>{
+      try{
+        await withAuthNetworkRetry(()=>(settings?a.sendEmailVerification(user,settings):a.sendEmailVerification(user)),{retries:1,delayMs:650});
+      }catch(error){
+        if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(error?.code||'')+' '+String(error?.message||''))){
+          await withAuthNetworkRetry(()=>a.sendEmailVerification(user),{retries:1,delayMs:650});
+        }else{
+          throw error;
+        }
+      }
+    };
     try{
       const res=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
       if(res?.alreadyVerified)return {alreadyVerified:true};
       if(res?.sent===true&&res?.delivery==='mailforge'&&res?.eventId&&res?.statusToken){
-        const delivery=await waitForMailforgeDelivery({eventId:res.eventId,statusToken:res.statusToken});
+        const delivery=await waitForMailforgeDelivery({eventId:res.eventId,statusToken:res.statusToken,onLateFallback:sendViaFirebaseUser});
         if(delivery.delivered)return {sent:true,delivery:'mailforge'};
         fallbackReason=delivery.reason||'';
       }else if(res?.reason){
@@ -415,15 +455,7 @@ export function resendVerificationEmail(){
     }catch(error){
       if(error?.code==='resource-exhausted'||/wait|too many|just sent|limit reached/i.test(String(error?.message||'')))throw error;
     }
-    try{
-      await withAuthNetworkRetry(()=>(settings?a.sendEmailVerification(user,settings):a.sendEmailVerification(user)),{retries:1,delayMs:650});
-    }catch(error){
-      if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(error?.code||'')+' '+String(error?.message||''))){
-        await withAuthNetworkRetry(()=>a.sendEmailVerification(user),{retries:1,delayMs:650});
-      }else{
-        throw error;
-      }
-    }
+    await sendViaFirebaseUser();
     return {sent:true,delivery:'firebase',...(fallbackReason?{fallbackReason}:{})};
   })().finally(()=>{resendVerifyInFlight=null;});
   return resendVerifyInFlight;
@@ -445,6 +477,18 @@ export function resetPassword(email=''){
   const work=(async()=>{
     const settings=verificationActionSettings();
     let fallbackReason='';
+    const sendResetViaFirebase=async()=>{
+      const {a,auth}=await backend();
+      try{
+        await withAuthNetworkRetry(()=>(settings?a.sendPasswordResetEmail(auth,cleanEmail,settings):a.sendPasswordResetEmail(auth,cleanEmail)),{retries:1,delayMs:650});
+      }catch(error){
+        if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(error?.code||'')+' '+String(error?.message||''))){
+          await withAuthNetworkRetry(()=>a.sendPasswordResetEmail(auth,cleanEmail),{retries:1,delayMs:650});
+        }else{
+          throw error;
+        }
+      }
+    };
     try{
       const response=await fetch(`${backendURL()}/auth-password-reset`,{
         method:'POST',
@@ -462,7 +506,7 @@ export function resetPassword(email=''){
         throw err;
       }
       if(response.ok&&payload?.data?.sent===true&&payload?.data?.delivery==='mailforge'&&payload?.data?.eventId&&payload?.data?.statusToken){
-        const delivery=await waitForMailforgeDelivery({eventId:payload.data.eventId,statusToken:payload.data.statusToken});
+        const delivery=await waitForMailforgeDelivery({eventId:payload.data.eventId,statusToken:payload.data.statusToken,onLateFallback:sendResetViaFirebase});
         if(delivery.delivered)return {sent:true,delivery:'mailforge'};
         fallbackReason=delivery.reason||'';
       }else if(payload?.data?.reason){
@@ -471,16 +515,7 @@ export function resetPassword(email=''){
     }catch(error){
       if(error?.code==='resource-exhausted')throw error;
     }
-    const {a,auth}=await backend();
-    try{
-      await withAuthNetworkRetry(()=>(settings?a.sendPasswordResetEmail(auth,cleanEmail,settings):a.sendPasswordResetEmail(auth,cleanEmail)),{retries:1,delayMs:650});
-    }catch(error){
-      if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(error?.code||'')+' '+String(error?.message||''))){
-        await withAuthNetworkRetry(()=>a.sendPasswordResetEmail(auth,cleanEmail),{retries:1,delayMs:650});
-      }else{
-        throw error;
-      }
-    }
+    await sendResetViaFirebase();
     return {sent:true,delivery:'firebase',...(fallbackReason?{fallbackReason}:{})};
   })().finally(()=>{resetInFlight.delete(cleanEmail);});
   resetInFlight.set(cleanEmail,work);
