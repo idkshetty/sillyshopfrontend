@@ -49,7 +49,7 @@ http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});res.end();return;}
     if(['/manager','/manager/','/manager/index.html'].includes(relative.toLowerCase())){await sendNotFound(req,res);return;}
     if(relative==='/')relative='/index.html';
-    else if(['/shop','/admin','/checkout','/status'].includes(relative.toLowerCase()))relative+='.html';
+    else if(['/shop','/admin','/checkout','/status','/auth-action'].includes(relative.toLowerCase()))relative+='.html';
     else if(relative.endsWith('/'))relative+='index.html';
     let filename=path.resolve(root,'.'+relative);
     let lower=relative.toLowerCase(),segments=lower.split('/');

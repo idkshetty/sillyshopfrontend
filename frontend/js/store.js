@@ -342,29 +342,53 @@ export async function signUpWithEmail({name='',email='',password=''}={}){
   if(cleanName&&result?.user&&typeof a.updateProfile==='function'){
     await a.updateProfile(result.user,{displayName:cleanName}).catch(()=>{});
   }
+  let verificationEmail={sent:false};
   if(result?.user&&cleanEmail!=='test@forrazorpay.test'){
     const settings=verificationActionSettings();
-    const sendViaFirebase=()=>{
-      if(typeof a.sendEmailVerification!=='function')return Promise.resolve();
-      return (settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user))
-        .catch(err=>settings&&/continue-uri|unauthorized/i.test(String(err?.code||''))?a.sendEmailVerification(result.user).catch(()=>{}):undefined);
+    await getFreshIdToken(result.user,true).catch(()=>{});
+    const sendViaFirebase=async()=>{
+      if(typeof a.sendEmailVerification!=='function')return {sent:false,error:'Email verification is unavailable right now.'};
+      try{
+        await withAuthNetworkRetry(()=>(settings?a.sendEmailVerification(result.user,settings):a.sendEmailVerification(result.user)),{retries:1,delayMs:650});
+        return {sent:true,delivery:'firebase'};
+      }catch(err){
+        if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(err?.code||'')+' '+String(err?.message||''))){
+          try{
+            await withAuthNetworkRetry(()=>a.sendEmailVerification(result.user),{retries:1,delayMs:650});
+            return {sent:true,delivery:'firebase'};
+          }catch(retryErr){
+            return {sent:false,error:friendlyError(retryErr),code:retryErr?.code||''};
+          }
+        }
+        return {sent:false,error:friendlyError(err),code:err?.code||''};
+      }
     };
-    let queuedRes=null;
+    let backendRes=null,backendErr=null;
     try{
-      queuedRes=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
-    }catch{}
-    if(queuedRes?.alreadyVerified){
-      return result;
+      backendRes=await callBackend('sendVerificationEmail',{continueUrl:settings?.url||''});
+    }catch(err){
+      backendErr=err;
     }
-    if(queuedRes?.sent===true&&queuedRes?.delivery==='mailforge'&&queuedRes?.eventId&&queuedRes?.statusToken){
-      void waitForMailforgeDelivery({eventId:queuedRes.eventId,statusToken:queuedRes.statusToken})
+    if(backendRes?.alreadyVerified){
+      verificationEmail={sent:false,alreadyVerified:true};
+    }else if(backendRes?.sent===true&&backendRes?.delivery==='mailforge'&&backendRes?.eventId&&backendRes?.statusToken){
+      verificationEmail={sent:true,delivery:'mailforge',confirming:true};
+      void waitForMailforgeDelivery({eventId:backendRes.eventId,statusToken:backendRes.statusToken})
         .then(status=>{if(!status?.delivered)return sendViaFirebase();})
         .catch(()=>sendViaFirebase());
+    }else if(backendErr?.code==='resource-exhausted'){
+      verificationEmail={
+        sent:false,
+        error:backendErr.message,
+        retryAfterSec:backendErr.retryAfterSec,
+        resetAt:backendErr.resetAt,
+        resetAtIst:backendErr.resetAtIst
+      };
     }else{
-      void sendViaFirebase();
+      verificationEmail=await sendViaFirebase();
     }
   }
-  return result;
+  return {...result,user:result.user,verificationEmail};
 }
 export async function resendVerificationEmail(){
   const {a,auth}=await backend();
@@ -390,8 +414,8 @@ export async function resendVerificationEmail(){
   try{
     await withAuthNetworkRetry(()=>(settings?a.sendEmailVerification(user,settings):a.sendEmailVerification(user)),{retries:1,delayMs:650});
   }catch(error){
-    if(settings&&/continue-uri|unauthorized/i.test(String(error?.code||''))){
-      await a.sendEmailVerification(user);
+    if(settings&&/continue-uri|unauthorized|invalid-continue/i.test(String(error?.code||'')+' '+String(error?.message||''))){
+      await withAuthNetworkRetry(()=>a.sendEmailVerification(user),{retries:1,delayMs:650});
     }else{
       throw error;
     }
@@ -423,6 +447,9 @@ export async function resetPassword(email=''){
     if(response.status===429||payload?.error?.code==='resource-exhausted'){
       const err=new Error(payload?.error?.message||'Please wait a few minutes before requesting another password reset.');
       err.code='resource-exhausted';
+      if(payload?.error?.retryAfterSec)err.retryAfterSec=payload.error.retryAfterSec;
+      if(payload?.error?.resetAt)err.resetAt=payload.error.resetAt;
+      if(payload?.error?.resetAtIst)err.resetAtIst=payload.error.resetAtIst;
       throw err;
     }
     if(response.ok&&payload?.data?.sent===true&&payload?.data?.delivery==='mailforge'&&payload?.data?.eventId&&payload?.data?.statusToken){
@@ -625,7 +652,7 @@ export async function callBackend(name,data={}){
  const timeoutMs=name==='currentUser'?8000:['loadCustomerRequests','getProfile','loadMyReviews'].includes(name)?15000:60000;
  let response;try{response=await fetch(url,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(timeoutMs)});}catch{throw new Error('The studio service could not be reached. Refresh your requests before retrying.');}
  const result=await response.json();if(response.status===401&&attempt===0)continue;
- if(!response.ok){const error=new Error(result.error?.message||'The studio service could not complete this operation.');error.code=result.error?.code;error.status=response.status;throw error;}return result.data;
+ if(!response.ok){const error=new Error(result.error?.message||'The studio service could not complete this operation.');error.code=result.error?.code;error.status=response.status;if(result.error?.retryAfterSec)error.retryAfterSec=result.error.retryAfterSec;if(result.error?.resetAt)error.resetAt=result.error.resetAt;if(result.error?.resetAtIst)error.resetAtIst=result.error.resetAtIst;throw error;}return result.data;
  }
 }
 export function friendlyError(error){
@@ -647,7 +674,7 @@ export function friendlyError(error){
   if(code==='auth/user-not-found'||code==='auth/wrong-password'||code==='auth/invalid-credential')return 'Incorrect email or password. Double-check your details or switch to Create account.';
   if(code==='auth/email-already-in-use'||code==='auth/credential-already-in-use')return 'An account with this email already exists. Switch to Sign in instead.';
   if(code==='auth/weak-password')return 'Password must be at least 6 characters long.';
-  if(code==='auth/too-many-requests')return 'Too many attempts. Please wait a minute and try again.';
+  if(code==='auth/too-many-requests')return 'Too many verification or sign-in attempts right now. Please wait about 15 minutes before trying again.';
   if(code==='auth/operation-not-allowed')return 'Email & password sign-in needs to be enabled in Firebase Console (Authentication → Sign-in method → Email/Password).';
   return msg||'Something went wrong. Please retry.';
 }

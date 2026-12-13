@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8f5">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>hehe.cafe · Account verification</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #faf8f5;
+      --paper: #ffffff;
+      --soft: #f3f0e8;
+      --ink: #181715;
+      --muted: #666159;
+      --line: #e2ddd2;
+      --terracotta: #d96b43;
+      --sage: #4e8768;
+      --cobalt: #486fa8;
+      --ochre: #c98b2e;
+      --danger: #b43e2d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .brand {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-spark { color: var(--terracotta); }
+    .back-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    main {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 16px 16px 48px;
+    }
+    .action-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(24, 23, 21, 0.06);
+    }
+    .studio-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 5px;
+    }
+    .studio-bar span:nth-child(1) { background: var(--terracotta); }
+    .studio-bar span:nth-child(2) { background: var(--sage); }
+    .studio-bar span:nth-child(3) { background: var(--cobalt); }
+    .studio-bar span:nth-child(4) { background: var(--ochre); }
+    .card-body { padding: 32px 28px 30px; }
+    .status-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .status-icon.is-success {
+      background: #eaf4ed;
+      border-color: #c5d9ca;
+      color: #2c6e49;
+    }
+    .status-icon.is-error {
+      background: #fdf0ed;
+      border-color: #ebc2ba;
+      color: var(--danger);
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(24px, 4vw, 31px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 22px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .email-pill {
+      display: inline-block;
+      margin: 0 0 18px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-all;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap input {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14.5px;
+    }
+    .pw-wrap input:focus {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 1px;
+      background: var(--paper);
+    }
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: 0;
+      padding: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 11px 20px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn.outline {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .btn.outline:hover:not(:disabled) { border-color: var(--ink); }
+    .notice {
+      margin: 14px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--danger);
+      min-height: 18px;
+    }
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (max-width: 520px) {
+      .card-body { padding: 26px 20px 24px; }
+      .actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./#home">hehe.cafe<span class="brand-spark"> &#10035;</span></a>
+    <a class="back-link" href="./#shop">Back to shop →</a>
+  </header>
+  <main>
+    <section class="action-card" aria-live="polite">
+      <div class="studio-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div id="action-body" class="card-body">
+        <div class="status-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <p class="eyebrow">hehe.cafe · Account security</p>
+        <h1>Checking your link…</h1>
+        <p class="lead">Hold on a second while we confirm this link with the studio.</p>
+      </div>
+    </section>
+  </main>
+  <footer>hehe.cafe · Original artworks &amp; handmade studio objects</footer>
+
+  <script type="module">
+    import { firebaseConfig } from './js/firebase-config.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js';
+    import {
+      getAuth,
+      applyActionCode,
+      verifyPasswordResetCode,
+      confirmPasswordReset
+    } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js';
+
+    const host = document.getElementById('action-body');
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function safeReturnUrl(raw, fallbackHash = '#account') {
+      const base = new URL(location.href);
+      base.search = '';
+      base.pathname = base.pathname.replace(/\/auth-action(?:\.html)?$/i, '/');
+      if (!base.pathname.endsWith('/')) base.pathname += '/';
+      const fallback = new URL(fallbackHash, base).href;
+      if (!raw) return fallback;
+      try {
+        const candidate = new URL(raw, base.href);
+        if (candidate.origin === location.origin && ['http:', 'https:'].includes(candidate.protocol)) {
+          return candidate.href;
+        }
+      } catch {}
+      return fallback;
+    }
+
+    const icons = {
+      ok: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+      err: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>',
+      key: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>'
+    };
+
+    function renderState({ tone = '', icon = icons.ok, eyebrow = 'hehe.cafe', title, lead, email = '', actionsHtml = '' }) {
+      host.innerHTML = `
+        <div class="status-icon ${tone ? 'is-' + tone : ''}" aria-hidden="true">${icon}</div>
+        <p class="eyebrow">${esc(eyebrow)}</p>
+        <h1>${esc(title)}</h1>
+        ${email ? `<span class="email-pill">${esc(email)}</span>` : ''}
+        <p class="lead">${esc(lead)}</p>
+        ${actionsHtml ? `<div class="actions">${actionsHtml}</div>` : ''}
+      `;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const mode = String(params.get('mode') || '').trim();
+    const oobCode = String(params.get('oobCode') || '').trim();
+    const continueUrl = safeReturnUrl(params.get('continueUrl'), mode === 'verifyEmail' ? '#checkout' : '#account');
+
+    if (!oobCode || !['verifyEmail', 'resetPassword'].includes(mode)) {
+      renderState({
+        tone: 'error',
+        icon: icons.err,
+        eyebrow: 'Invalid link',
+        title: 'This link is incomplete or unsupported',
+        lead: 'Please open your latest verification or password reset email from hehe.cafe, or request a fresh link from your account.',
+        actionsHtml: `<a class="btn" href="./#account">Go to my account →</a><a class="btn outline" href="./#shop">Browse artworks</a>`
+      });
+    } else {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+
+      if (mode === 'verifyEmail') {
+        try {
+          await applyActionCode(auth, oobCode);
+          if (auth.currentUser) {
+            await auth.currentUser.reload().catch(() => {});
+          }
+          renderState({
+            tone: 'success',
+            icon: icons.ok,
+            eyebrow: 'Email confirmed',
+            title: 'Your email is verified!',
+            email: auth.currentUser?.email || '',
+            lead: 'Thank you for confirming your email address. You can now return to your open checkout tab and tap "I’ve verified — refresh", or continue right below.',
+            actionsHtml: `<a class="btn" href="${esc(continueUrl)}">Continue to hehe.cafe →</a><a class="btn outline" href="./#checkout">Go to checkout</a>`
+          });
+        } catch (err) {
+          const expired = /expired|invalid-action-code/i.test(String(err?.code || '') + ' ' + String(err?.message || ''));
+          renderState({
+            tone: 'error',
+            icon: icons.err,
+            eyebrow: 'Verification link issue',
+            title: expired ? 'This verification link has expired or was already used' : 'Could not verify this email link',
+            lead: expired
+              ? 'If you already verified earlier, just head back and tap "I’ve verified — refresh". Otherwise request a new verification link below.'
+              : 'Something went wrong confirming this code. Return to your account to request a fresh verification link.',
+            actionsHtml: `<a class="btn" href="${esc(continueUrl)}">Return &amp; check status →</a><a class="btn outline" href="./#account">Open my account</a>`
+          });
+        }
+      } else if (mode === 'resetPassword') {
+        try {
+          const accountEmail = await verifyPasswordResetCode(auth, oobCode);
+          host.innerHTML = `
+            <div class="status-icon" aria-hidden="true">${icons.key}</div>
+            <p class="eyebrow">Password reset</p>
+            <h1>Choose a new password</h1>
+            ${accountEmail ? `<span class="email-pill">${esc(accountEmail)}</span>` : ''}
+            <p class="lead">Enter a new password of at least 6 characters for your hehe.cafe account.</p>
+            <form id="reset-pw-form" novalidate>
+              <label class="field">New password
+                <div class="pw-wrap">
+                  <input id="new-pw" name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters">
+                  <button type="button" class="pw-toggle" data-toggle="new-pw">Show</button>
+                </div>
+              </label>
+              <label class="field">Confirm new password
+                <div class="pw-wrap">
+                  <input id="confirm-pw" name="confirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Re-enter new password">
+                  <button type="button" class="pw-toggle" data-toggle="confirm-pw">Show</button>
+                </div>
+              </label>
+              <p id="reset-notice" class="notice" role="alert"></p>
+              <div class="actions">
+                <button id="reset-submit" type="submit" class="btn">Save new password →</button>
+                <a class="btn outline" href="./#account">Cancel</a>
+              </div>
+            </form>
+          `;
+
+          host.querySelectorAll('.pw-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const input = document.getElementById(btn.dataset.toggle);
+              if (!input) return;
+              const showing = input.type === 'text';
+              input.type = showing ? 'password' : 'text';
+              btn.textContent = showing ? 'Show' : 'Hide';
+            });
+          });
+
+          const form = document.getElementById('reset-pw-form');
+          const notice = document.getElementById('reset-notice');
+          const submitBtn = document.getElementById('reset-submit');
+          form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const pw = String(document.getElementById('new-pw')?.value || '');
+            const cf = String(document.getElementById('confirm-pw')?.value || '');
+            if (pw.length < 6) { notice.textContent = 'Password must be at least 6 characters long.'; return; }
+            if (pw !== cf) { notice.textContent = 'Passwords do not match.'; return; }
+            notice.textContent = '';
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Updating password…';
+            try {
+              await confirmPasswordReset(auth, oobCode, pw);
+              renderState({
+                tone: 'success',
+                icon: icons.ok,
+                eyebrow: 'Password updated',
+                title: 'Your password has been reset!',
+                email: accountEmail || '',
+                lead: 'Sign in with your new password to access your saved cart, orders, and checkout.',
+                actionsHtml: `<a class="btn" href="./#account">Sign in to hehe.cafe →</a>`
+              });
+            } catch (err) {
+              notice.textContent = 'Could not update password. This reset link may have expired — request a new one.';
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Save new password →';
+            }
+          });
+        } catch {
+          renderState({
+            tone: 'error',
+            icon: icons.err,
+            eyebrow: 'Reset link expired',
+            title: 'This password reset link is no longer valid',
+            lead: 'Password reset links expire after a short time or once used. Head back to sign-in and tap "Forgot password?" for a fresh link.',
+            actionsHtml: `<a class="btn" href="./#account">Request new reset link →</a>`
+          });
+        }
+      }
+    }
+  </script>
+</body>
+</html>

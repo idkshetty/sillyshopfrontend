@@ -239,6 +239,28 @@ export function ordersListMarkup(requests=[],{filter='all',query='',products=[],
   const productImages=productImageMap(products);
   return list.map((req,idx)=>requestCard(req,{productImages,open:openFirst&&idx===0})).join('');
 }
+export function formatVerifyCooldown(seconds=0){
+  const total=Math.max(0,Math.ceil(Number(seconds)||0));
+  if(total<=0)return '';
+  if(total<60)return `${total}s`;
+  const h=Math.floor(total/3600);
+  const m=Math.floor((total%3600)/60);
+  const s=total%60;
+  if(h>0)return m>0?`${h}h ${m}m`:`${h}h`;
+  return `${m}m ${String(s).padStart(2,'0')}s`;
+}
+export function inboxLinkForEmail(email=''){
+  const clean=String(email||'').trim().toLowerCase();
+  const domain=clean.includes('@')?clean.split('@').pop()||'':'';
+  if(['gmail.com','googlemail.com'].includes(domain))return {label:'Open Gmail',href:'https://mail.google.com/',external:true};
+  if(['outlook.com','hotmail.com','live.com','msn.com','outlook.in'].includes(domain))return {label:'Open Outlook',href:'https://outlook.live.com/mail/',external:true};
+  if(['yahoo.com','yahoo.co.in','yahoo.in','ymail.com'].includes(domain))return {label:'Open Yahoo Mail',href:'https://mail.yahoo.com/',external:true};
+  if(['icloud.com','me.com','mac.com'].includes(domain))return {label:'Open iCloud Mail',href:'https://www.icloud.com/mail/',external:true};
+  if(['proton.me','protonmail.com','pm.me'].includes(domain))return {label:'Open Proton Mail',href:'https://mail.proton.me/',external:true};
+  if(['zoho.com','zoho.in','zohomail.in','zohomail.com'].includes(domain))return {label:'Open Zoho Mail',href:'https://mail.zoho.com/',external:true};
+  if(domain==='rediffmail.com')return {label:'Open Rediffmail',href:'https://mail.rediff.com/',external:true};
+  return {label:'Open mail app',href:'mailto:',external:false};
+}
 export function isCustomerEmailVerified(user) {
   if(!user||user.isAnonymous)return false;
   if(user.emailVerified!==false)return true;
@@ -247,21 +269,44 @@ export function isCustomerEmailVerified(user) {
 export function emailVerificationBannerMarkup(user,state={}) {
   if(!user||user.isAnonymous||isCustomerEmailVerified(user))return '';
   const cooldown=Math.max(0,Number(state.verifyCooldownSec)||0);
+  const waitLabel=formatVerifyCooldown(cooldown);
   const busy=Boolean(state.verifyBusy);
   const forCheckout=state.context==='checkout';
-  const heading=forCheckout?'Verify your email address to place your order':'Verify your email address';
-  const copy=forCheckout
-    ?`We sent a verification link to <strong>${e(user.email||'')}</strong>. Open the link in your inbox (or spam folder) and refresh before paying for your order.`
-    :`We sent a verification link to <strong>${e(user.email||'')}</strong>. Open the link in your inbox (or spam folder) so you can recover your account and receive verified notices.`;
-  return `<section class="email-verify-banner" role="status" aria-live="polite">
-    <div class="email-verify-copy">
-      <strong>${heading}</strong>
-      <p>${copy}</p>
-      <p id="verify-email-notice" class="notice">${e(state.verifyNotice||'')}</p>
-    </div>
-    <div class="email-verify-actions">
-      <button type="button" class="button small" data-action="resend-verification" ${busy||cooldown>0?'disabled':''}>${busy?'Sending…':cooldown>0?`Resend in ${cooldown}s`:'Resend verification email'}</button>
-      <button type="button" class="button outline small" data-action="refresh-verification" ${busy?'disabled':''}>I’ve verified — refresh</button>
+  const email=String(user.email||'').trim();
+  const inbox=inboxLinkForEmail(email);
+  const inboxAttrs=inbox.external?' target="_blank" rel="noopener noreferrer"':'';
+  const resetAtLabel=String(state.verifyResetAtLabel||'').trim();
+  const eyebrow=forCheckout?'Step before payment · Email check':'Confirm your inbox';
+  const heading=forCheckout?'Verify your email to check out':'Verify your email address';
+  const bodyCopy=forCheckout
+    ?'We sent a confirmation link to your inbox. Open it to unlock your delivery address and Razorpay payment.'
+    :'We sent a verification link so account recovery, order updates, and checkout stay protected.';
+  const cooldownHint=cooldown>0
+    ?(resetAtLabel?`Rate limit active · Resend unlocks in ${waitLabel} (at ${e(resetAtLabel)}).`:`You can request another link in ${waitLabel}. Check Spam or Promotions first.`)
+    :'Didn’t receive it? Check your Spam or Promotions tab before resending.';
+  const stepsHtml=forCheckout
+    ?`<div class="email-verify-steps" aria-label="Verification steps"><span>1. Open ${e(inbox.label.replace(/^Open\s+/i,''))}</span><span>2. Tap “Verify my email”</span><span>3. Return &amp; tap “I’ve verified”</span></div>`
+    :'';
+  return `<section class="email-verify-banner ${forCheckout?'is-checkout-gate':''}" role="status" aria-live="polite">
+    ${forCheckout?'<div class="email-verify-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>':''}
+    <div class="email-verify-body">
+      <div class="email-verify-head">
+        <span class="email-verify-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+        <div class="email-verify-copy">
+          <p class="email-verify-eyebrow">${eyebrow}</p>
+          <strong>${heading}</strong>
+          ${email?`<p class="email-verify-pill-wrap"><span class="email-verify-pill">${e(email)}</span></p>`:''}
+          <p class="email-verify-desc">${bodyCopy}</p>
+          ${stepsHtml}
+        </div>
+      </div>
+      <div class="email-verify-actions">
+        <a class="button small email-verify-inbox-btn" href="${e(inbox.href)}"${inboxAttrs}>${e(inbox.label)}${inbox.external?' ↗':''}</a>
+        <button type="button" class="button small email-verify-refresh-btn" data-action="refresh-verification" ${busy?'disabled':''}>${forCheckout?'I’ve verified — continue →':'I’ve verified — refresh'}</button>
+        <button type="button" class="button outline small email-verify-resend-btn" data-action="resend-verification" ${busy||cooldown>0?'disabled':''}>${busy?'Sending…':waitLabel?`Resend in ${waitLabel}`:'Resend verification email'}</button>
+      </div>
+      <p id="verify-email-notice" class="notice email-verify-notice">${e(state.verifyNotice||'')}</p>
+      <p id="verify-cooldown-hint" class="email-verify-reset-hint">${cooldownHint}</p>
     </div>
   </section>`;
 }

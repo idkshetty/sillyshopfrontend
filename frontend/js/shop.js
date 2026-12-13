@@ -14,7 +14,7 @@ import { validCoordinates, validLocation, locationLink, encodeDigiPin, formatDig
 import { createThermalPrinterController, getUnprintedOrders } from './thermal-printer.js';
 import { POLICY_TABS, normalizeAdminTab, countActionableOrders, canPrintOrderLabel, adminSidebarMarkup, policySubnavMarkup, filterOrders, orderFilterCounts, ordersToolbarMarkup, orderCardMarkup, thermalPrinterDockMarkup } from './admin-ui.js';
 import { decorateCartButtons, animateCart, animateCartCheckout, playPaymentOutcome, preloadPaymentOutcomeSvg, reviewSection, mountReviews, mountHeroBanner, mountArtistScrollPrompt, sampleArtworkBgFromImage } from './shop-effects.js';
-import { accountMarkup, ordersListMarkup, emailAuthCardMarkup, emailVerificationBannerMarkup, isCustomerEmailVerified } from './customer-dashboard.js';
+import { accountMarkup, ordersListMarkup, emailAuthCardMarkup, emailVerificationBannerMarkup, isCustomerEmailVerified, formatVerifyCooldown } from './customer-dashboard.js';
 import { mountProductCarousels } from './product-carousel.js';
 import { steppedProgress } from './stepped-progress.js';
 import { normalizeProfile, validateProfile, checkoutDefaults } from './profile.js';
@@ -156,7 +156,58 @@ const checkoutTouched = new Set();
 let checkoutStepMotionToken = 0, checkoutStepAnimations = [];
 let toastTimer, orderNote = '';
 let authLoading = true, authError = '', authMode = 'signin', authNotice = '', accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' }, profileDraftLocation = undefined;
-let verifyCooldownUntil = 0, verifyCooldownTimer = null, verifyBusy = false, verifyNotice = '', privacyBusy = false, privacyNotice = '';
+let verifyCooldownUntil = 0, verifyCooldownTimer = null, verifyBusy = false, verifyNotice = '', verifyResetAtLabel = '', verifyBannerUid = '', privacyBusy = false, privacyNotice = '';
+function formatIstClock(ms = 0) {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const d = new Date(ms + 330 * 60_000);
+  const h24 = d.getUTCHours();
+  const m = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${h24 % 12 || 12}:${m} ${h24 >= 12 ? 'PM' : 'AM'} IST`;
+}
+function clearVerifyCooldown() {
+  clearInterval(verifyCooldownTimer);
+  verifyCooldownTimer = null;
+  verifyCooldownUntil = 0;
+  verifyResetAtLabel = '';
+}
+function syncVerifyCountdownDom() {
+  const sec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
+  const wait = formatVerifyCooldown(sec);
+  document.querySelectorAll('[data-action="resend-verification"]').forEach(btn => {
+    btn.disabled = Boolean(verifyBusy || sec > 0);
+    btn.textContent = verifyBusy ? 'Sending…' : (wait ? `Resend in ${wait}` : 'Resend verification email');
+  });
+  document.querySelectorAll('[data-action="refresh-verification"]').forEach(btn => {
+    btn.disabled = Boolean(verifyBusy);
+  });
+  const noticeEl = $('verify-email-notice');
+  if (noticeEl) {
+    noticeEl.textContent = verifyNotice || '';
+    noticeEl.classList.toggle('is-ok', Boolean(verifyNotice && /sent!|already verified/i.test(verifyNotice)));
+  }
+  const hintEl = $('verify-cooldown-hint');
+  if (hintEl) {
+    hintEl.textContent = sec > 0
+      ? (verifyResetAtLabel ? `Rate limit active · Resend unlocks in ${wait} (at ${verifyResetAtLabel}).` : `You can request another link in ${wait}. Check Spam or Promotions first.`)
+      : 'Didn’t receive it? Check your Spam or Promotions tab before resending.';
+  }
+}
+function startVerifyCooldown(seconds = 60, { resetAtMs = 0, resetAtIst = '' } = {}) {
+  const sec = Math.max(1, Math.ceil(Number(seconds) || (resetAtMs ? (resetAtMs - Date.now()) / 1000 : 60)));
+  verifyCooldownUntil = resetAtMs > Date.now() ? resetAtMs : (Date.now() + sec * 1000);
+  verifyResetAtLabel = resetAtIst || (resetAtMs > Date.now() ? formatIstClock(resetAtMs) : '');
+  clearInterval(verifyCooldownTimer);
+  syncVerifyCountdownDom();
+  verifyCooldownTimer = setInterval(() => {
+    if (Date.now() >= verifyCooldownUntil) {
+      clearInterval(verifyCooldownTimer);
+      verifyCooldownTimer = null;
+      verifyCooldownUntil = 0;
+      verifyResetAtLabel = '';
+    }
+    syncVerifyCountdownDom();
+  }, 1000);
+}
 try { const saved = JSON.parse(localStorage.getItem(cartKey)); if (Array.isArray(saved)) { const seen = new Set(); cart = saved.filter(c => c && typeof c.id === 'string' && !seen.has(c.id) && Number.isInteger(c.quantity) && c.quantity > 0 && seen.add(c.id)).map(c => ({ id: c.id, quantity: Math.min(c.quantity, MAX_ITEM_QUANTITY), ...(typeof c.attachmentId === 'string' && c.attachmentId.trim() ? { attachmentId: c.attachmentId.trim() } : {}) })); } } catch { }
 const visible = () => sortArtworks(products.filter(p => p.visible && !p.archived && (storeSettings.diyKitEnabled === true || !isDiyKit(p))), storeSettings.artworkSort || 'manual');
 const imageOf = p => cardImage(p?.backupImages?.[0] || p?.images?.[0], categoryOf(p?.category)?.image);
@@ -1118,7 +1169,8 @@ function renderCheckout() {
   }
   if (!isCustomerEmailVerified(user)) {
     const verifyCooldownSec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
-    $('main').innerHTML = `<div class="container checkout-wrap">${cleanupBanner}<div class="page-head">${breadcrumbs('Checkout', '<a href="#home">Artworks</a><span>/</span>')}<h1>Verify your email to check out</h1><p>Your art bag is saved. Confirm your email address (<strong>${e(user.email || '')}</strong>) before entering delivery details or paying.</p></div>${emailVerificationBannerMarkup(user, { verifyBusy, verifyNotice, verifyCooldownSec, context: 'checkout' })}<p style="margin-top:20px"><a class="text-link" href="#home">← Back to hehe.cafe</a></p></div>`;
+    $('main').innerHTML = `<div class="container checkout-wrap">${cleanupBanner}<div class="page-head">${breadcrumbs('Checkout', '<a href="#home">Artworks</a><span>/</span>')}<h1>Complete verification</h1><p>Your art bag is saved. Confirm your email once before entering delivery details or paying.</p></div>${emailVerificationBannerMarkup(user, { verifyBusy, verifyNotice, verifyCooldownSec, verifyResetAtLabel, context: 'checkout' })}<p style="margin-top:20px"><a class="text-link" href="#home">← Back to hehe.cafe</a></p></div>`;
+    syncVerifyCountdownDom();
     return;
   }
   const pricing = bagPricing(entries);
@@ -1447,7 +1499,7 @@ function renderAccount() {
   stopProductCarousels();
   deliveryMap?.destroy(); deliveryMap = null;
   const verifyCooldownSec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
-  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); syncRollingHeheMarks(); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
+  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, verifyResetAtLabel, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); syncVerifyCountdownDom(); syncRollingHeheMarks(); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
   mountProfileMap();
   if (user && !user.isAnonymous && !accountState.loaded && !accountState.loading) fetchCustomerAccount();
 }
@@ -3856,60 +3908,59 @@ document.addEventListener('click', async event => {
     else if (action === 'account-refresh' || action === 'account-more') { await fetchCustomerAccount(action === 'account-more'); }
     else if (action === 'resend-verification') {
       if (verifyBusy || Date.now() < verifyCooldownUntil) return;
-      const renderVerifySurface = () => {
-        const page = route().page;
-        if (page === 'account') renderAccount();
-        else if (page === 'checkout') { captureCheckout(); renderCheckout(); }
-      };
-      verifyBusy = true; verifyNotice = 'Sending verification email and confirming delivery…'; renderVerifySurface();
+      verifyBusy = true; verifyNotice = 'Sending verification email…';
+      syncVerifyCountdownDom();
       try {
         const res = await store.resendVerificationEmail();
         if (res?.alreadyVerified) {
           const refreshed = await store.refreshAuthUser();
           user = refreshed.user || user;
+          clearVerifyCooldown();
           verifyNotice = 'Your email is already verified.';
           toast('Email verified!');
-        } else {
-          verifyCooldownUntil = Date.now() + 60000;
-          clearInterval(verifyCooldownTimer);
-          verifyCooldownTimer = setInterval(() => {
-            if (Date.now() >= verifyCooldownUntil) { clearInterval(verifyCooldownTimer); verifyCooldownTimer = null; }
-            if (['account', 'checkout'].includes(route().page) && user && !user.isAnonymous && !isCustomerEmailVerified(user)) renderVerifySurface();
-          }, 1000);
-          verifyNotice = 'Verification email sent! Check your inbox and spam folder.';
-          toast('Verification email sent.');
+          if (route().page === 'account') renderAccount();
+          else if (route().page === 'checkout') { captureCheckout(); renderCheckout(); }
+          return;
         }
+        verifyNotice = `Verification email sent${user?.email ? ` to ${user.email}` : ''}! Check your inbox or Spam folder.`;
+        startVerifyCooldown(60);
+        toast('Verification email sent.');
       } catch (error) {
-        verifyNotice = store.friendlyError(error);
+        const friendly = store.friendlyError(error);
+        verifyNotice = friendly;
+        if (error?.retryAfterSec || error?.resetAt) {
+          startVerifyCooldown(error.retryAfterSec || Math.ceil((error.resetAt - Date.now()) / 1000), { resetAtMs: error.resetAt || 0, resetAtIst: error.resetAtIst || '' });
+        } else if (error?.code === 'auth/too-many-requests') {
+          startVerifyCooldown(300);
+        }
       } finally {
         verifyBusy = false;
-        renderVerifySurface();
+        syncVerifyCountdownDom();
       }
     }
     else if (action === 'refresh-verification') {
       if (verifyBusy) return;
-      const renderVerifySurface = () => {
-        const page = route().page;
-        if (page === 'account') renderAccount();
-        else if (page === 'checkout') { captureCheckout(); renderCheckout(); }
-      };
-      verifyBusy = true; verifyNotice = 'Checking verification status…'; renderVerifySurface();
+      verifyBusy = true; verifyNotice = 'Checking verification status…';
+      syncVerifyCountdownDom();
       try {
         const refreshed = await store.refreshAuthUser();
         user = refreshed.user || user;
         if (refreshed.emailVerified) {
           try { const me = await store.callBackend('currentUser'); isAdmin = Boolean(me?.admin); isMasterAdmin = Boolean(me?.masterAdmin); applyAboutPageVisibility(); } catch { }
-          verifyNotice = ''; verifyCooldownUntil = 0; clearInterval(verifyCooldownTimer); verifyCooldownTimer = null;
+          verifyNotice = ''; clearVerifyCooldown();
           toast('Email verified! Thank you.');
+          if (route().page === 'account') renderAccount();
+          else if (route().page === 'checkout') { captureCheckout(); renderCheckout(); }
+          return;
         } else {
-          verifyNotice = 'Not verified yet — click the link in your email inbox first, then tap refresh again.';
+          verifyNotice = 'Not verified yet — click the link in your email inbox first, then tap I’ve verified.';
           toast('Email not verified yet.');
         }
       } catch (error) {
         verifyNotice = store.friendlyError(error);
       } finally {
         verifyBusy = false;
-        renderVerifySurface();
+        syncVerifyCountdownDom();
       }
     }
     else if (action === 'export-my-data') {
@@ -3965,7 +4016,7 @@ document.addEventListener('click', async event => {
         cart = []; persistCart(); clearPendingCheckout(); clearCustomizations();
         checkoutDraft = {}; checkoutTouched.clear(); completedRequest = null; orderNote = ''; profileDraftLocation = undefined;
         stopCustomerOrdersRealtime(); stopAdminOrdersLivePoll();
-        clearInterval(verifyCooldownTimer); verifyCooldownTimer = null; verifyCooldownUntil = 0; verifyNotice = ''; privacyNotice = '';
+        clearVerifyCooldown(); verifyNotice = ''; privacyNotice = '';
         accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' };
         try { await store.signOut(); } catch { }
         user = null; isAdmin = false; isMasterAdmin = false;
@@ -4230,9 +4281,25 @@ async function submitEmailAuth(event) {
   if (notice) notice.textContent = '';
   try {
     if (mode === 'signup') {
-      await store.signUpWithEmail({ name, email, password });
+      const res = await store.signUpWithEmail({ name, email, password });
       authError = ''; authNotice = '';
-      toast('Account created! Check your email to verify your address.');
+      verifyBannerUid = res?.user?.uid || '';
+      const ve = res?.verificationEmail;
+      if (ve?.sent) {
+        verifyNotice = `Verification email sent to ${email}! Check your inbox or Spam folder.`;
+        startVerifyCooldown(60);
+        toast('Account created! Check your email to verify.');
+      } else if (ve?.retryAfterSec || ve?.resetAt) {
+        verifyNotice = ve.error || 'Verification email limit reached.';
+        startVerifyCooldown(ve.retryAfterSec || Math.ceil((ve.resetAt - Date.now()) / 1000), { resetAtMs: ve.resetAt || 0, resetAtIst: ve.resetAtIst || '' });
+        toast('Account created.');
+      } else if (ve && !ve.alreadyVerified) {
+        verifyNotice = ve.error || 'Could not send verification email automatically — tap Resend verification email below.';
+        syncVerifyCountdownDom();
+        toast('Account created — tap Resend verification email.');
+      } else {
+        toast('Account created.');
+      }
     } else {
       await store.signInWithEmail(email, password);
       authError = ''; authNotice = '';
@@ -4825,7 +4892,10 @@ store.observeAuth((nextUser, nextAdmin, nextMasterAdmin = false) => {
   const changed = isAdmin !== nextAdmin || isMasterAdmin !== Boolean(nextMasterAdmin), identityChanged = user?.uid !== nextUser?.uid;
   if (identityChanged) {
     contentDraft = null;
-    clearInterval(verifyCooldownTimer); verifyCooldownTimer = null; verifyCooldownUntil = 0; verifyNotice = ''; verifyBusy = false; privacyNotice = ''; privacyBusy = false;
+    if (!nextUser?.uid || nextUser.uid !== verifyBannerUid) {
+      clearVerifyCooldown(); verifyNotice = ''; verifyBusy = false; verifyBannerUid = '';
+    }
+    privacyNotice = ''; privacyBusy = false;
     if (user && !user.isAnonymous) { checkoutDraft = {}; checkoutTouched.clear(); completedRequest = null; orderNote = ''; clearCustomizations(); closeDialogs(); }
     accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' };
   }
