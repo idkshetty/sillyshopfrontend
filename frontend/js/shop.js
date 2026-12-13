@@ -157,6 +157,118 @@ let checkoutStepMotionToken = 0, checkoutStepAnimations = [];
 let toastTimer, orderNote = '';
 let authLoading = true, authError = '', authMode = 'signin', authNotice = '', accountState = { requests: [], profile: {}, loaded: false, loading: false, orderFilter: 'all', orderQuery: '' }, profileDraftLocation = undefined;
 let verifyCooldownUntil = 0, verifyCooldownTimer = null, verifyBusy = false, verifyNotice = '', verifyResetAtLabel = '', verifyBannerUid = '', privacyBusy = false, privacyNotice = '';
+let forgotStep = 'email', forgotEmail = '', forgotBusy = false, forgotCooldownUntil = 0, forgotCooldownTimer = null, forgotResetAtLabel = '', emailAuthBusy = false;
+const forgotCooldownByEmail = new Map();
+function renderAuthSurface() {
+  const page = route().page;
+  if (page === 'checkout') renderCheckout();
+  else if (page === 'account') renderAccount();
+  else render();
+}
+function clearForgotCooldown() {
+  clearInterval(forgotCooldownTimer);
+  forgotCooldownTimer = null;
+  forgotCooldownUntil = 0;
+  forgotResetAtLabel = '';
+}
+function syncForgotCountdownDom() {
+  const sec = Math.max(0, Math.ceil((forgotCooldownUntil - Date.now()) / 1000));
+  const wait = formatVerifyCooldown(sec);
+  document.querySelectorAll('[data-action="forgot-resend"]').forEach(btn => {
+    btn.disabled = Boolean(forgotBusy || sec > 0);
+    btn.textContent = forgotBusy ? 'Sending…' : (wait ? `Resend in ${wait}` : 'Send link again');
+  });
+  const noticeEl = $('forgot-notice');
+  if (noticeEl) noticeEl.textContent = authError || authNotice || '';
+  const hintEl = $('forgot-cooldown-hint');
+  if (hintEl) {
+    if (sec > 0) {
+      hintEl.textContent = forgotResetAtLabel
+        ? `Duplicate prevention active · Resend unlocks in ${wait} (at ${forgotResetAtLabel}).`
+        : `To prevent duplicate emails, you can send another link in ${wait}.`;
+    } else {
+      hintEl.textContent = forgotStep === 'sent'
+        ? 'Check your Inbox or Spam folder — only one active reset link is needed.'
+        : '';
+    }
+  }
+}
+function startForgotCooldown(email, seconds = 60, { resetAtMs = 0, resetAtIst = '' } = {}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const sec = Math.max(1, Math.ceil(Number(seconds) || (resetAtMs ? (resetAtMs - Date.now()) / 1000 : 60)));
+  forgotCooldownUntil = resetAtMs > Date.now() ? resetAtMs : (Date.now() + sec * 1000);
+  forgotResetAtLabel = resetAtIst || (resetAtMs > Date.now() ? formatIstClock(resetAtMs) : '');
+  if (cleanEmail) forgotCooldownByEmail.set(cleanEmail, { until: forgotCooldownUntil, resetAtIst: forgotResetAtLabel });
+  clearInterval(forgotCooldownTimer);
+  syncForgotCountdownDom();
+  forgotCooldownTimer = setInterval(() => {
+    if (Date.now() >= forgotCooldownUntil) {
+      clearInterval(forgotCooldownTimer);
+      forgotCooldownTimer = null;
+      forgotCooldownUntil = 0;
+      forgotResetAtLabel = '';
+    }
+    syncForgotCountdownDom();
+  }, 1000);
+}
+function restoreForgotCooldownFor(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const saved = cleanEmail ? forgotCooldownByEmail.get(cleanEmail) : null;
+  if (saved && saved.until > Date.now()) {
+    startForgotCooldown(cleanEmail, Math.ceil((saved.until - Date.now()) / 1000), { resetAtMs: saved.until, resetAtIst: saved.resetAtIst || '' });
+  } else {
+    clearForgotCooldown();
+  }
+}
+async function runForgotPasswordSend(rawEmail) {
+  const cleanEmail = String(rawEmail || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    authError = 'Please enter a valid email address.';
+    if ($('forgot-notice')) $('forgot-notice').textContent = authError;
+    $('forgot-email-input')?.focus();
+    return;
+  }
+  if (forgotBusy) return;
+  const activeEntry = forgotCooldownByEmail.get(cleanEmail);
+  if (activeEntry && activeEntry.until > Date.now()) {
+    const sec = Math.max(1, Math.ceil((activeEntry.until - Date.now()) / 1000));
+    const wait = formatVerifyCooldown(sec);
+    forgotEmail = cleanEmail;
+    authError = `A reset link was already sent to ${cleanEmail}. Wait ${wait}${activeEntry.resetAtIst ? ` (resets at ${activeEntry.resetAtIst})` : ''} to avoid duplicate emails.`;
+    startForgotCooldown(cleanEmail, sec, { resetAtMs: activeEntry.until, resetAtIst: activeEntry.resetAtIst || '' });
+    if (forgotStep === 'email') renderAuthSurface();
+    return;
+  }
+  forgotEmail = cleanEmail;
+  forgotBusy = true;
+  forgotStep = 'sending';
+  authError = ''; authNotice = '';
+  renderAuthSurface();
+  try {
+    await store.resetPassword(cleanEmail);
+    forgotBusy = false;
+    forgotStep = 'sent';
+    authError = ''; authNotice = '';
+    renderAuthSurface();
+    startForgotCooldown(cleanEmail, 60);
+    toast('Password reset link sent.');
+  } catch (error) {
+    forgotBusy = false;
+    authError = store.friendlyError(error);
+    if (error?.retryAfterSec || error?.resetAt) {
+      renderAuthSurface();
+      startForgotCooldown(cleanEmail, error.retryAfterSec || Math.ceil((error.resetAt - Date.now()) / 1000), { resetAtMs: error.resetAt || 0, resetAtIst: error.resetAtIst || '' });
+    } else if (error?.code === 'auth/too-many-requests') {
+      renderAuthSurface();
+      startForgotCooldown(cleanEmail, 300);
+    } else {
+      forgotStep = 'email';
+      renderAuthSurface();
+      $('forgot-email-input')?.focus();
+    }
+    toast(authError);
+  }
+}
 function formatIstClock(ms = 0) {
   if (!Number.isFinite(ms) || ms <= 0) return '';
   const d = new Date(ms + 330 * 60_000);
@@ -1164,7 +1276,9 @@ function renderCheckout() {
   const cleanupBanner = cartCleanupBannerMarkup();
   const entries = lines(); checkoutProducts = entries.map(l => ({ ...l.product, unitPrice: l.unitPrice ?? l.product.price })); if (!entries.length) { $('main').innerHTML = `<div class="container checkout-wrap checkout-empty-wrap">${cleanupBanner}${emptyBagMarkup({ inDialog: false })}</div>`; return; }
   if (!user || user.isAnonymous) {
-    $('main').innerHTML = `<div class="container checkout-wrap">${cleanupBanner}<div class="page-head">${breadcrumbs('Checkout', '<a href="#home">Artworks</a><span>/</span>')}<h1>Sign in to check out</h1><p>Your art bag is saved. Sign in or create an account to enter delivery details and complete your order.</p></div><section class="checkout-info checkout-signin-card"><img class="checkout-signin-cat" src="assets/checkout/cat-coffee.webp" alt="" aria-hidden="true" decoding="async"><div class="checkout-signin-copy"><strong>Sign in or create an account</strong><p>After signing in, you’ll return right here to complete your order.</p>${authLoading ? '<p role="status">Checking your sign-in…</p>' : emailAuthCardMarkup({ mode: authMode, loading: authLoading, error: authError, notice: authNotice, compact: true, allowRedirect: store.canUseRedirectAuth() })}</div></section><p style="margin-top:20px"><a class="text-link" href="#home">← Back to hehe.cafe</a></p></div>`;
+    const forgotCooldownSec = Math.max(0, Math.ceil((forgotCooldownUntil - Date.now()) / 1000));
+    $('main').innerHTML = `<div class="container checkout-wrap">${cleanupBanner}<div class="page-head">${breadcrumbs('Checkout', '<a href="#home">Artworks</a><span>/</span>')}<h1>Sign in to check out</h1><p>Your art bag is saved. Sign in or create an account to enter delivery details and complete your order.</p></div><section class="checkout-info checkout-signin-card"><img class="checkout-signin-cat" src="assets/checkout/cat-coffee.webp" alt="" aria-hidden="true" decoding="async"><div class="checkout-signin-copy"><strong>Sign in or create an account</strong><p>After signing in, you’ll return right here to complete your order.</p>${authLoading ? '<p role="status">Checking your sign-in…</p>' : emailAuthCardMarkup({ mode: authMode, loading: authLoading, error: authError, notice: authNotice, compact: true, allowRedirect: store.canUseRedirectAuth(), forgotStep, forgotEmail, forgotBusy, forgotCooldownSec, forgotResetAtLabel })}</div></section><p style="margin-top:20px"><a class="text-link" href="#home">← Back to hehe.cafe</a></p></div>`;
+    if (authMode === 'forgot') syncForgotCountdownDom();
     return;
   }
   if (!isCustomerEmailVerified(user)) {
@@ -1499,7 +1613,8 @@ function renderAccount() {
   stopProductCarousels();
   deliveryMap?.destroy(); deliveryMap = null;
   const verifyCooldownSec = Math.max(0, Math.ceil((verifyCooldownUntil - Date.now()) / 1000));
-  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, verifyResetAtLabel, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); syncVerifyCountdownDom(); syncRollingHeheMarks(); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
+  const forgotCooldownSec = Math.max(0, Math.ceil((forgotCooldownUntil - Date.now()) / 1000));
+  $('main').innerHTML = accountMarkup(user, isAdmin, { ...accountState, cookieConsent: getConsent(), products, content: siteContent, tab: route().id, states, authLoading, authError, authMode, authNotice, verifyBusy, verifyNotice, verifyCooldownSec, verifyResetAtLabel, forgotStep, forgotEmail, forgotBusy, forgotCooldownSec, forgotResetAtLabel, privacyBusy, privacyNotice, allowRedirect: store.canUseRedirectAuth() }); applyStoreContent(siteContent, 'account'); syncVerifyCountdownDom(); if (authMode === 'forgot') syncForgotCountdownDom(); syncRollingHeheMarks(); mountLogout(); stopProductCarousels = mountProductCarousels($('main'));
   mountProfileMap();
   if (user && !user.isAnonymous && !accountState.loaded && !accountState.loading) fetchCustomerAccount();
 }
@@ -3799,8 +3914,9 @@ document.addEventListener('click', async event => {
     else if (action === 'signin' || action === 'signin-redirect') { target.disabled = true; const p = store.signIn({ redirect: action === 'signin-redirect' }); await p; if (target.isConnected) target.disabled = false; }
     else if (action === 'auth-mode') {
       authMode = target.dataset.authMode === 'signup' ? 'signup' : 'signin';
+      forgotStep = 'email'; forgotBusy = false; clearForgotCooldown();
       authError = ''; authNotice = '';
-      render();
+      renderAuthSurface();
     }
     else if (action === 'toggle-password') {
       const wrap = target.closest('.password-input-wrap');
@@ -3815,28 +3931,26 @@ document.addEventListener('click', async event => {
     }
     else if (action === 'forgot-password') {
       const emailInput = document.querySelector('#email-auth-form input[name="email"]');
-      const rawEmail = String(emailInput?.value || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
-        const msg = 'Enter your email address above first, then click Forgot password.';
-        authError = msg;
-        if ($('auth-notice')) $('auth-notice').textContent = msg;
-        emailInput?.focus();
-        return;
-      }
-      target.disabled = true;
-      try {
-        await store.resetPassword(rawEmail);
-        authError = '';
-        authNotice = 'Password reset link sent. Check your inbox (and spam folder).';
-        if ($('auth-notice')) $('auth-notice').textContent = authNotice;
-        toast('Password reset link sent.');
-      } catch (error) {
-        authError = store.friendlyError(error);
-        if ($('auth-notice')) $('auth-notice').textContent = authError;
-        toast(authError);
-      } finally {
-        if (target.isConnected) target.disabled = false;
-      }
+      const prefill = String(emailInput?.value || '').trim().toLowerCase();
+      if (prefill) forgotEmail = prefill;
+      authMode = 'forgot';
+      forgotStep = 'email';
+      forgotBusy = false;
+      authError = ''; authNotice = '';
+      restoreForgotCooldownFor(forgotEmail);
+      renderAuthSurface();
+      setTimeout(() => $('forgot-email-input')?.focus(), 20);
+    }
+    else if (action === 'forgot-resend') {
+      await runForgotPasswordSend(forgotEmail);
+    }
+    else if (action === 'forgot-change-email') {
+      forgotStep = 'email';
+      forgotBusy = false;
+      clearForgotCooldown();
+      authError = ''; authNotice = '';
+      renderAuthSurface();
+      setTimeout(() => $('forgot-email-input')?.focus(), 20);
     }
     else if (action === 'skip-save-address') { $('save-address-prompt').remove(); }
     else if (action === 'save-checkout-address') { target.disabled = true; if (!user || user.isAnonymous) await store.signIn(); const profile = normalizeProfile(completedRequest.customer); await store.saveProfile(profile); accountState.profile = profile; if ($('save-address-prompt')) $('save-address-prompt').innerHTML = '<p role="status">Your address and confirmed pin are saved for next time.</p>'; }
@@ -4262,6 +4376,7 @@ document.addEventListener('click', event => {
 document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeDialog(dialog); } }));
 async function submitEmailAuth(event) {
   event.preventDefault();
+  if (emailAuthBusy) return;
   const form = event.target;
   const mode = form.dataset.authMode === 'signup' ? 'signup' : 'signin';
   const data = new FormData(form);
@@ -4277,6 +4392,7 @@ async function submitEmailAuth(event) {
   if (mode === 'signup' && password !== confirmPassword) return setErr('Passwords do not match.');
   const submitBtn = form.querySelector('[type="submit"]');
   const prevText = submitBtn?.textContent || '';
+  emailAuthBusy = true;
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = mode === 'signup' ? 'Creating account…' : 'Signing in…'; }
   if (notice) notice.textContent = '';
   try {
@@ -4308,10 +4424,13 @@ async function submitEmailAuth(event) {
   } catch (error) {
     setErr(store.friendlyError(error));
     if (submitBtn && submitBtn.isConnected) { submitBtn.disabled = false; submitBtn.textContent = prevText; }
+  } finally {
+    emailAuthBusy = false;
   }
 }
 document.addEventListener('submit', async event => {
-  if (event.target.id === 'email-auth-form') submitEmailAuth(event); if (event.target.id === 'customer-profile-form') submitCustomerProfile(event); if (event.target.id === 'checkout-form') submitCheckout(event); if (event.target.id === 'banner-form') submitBanners(event); if (event.target.id === 'product-form') submitProduct(event); if (event.target.id === 'artist-form') submitArtist(event); if (event.target.matches('.inline-price-form')) { event.preventDefault(); saveInlinePrice(event.target.dataset.inlinePriceId, event.target.elements.price.value); } if (event.target.id === 'search-form') { event.preventDefault(); location.hash = `search/${encodeURIComponent($('search-input').value.trim())}`; closeDialogs(); }
+  if (event.target.id === 'email-auth-form') submitEmailAuth(event);
+  if (event.target.id === 'forgot-password-form') { event.preventDefault(); const raw = String(event.target.elements.email?.value || '').trim().toLowerCase(); void runForgotPasswordSend(raw); } if (event.target.id === 'customer-profile-form') submitCustomerProfile(event); if (event.target.id === 'checkout-form') submitCheckout(event); if (event.target.id === 'banner-form') submitBanners(event); if (event.target.id === 'product-form') submitProduct(event); if (event.target.id === 'artist-form') submitArtist(event); if (event.target.matches('.inline-price-form')) { event.preventDefault(); saveInlinePrice(event.target.dataset.inlinePriceId, event.target.elements.price.value); } if (event.target.id === 'search-form') { event.preventDefault(); location.hash = `search/${encodeURIComponent($('search-input').value.trim())}`; closeDialogs(); }
   if (event.target.matches('.order-tracking-editor') && isAdmin) {
     event.preventDefault();
     const form = event.target, orderId = form.dataset.trackingForm, btn = form.querySelector('button[type="submit"]');

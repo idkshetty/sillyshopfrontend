@@ -30,12 +30,68 @@ export function filterCustomerRequests(requests=[],{filter='all',query=''}={}){
     return id.includes(q)||id.slice(0,8).includes(q)||st.includes(q)||items.includes(q);
   });
 }
-export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false,content=null}={}){
+export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false,content=null,forgotStep='email',forgotEmail='',forgotBusy=false,forgotCooldownSec=0,forgotResetAtLabel=''}={}){
   const isSignup=mode==='signup';
   const ac=content?.account||DEFAULT_CONTENT.account;
   const showEmail=ac.showEmailLogin!==false;
   const showGoogle=ac.showGoogleLogin!==false||!showEmail;
   const googleLabel=ac.googleButtonLabel||'Continue with Google';
+  if(mode==='forgot'&&showEmail){
+    const cleanEmail=String(forgotEmail||'').trim().toLowerCase();
+    const waitLabel=formatVerifyCooldown(forgotCooldownSec);
+    const inbox=inboxLinkForEmail(cleanEmail);
+    const inboxAttrs=inbox.external?' target="_blank" rel="noopener noreferrer"':'';
+    const resetHint=forgotCooldownSec>0
+      ?(forgotResetAtLabel?`Duplicate prevention active · Resend unlocks in ${waitLabel} (at ${e(forgotResetAtLabel)}).`:`To prevent duplicate emails, you can send another link in ${waitLabel}.`)
+      :'Check your Inbox or Spam folder — only one active reset link is needed.';
+    let bodyHtml='';
+    if(forgotStep==='sending'){
+      bodyHtml=`<div class="auth-forgot-body is-sending" role="status" aria-live="polite">
+        <div class="auth-forgot-spinner" aria-hidden="true"></div>
+        <p class="auth-forgot-eyebrow">Password recovery</p>
+        <h3>Sending reset link…</h3>
+        ${cleanEmail?`<p class="email-verify-pill-wrap"><span class="email-verify-pill">${e(cleanEmail)}</span></p>`:''}
+        <p class="auth-forgot-desc">Checking your studio mail service and delivering a single reset link safely.</p>
+      </div>`;
+    }else if(forgotStep==='sent'){
+      bodyHtml=`<div class="auth-forgot-body is-sent" role="status" aria-live="polite">
+        <span class="auth-forgot-icon is-success" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <p class="auth-forgot-eyebrow">Reset link sent</p>
+        <h3>Check your inbox!</h3>
+        ${cleanEmail?`<p class="email-verify-pill-wrap"><span class="email-verify-pill">${e(cleanEmail)}</span></p>`:''}
+        <p class="auth-forgot-desc">If an account exists for this email, we’ve sent a password reset link. Open it to choose your new password.</p>
+        <div class="auth-forgot-actions">
+          <a class="button small email-verify-inbox-btn" href="${e(inbox.href)}"${inboxAttrs}>${e(inbox.label)}${inbox.external?' ↗':''}</a>
+          <button type="button" class="button outline small auth-forgot-resend-btn" data-action="forgot-resend" ${forgotBusy||forgotCooldownSec>0?'disabled':''}>${forgotBusy?'Sending…':waitLabel?`Resend in ${waitLabel}`:'Send link again'}</button>
+        </div>
+        <p id="forgot-notice" class="notice email-verify-notice" role="alert">${e(error||notice||'')}</p>
+        <p id="forgot-cooldown-hint" class="email-verify-reset-hint">${resetHint}</p>
+        <div class="auth-forgot-footer-links">
+          <button type="button" class="text-link" data-action="forgot-change-email">Use a different email</button>
+          <button type="button" class="text-link" data-action="auth-mode" data-auth-mode="signin">← Back to sign in</button>
+        </div>
+      </div>`;
+    }else{
+      bodyHtml=`<div class="auth-forgot-body">
+        <span class="auth-forgot-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span>
+        <p class="auth-forgot-eyebrow">Password recovery</p>
+        <h3>Forgot your password?</h3>
+        <p class="auth-forgot-desc">Enter the email address for your hehe.cafe account and we’ll email you a single reset link.</p>
+        <form id="forgot-password-form" class="email-auth-form${compact?' is-compact':''}" novalidate>
+          <label class="field">Email address<input id="forgot-email-input" name="email" type="email" autocomplete="email" maxlength="254" value="${e(cleanEmail)}" placeholder="you@example.com" required ${forgotBusy?'disabled':''}></label>
+          <button type="submit" class="button email-auth-submit" ${forgotBusy?'disabled':''}>${forgotBusy?'Sending reset link…':'Send reset link →'}</button>
+          <p id="forgot-notice" class="notice" role="alert">${e(error||notice||'')}</p>
+        </form>
+        <p id="forgot-cooldown-hint" class="email-verify-reset-hint">${forgotCooldownSec>0?resetHint:''}</p>
+        <div class="auth-forgot-footer-links">
+          <button type="button" class="text-link" data-action="auth-mode" data-auth-mode="signin">← Back to sign in</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="auth-card-methods${compact?' is-compact':''}">
+      <div class="auth-forgot-card"><div class="email-verify-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>${bodyHtml}</div>
+    </div>`;
+  }
   return `<div class="auth-card-methods${compact?' is-compact':''}">
     <div data-auth-email-block ${showEmail?'':'hidden'}>
       <div class="auth-mode-tabs" role="tablist" aria-label="Sign in or create account">
@@ -61,7 +117,7 @@ export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice
     </div>
   </div>`;
 }
-function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false,content=null,products=[]}={}) {
+function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false,content=null,products=[],forgotStep='email',forgotEmail='',forgotBusy=false,forgotCooldownSec=0,forgotResetAtLabel=''}={}) {
   const isSignup=mode==='signup';
   const c=content||DEFAULT_CONTENT;
   const ac=c.account||DEFAULT_CONTENT.account;
@@ -71,11 +127,11 @@ function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false,c
   const useCarousel=!hasCustomArt&&slides.length>0;
   const artSrc=safeImage(rawArt||'assets/hehe-emblem.svg','assets/hehe-emblem.svg');
   const showArt=c.brand?.showAccountMascot!==false;
-  const heading=isSignup?(ac.signUpHeading||'Create your hehe.cafe account'):(ac.signInHeading||'Sign in to hehe.cafe');
+  const heading=mode==='forgot'?'Reset your password':(isSignup?(ac.signUpHeading||'Create your hehe.cafe account'):(ac.signInHeading||'Sign in to hehe.cafe'));
   const artPanel=useCarousel
     ?`<div class="account-welcome-art has-login-carousel" ${showArt?'':'hidden'}>${productCarouselMarkup(slides,{variant:'showcase',extraAttr:'data-login-carousel'})}</div>`
     :`<div class="account-welcome-art" ${showArt?'':'hidden'}><img src="${e(artSrc)}" alt="hehe.cafe studio artwork"></div>`;
-  return `<div class="container"><section class="account-welcome">${artPanel}<div class="account-welcome-copy"><p class="eyebrow" data-account-field="eyebrow">${e(ac.eyebrow||'Your account')}</p><h1 data-account-field="heading" data-auth-mode="${isSignup?'signup':'signin'}">${e(heading)}</h1><p data-account-field="subtitle">${e(ac.subtitle||'View your artwork orders and manage your delivery details.')}</p><div class="login-benefits"><p>${icons.requests} <span data-account-field="benefit1">${e(ac.benefit1||'Follow your artwork orders')}</span></p><p>${icons.profile} <span data-account-field="benefit2">${e(ac.benefit2||'Save delivery details for next time')}</span></p></div>${emailAuthCardMarkup({mode,loading,error,notice,allowRedirect,content:c})}<p class="small muted" data-account-field="privacyNote">${e(ac.privacyNote||'Your account is private. We only use your details to help with your orders.')}</p><a class="text-link" href="#home" data-account-field="backLinkLabel">${e(ac.backLinkLabel||'Continue exploring artworks')}</a></div></section></div>`;
+  return `<div class="container"><section class="account-welcome">${artPanel}<div class="account-welcome-copy"><p class="eyebrow" data-account-field="eyebrow">${e(ac.eyebrow||'Your account')}</p><h1 data-account-field="heading" data-auth-mode="${mode==='forgot'?'forgot':(isSignup?'signup':'signin')}">${e(heading)}</h1><p data-account-field="subtitle">${e(ac.subtitle||'View your artwork orders and manage your delivery details.')}</p><div class="login-benefits"><p>${icons.requests} <span data-account-field="benefit1">${e(ac.benefit1||'Follow your artwork orders')}</span></p><p>${icons.profile} <span data-account-field="benefit2">${e(ac.benefit2||'Save delivery details for next time')}</span></p></div>${emailAuthCardMarkup({mode,loading,error,notice,allowRedirect,content:c,forgotStep,forgotEmail,forgotBusy,forgotCooldownSec,forgotResetAtLabel})}<p class="small muted" data-account-field="privacyNote">${e(ac.privacyNote||'Your account is private. We only use your details to help with your orders.')}</p><a class="text-link" href="#home" data-account-field="backLinkLabel">${e(ac.backLinkLabel||'Continue exploring artworks')}</a></div></section></div>`;
 }
 function requestCard(request,{productImages=new Map(),open=false}={}) {
   const c=request.customer, reference=request.id.slice(0,8).toUpperCase();
@@ -400,7 +456,7 @@ function profileForm(user,profile,states) {
 }
 export function accountMarkup(user,admin,state={}) {
   if(state.authLoading)return pageSkeleton('account');
-  if (!user || user.isAnonymous) return signInCard(state.authLoading,state.authError,{mode:state.authMode||'signin',notice:state.authNotice||'',allowRedirect:Boolean(state.allowRedirect),content:state.content||DEFAULT_CONTENT,products:state.products||[]});
+  if (!user || user.isAnonymous) return signInCard(state.authLoading,state.authError,{mode:state.authMode||'signin',notice:state.authNotice||'',allowRedirect:Boolean(state.allowRedirect),content:state.content||DEFAULT_CONTENT,products:state.products||[],forgotStep:state.forgotStep||'email',forgotEmail:state.forgotEmail||'',forgotBusy:Boolean(state.forgotBusy),forgotCooldownSec:state.forgotCooldownSec||0,forgotResetAtLabel:state.forgotResetAtLabel||''});
   const tab=['requests','profile'].includes(state.tab)?state.tab:'overview',profile=state.profile||{},requests=state.requests||[],products=state.products||[];
   const studioSlides=selectCarouselSlides(products,{limit:6});
   const studioCard=studioSlides.length
