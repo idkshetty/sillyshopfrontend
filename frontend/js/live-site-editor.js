@@ -18,9 +18,7 @@ export function mountLiveSiteEditor({
   onSaveArtists,
   onRefresh,
   isHeatmapActive,
-  onToggleHeatmap,
-  isTestMode,
-  onToggleTestMode
+  onToggleHeatmap
 }) {
   let active = false;
   let expanded = false;
@@ -270,14 +268,9 @@ export function mountLiveSiteEditor({
       const heatmapHtml = typeof onToggleHeatmap === 'function'
         ? `<button type="button" class="live-edit-admin-chip live-edit-heatmap-btn ${heatmapOn ? 'is-on' : ''}" data-live-action="toggle-heatmap" title="Toggle live click &amp; scroll heatmap">${heatmapOn ? '● Heatmap' : 'Heatmap'}</button>`
         : '';
-      const testOn = Boolean(isTestMode?.());
-      const testHtml = typeof onToggleTestMode === 'function'
-        ? `<button type="button" class="live-edit-admin-chip live-edit-env-btn ${testOn ? 'is-on' : ''}" data-live-action="toggle-test-mode" title="Switch this browser between Production and Testbench">${testOn ? '● Test' : 'Test'}</button>`
-        : '';
       el.className = 'live-site-editor-ui is-idle is-expanded';
       el.innerHTML = `<button type="button" class="live-edit-fab" data-live-action="enter">✎ Edit this page</button>
         ${heatmapHtml}
-        ${testHtml}
         <a class="live-edit-admin-chip" href="#admin" title="Open Admin Studio">Admin ↗</a>
         <button type="button" class="live-edit-bubble-close" data-live-action="collapse-bubble" aria-label="Collapse studio quick actions" title="Collapse"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>`;
       return;
@@ -374,10 +367,6 @@ export function mountLiveSiteEditor({
     } else if (action === 'toggle-heatmap') {
       expanded = false;
       onToggleHeatmap?.();
-      renderBar();
-    } else if (action === 'toggle-test-mode') {
-      expanded = false;
-      onToggleTestMode?.();
       renderBar();
     } else if (action === 'enter') {
       expanded = false;

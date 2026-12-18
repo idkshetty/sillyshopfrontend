@@ -121,21 +121,21 @@ export async function animateCart(button) {
   button.setAttribute('aria-label', 'Added to bag');
   cartClick.call(button);
   if (reduced()) {
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise(resolve => setTimeout(resolve, 120));
   } else if (typeof button.getAnimations === 'function' && typeof requestAnimationFrame === 'function') {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const anims = button.getAnimations({ subtree: true }).filter(a => a.playState === 'running' || a.playState === 'pending');
     if (anims.length) {
       await Promise.race([
         Promise.all(anims.map(a => a.finished.catch(() => {}))),
-        new Promise(resolve => setTimeout(resolve, 1900))
+        new Promise(resolve => setTimeout(resolve, 820))
       ]);
     } else {
-      await new Promise(resolve => setTimeout(resolve, 1550));
+      await new Promise(resolve => setTimeout(resolve, 640));
     }
-    if (button.isConnected) await new Promise(resolve => setTimeout(resolve, 250));
+    if (button.isConnected) await new Promise(resolve => setTimeout(resolve, 80));
   } else {
-    await new Promise(resolve => setTimeout(resolve, 1800));
+    await new Promise(resolve => setTimeout(resolve, 700));
   }
   button.disabled = false;
   button.removeAttribute('aria-busy');
@@ -152,7 +152,7 @@ export async function animateCartCheckout(flow) {
   }
   confirmed?.removeAttribute('aria-hidden');
   if (reduced()) {
-    await new Promise(resolve => setTimeout(resolve, 180));
+    await new Promise(resolve => setTimeout(resolve, 120));
     return;
   }
   if (typeof flow.getAnimations === 'function' && typeof requestAnimationFrame === 'function') {
@@ -161,14 +161,14 @@ export async function animateCartCheckout(flow) {
     if (anims.length) {
       await Promise.race([
         Promise.all(anims.map(a => a.finished.catch(() => {}))),
-        new Promise(resolve => setTimeout(resolve, 1900))
+        new Promise(resolve => setTimeout(resolve, 460))
       ]);
     } else {
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise(resolve => setTimeout(resolve, 360));
     }
-    if (flow.isConnected) await new Promise(resolve => setTimeout(resolve, 260));
+    if (flow.isConnected) await new Promise(resolve => setTimeout(resolve, 60));
   } else {
-    await new Promise(resolve => setTimeout(resolve, 1900));
+    await new Promise(resolve => setTimeout(resolve, 420));
   }
 }
 
@@ -223,7 +223,7 @@ export function mountHeroBanner(root = document) {
       if (!document.hidden && !reduced() && !document.body.classList.contains('is-live-site-editing')) {
         showSlide(activeIndex + 1);
       }
-    }, 4000);
+    }, 6500);
   }
 
   const onClick = event => {
@@ -892,6 +892,7 @@ export function mountArtistScrollPrompt({ dismissed = false, onDismiss = () => {
   document.body.append(prompt);
 
   let raf = 0;
+  let showRaf = 0;
   let isDismissed = false;
   const update = () => {
     raf = 0;
@@ -902,11 +903,20 @@ export function mountArtistScrollPrompt({ dismissed = false, onDismiss = () => {
     const progress = viewed / total;
     const shouldShow = window.scrollY > 120 && progress >= 0.30;
     if (shouldShow) {
-      prompt.hidden = false;
-      requestAnimationFrame(() => prompt.classList.add('is-visible'));
-    } else if (window.scrollY <= 80 || progress < 0.20) {
-      prompt.classList.remove('is-visible');
-      prompt.hidden = true;
+      if (prompt.hidden || !prompt.classList.contains('is-visible')) {
+        prompt.hidden = false;
+        if (showRaf) cancelAnimationFrame(showRaf);
+        showRaf = requestAnimationFrame(() => {
+          showRaf = 0;
+          if (!isDismissed && prompt.isConnected && !prompt.hidden) prompt.classList.add('is-visible');
+        });
+      }
+    } else {
+      if (showRaf) { cancelAnimationFrame(showRaf); showRaf = 0; }
+      if (window.scrollY <= 80 || progress < 0.20 || !prompt.hidden) {
+        prompt.classList.remove('is-visible');
+        prompt.hidden = true;
+      }
     }
   };
   const onScroll = () => {
@@ -915,17 +925,21 @@ export function mountArtistScrollPrompt({ dismissed = false, onDismiss = () => {
   const closeBtn = prompt.querySelector('.artist-scroll-prompt-close');
   const onClose = () => {
     isDismissed = true;
+    if (showRaf) { cancelAnimationFrame(showRaf); showRaf = 0; }
     prompt.classList.remove('is-visible');
     prompt.hidden = true;
     onDismiss();
   };
   closeBtn?.addEventListener('click', onClose);
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
   return () => {
     if (raf) cancelAnimationFrame(raf);
+    if (showRaf) cancelAnimationFrame(showRaf);
     window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
     closeBtn?.removeEventListener('click', onClose);
     prompt.remove();
   };

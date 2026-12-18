@@ -1,4 +1,4 @@
-import {backendURL, isTestMode} from './backend-config.js';
+import {backendURL} from './backend-config.js';
 import {firebaseConfig,APP_CHECK_SITE_KEY} from './firebase-config.js';
 import {normalizeProduct,sortArtworks,validateCustomer,setImageBackupBaseUrl} from './commerce.js';
 import {normalizeArtists} from './artists.js';
@@ -101,7 +101,7 @@ async function fetchPublicStore({force=false,rev=''}={}){
   return publicStorePromise;
 }
 function ensureLiveRevSubscription(){
-  if(stopLiveRev||typeof window==='undefined'||isTestMode())return;
+  if(stopLiveRev||typeof window==='undefined')return;
   stopLiveRev='connecting';
   void realtimeBackend().then(({r,db})=>{
     if(!publicSubscribers.size){stopLiveRev=null;return;}
@@ -158,10 +158,6 @@ async function observePublic(path,onData,onError){
   }else{
     void fetchPublicStore().catch(async error=>{
       if(!publicSubscribers.get(path)?.has(sub))return;
-      if(isTestMode()){
-        if(!sub.lastJson)sub.onError?.(error);
-        return;
-      }
       try{
         const {r,db}=await realtimeBackend();
         const snap=await r.get(r.ref(db,'publicStore/'+path));
@@ -630,7 +626,7 @@ export async function deleteOrder(id){return callBackend('deleteOrder',{requestI
 export async function deleteAllOrders(confirm){return callBackend('deleteAllOrders',{confirm});}
 export async function markLabelsPrinted(requestIds,reset=false){return callBackend('markLabelsPrinted',{requestIds,reset});}
 export async function observeCustomerOrdersSignal(uid,onSignal,onError){
-  if(!uid||isTestMode())return ()=>{};
+  if(!uid)return ()=>{};
   const {r,db}=await realtimeBackend();
   return r.onValue(r.ref(db,`customers/${uid}/ordersSync`),snapshot=>onSignal(snapshot.val()||null),onError);
 }

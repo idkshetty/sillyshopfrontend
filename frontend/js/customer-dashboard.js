@@ -30,7 +30,7 @@ export function filterCustomerRequests(requests=[],{filter='all',query=''}={}){
     return id.includes(q)||id.slice(0,8).includes(q)||st.includes(q)||items.includes(q);
   });
 }
-export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false,content=null,forgotStep='email',forgotEmail='',forgotBusy=false,forgotCooldownSec=0,forgotResetAtLabel=''}={}){
+export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice='',compact=false,allowRedirect=false,googleFirst=false,content=null,forgotStep='email',forgotEmail='',forgotBusy=false,forgotCooldownSec=0,forgotResetAtLabel=''}={}){
   const isSignup=mode==='signup';
   const ac=content?.account||DEFAULT_CONTENT.account;
   const showEmail=ac.showEmailLogin!==false;
@@ -92,15 +92,14 @@ export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice
       <div class="auth-forgot-card"><div class="email-verify-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>${bodyHtml}</div>
     </div>`;
   }
-  return `<div class="auth-card-methods${compact?' is-compact':''}">
-    <div data-auth-email-block ${showEmail?'':'hidden'}>
+  const emailBlockHtml=`<div data-auth-email-block ${showEmail?'':'hidden'}>
       <div class="auth-mode-tabs" role="tablist" aria-label="Sign in or create account">
         <button type="button" class="auth-mode-tab ${!isSignup?'is-active':''}" role="tab" aria-selected="${!isSignup}" data-action="auth-mode" data-auth-mode="signin" ${loading?'disabled':''}>Sign in</button>
         <button type="button" class="auth-mode-tab ${isSignup?'is-active':''}" role="tab" aria-selected="${isSignup}" data-action="auth-mode" data-auth-mode="signup" ${loading?'disabled':''}>Create account</button>
       </div>
       <form id="email-auth-form" class="email-auth-form${compact?' is-compact':''}" data-auth-mode="${isSignup?'signup':'signin'}" novalidate>
         ${isSignup?`<label class="field">Full name<input name="name" type="text" autocomplete="name" maxlength="80" placeholder="Your name" required ${loading?'disabled':''}></label>`:''}
-        <label class="field">Email address<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required ${loading?'disabled':''}></label>
+        <label class="field">Email address<input name="email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="email" maxlength="254" placeholder="you@example.com" required ${loading?'disabled':''}></label>
         <label class="field">Password<div class="password-input-wrap"><input name="password" type="password" autocomplete="${isSignup?'new-password':'current-password'}" minlength="6" maxlength="128" placeholder="${isSignup?'At least 6 characters':'Enter your password'}" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show password" aria-pressed="false">Show</button></div></label>
         ${isSignup?`<label class="field">Confirm password<div class="password-input-wrap"><input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="Re-enter your password" required ${loading?'disabled':''}><button type="button" class="password-toggle-btn" data-action="toggle-password" aria-label="Show confirm password" aria-pressed="false">Show</button></div></label><p id="signup-password-hint" class="auth-password-hint" aria-live="polite"></p>`:''}
         <div class="email-auth-actions">
@@ -109,12 +108,14 @@ export function emailAuthCardMarkup({mode='signin',loading=false,error='',notice
         </div>
         <p id="auth-notice" class="notice" role="alert">${e(error||notice||'')}</p>
       </form>
-    </div>
-    <div class="auth-divider" data-auth-divider aria-hidden="true" ${showEmail&&showGoogle?'':'hidden'}><span>or</span></div>
-    <div data-auth-google-block ${showGoogle?'':'hidden'}>
+    </div>`;
+  const dividerHtml=`<div class="auth-divider" data-auth-divider aria-hidden="true" ${showEmail&&showGoogle?'':'hidden'}><span>${googleFirst?'or continue with email':'or'}</span></div>`;
+  const googleBlockHtml=`<div data-auth-google-block ${showGoogle?'':'hidden'}>
       <button class="google-signin" data-action="signin" ${loading?'disabled':''}>${googleIcon} <span data-account-field="googleButtonLabel">${loading?'Checking your account…':e(googleLabel)}</span></button>
       ${allowRedirect?`<button type="button" class="text-link signin-redirect-link" data-action="signin-redirect" ${loading?'disabled':''}>Popup blocked? Sign in with redirect →</button>`:''}
-    </div>
+    </div>`;
+  return `<div class="auth-card-methods${compact?' is-compact':''}${googleFirst?' is-google-first':''}">
+    ${googleFirst?`${googleBlockHtml}${dividerHtml}${emailBlockHtml}`:`${emailBlockHtml}${dividerHtml}${googleBlockHtml}`}
   </div>`;
 }
 function signInCard(loading,error,{mode='signin',notice='',allowRedirect=false,content=null,products=[],forgotStep='email',forgotEmail='',forgotBusy=false,forgotCooldownSec=0,forgotResetAtLabel=''}={}) {

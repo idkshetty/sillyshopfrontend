@@ -41,13 +41,13 @@
 .cart-checkout-label{display:block}
 .cart-checkout-check{position:absolute;left:calc(50% - 12px);width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .cart-checkout-check path{stroke-dasharray:26px;stroke-dashoffset:26px}
-.cart-checkout-flow.is-checking-out .cart-checkout-current{animation:slide-up-fade .3s 1 1.15s both}
-.cart-checkout-flow.is-checking-out .cart-checkout-confirmed{animation:slide-in-fade .3s 1 1.15s both}
-.cart-checkout-flow.is-checking-out .cart-checkout-button{background:#176b3a;border-color:#176b3a;color:#fff;transition-delay:1.15s}
-.cart-checkout-flow.is-checking-out .cart-checkout-button span{animation:slide-up-fade .15s 1 both}
-.cart-checkout-flow.is-checking-out .cart-checkout-icon{animation:roll-out 1s 1 .15s ease-in both}
+.cart-checkout-flow.is-checking-out .cart-checkout-current{animation:slide-up-fade .2s 1 .18s cubic-bezier(.22,1,.36,1) both}
+.cart-checkout-flow.is-checking-out .cart-checkout-confirmed{animation:slide-in-fade .22s 1 .18s cubic-bezier(.22,1,.36,1) both}
+.cart-checkout-flow.is-checking-out .cart-checkout-button{background:#176b3a;border-color:#176b3a;color:#fff;transition-delay:.18s}
+.cart-checkout-flow.is-checking-out .cart-checkout-button span{animation:slide-up-fade .12s 1 cubic-bezier(.22,1,.36,1) both}
+.cart-checkout-flow.is-checking-out .cart-checkout-icon{animation:roll-out .26s 1 .04s cubic-bezier(.22,1,.36,1) both}
 .cart-checkout-flow.is-checking-out .cart-checkout-check{opacity:1}
-.cart-checkout-flow.is-checking-out .cart-checkout-check path{animation:checkmark .15s 1 1.15s ease-in both}
+.cart-checkout-flow.is-checking-out .cart-checkout-check path{animation:checkmark .16s 1 .18s cubic-bezier(.22,1,.36,1) both}
 @keyframes slide-up-fade{from{transform:translateY(0);opacity:1}to{transform:translateY(-16px);opacity:0}}
 @keyframes slide-in-fade{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes roll-out{0%{transform:translate(0) rotate(0)}20%{transform:translate(0) rotate(-70deg);opacity:1}50%{transform:translate(0) rotate(-45deg);opacity:1}100%{transform:translate(140px) rotate(-47deg);opacity:0}}

@@ -2,13 +2,50 @@
 import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
-import {gzipSync} from 'node:zlib';
+import {gzipSync,gunzipSync,brotliDecompressSync,inflateSync} from 'node:zlib';
 const root=path.resolve('frontend');
 const port=Number(process.env.PORT || 4173);
 const apiPort=Number(process.env.API_PORT || 3000);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.webmanifest':'application/manifest+json; charset=utf-8','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 
+// Local-only: force the About page on for this dev server without touching
+// the store settings saved in the database. Opt out with LOCAL_ABOUT=off.
+const forceLocalAbout=String(process.env.LOCAL_ABOUT||'on').toLowerCase()!=='off';
+
+function proxyPublicStoreWithAbout(req,res){
+  const headers={...req.headers,host:`127.0.0.1:${apiPort}`,'x-forwarded-host':req.headers.host||`localhost:${port}`};
+  delete headers['if-none-match'];delete headers['if-modified-since'];
+  const upstream=http.request({hostname:'127.0.0.1',port:apiPort,path:req.url,method:req.method,headers},upRes=>{
+    const chunks=[];
+    upRes.on('data',c=>chunks.push(c));
+    upRes.on('end',()=>{
+      let body=Buffer.concat(chunks);
+      const outHeaders={...upRes.headers};
+      try{
+        const enc=String(upRes.headers['content-encoding']||'').toLowerCase();
+        if(enc==='gzip')body=gunzipSync(body);else if(enc==='br')body=brotliDecompressSync(body);else if(enc==='deflate')body=inflateSync(body);
+        const data=JSON.parse(body.toString('utf8'));
+        if(data&&typeof data==='object'){
+          data.settings={...(data.settings||{}),aboutVisible:true,aboutAdminOnly:false};
+          body=Buffer.from(JSON.stringify(data));
+          delete outHeaders['content-encoding'];delete outHeaders.etag;
+          outHeaders['content-length']=String(body.length);
+          outHeaders['cache-control']='no-store';
+        }
+      }catch{body=Buffer.concat(chunks);}
+      res.writeHead(upRes.statusCode||502,outHeaders);
+      res.end(req.method==='HEAD'?undefined:body);
+    });
+  });
+  upstream.on('error',()=>{
+    if(!res.headersSent)res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});
+    res.end(JSON.stringify({error:{code:'unavailable',message:'Local backend on port '+apiPort+' is not reachable.'}}));
+  });
+  req.pipe(upstream);
+}
+
 function proxyToBackend(req,res){
+  if(forceLocalAbout&&req.method!=='POST'&&req.url.split('?')[0]==='/public-store'){proxyPublicStoreWithAbout(req,res);return;}
   const upstream=http.request({
     hostname:'127.0.0.1',
     port:apiPort,

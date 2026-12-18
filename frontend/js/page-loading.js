@@ -24,6 +24,9 @@ export function deferPageRender() {
 }
 
 beginInitialPageLoading();
+// Fail-safe: on slow phones / flaky networks never leave the full-screen
+// loader covering the page. The skeleton underneath keeps showing progress.
+setTimeout(() => dismissFullPageScribbleLoader(), 9000);
 document.getElementById('shop-app')?.addEventListener('error', () => {
   dismissFullPageScribbleLoader({ immediate: true });
   if (!main || !main.hasAttribute('data-loading')) return;

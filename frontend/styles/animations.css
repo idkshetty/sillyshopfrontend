@@ -71,19 +71,19 @@
 }
 
 .cart-button.clicked .fa-shopping-cart {
-  animation: cart 1.5s ease-in-out forwards;
+  animation: cart 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cart-button.clicked .fa-box {
-  animation: box 1.5s ease-in-out forwards;
+  animation: box 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cart-button.clicked span.add-to-cart {
-  animation: txt1 1.5s ease-in-out forwards;
+  animation: txt1 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cart-button.clicked span.added {
-  animation: txt2 1.5s ease-in-out forwards;
+  animation: txt2 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes cart {

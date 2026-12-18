@@ -34,6 +34,12 @@ export function openUnderlayNav() {
   const { nav, stage, triggers } = getElements();
   if (!nav || !stage || isOpen) return;
 
+  document.querySelectorAll('dialog[open]').forEach(d => {
+    d.classList.remove('is-open', 'is-closing', 'is-closing-down', 'is-dragging');
+    d.style.transform = '';
+    try { d.close(); } catch { }
+  });
+
   if (clearOriginTimer) {
     clearTimeout(clearOriginTimer);
     clearOriginTimer = 0;
@@ -85,7 +91,7 @@ export function closeUnderlayNav({ restoreFocus = false, immediateOriginClear = 
   triggers.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
 
   const clearStageStyles = () => {
-    document.body.classList.remove('is-underlay-nav-closing');
+    document.body.classList.remove('is-underlay-nav-closing', 'is-route-switching');
     if (stage.isConnected) {
       stage.style.transformOrigin = '';
       stage.style.removeProperty('--stage-clip-top');
@@ -102,7 +108,7 @@ export function closeUnderlayNav({ restoreFocus = false, immediateOriginClear = 
       clearOriginTimer = setTimeout(() => {
         clearOriginTimer = 0;
         if (!isOpen) clearStageStyles();
-      }, 480);
+      }, 520);
     }
   }
 

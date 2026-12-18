@@ -146,26 +146,15 @@ test('sales summary computes per-artist revenue, orders, units and share',()=>{
   assert.equal(res.artists[1].revenuePaise,20000);
   assert.equal(res.artists[1].sharePct,18.2);
 });
-test('per-device environment mode switches cleanly between prod and testbench Worker',async()=>{
-  const prevStorage=globalThis.localStorage;
+test('production backendURL and branded shareURL resolve cleanly on hehe.cafe',async()=>{
   const prevLocation=globalThis.location;
-  const mem=new Map();
-  globalThis.localStorage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
   globalThis.location={hostname:'hehe.cafe',pathname:'/',origin:'https://hehe.cafe'};
   try{
-    const {backendURL,getEnvMode,setEnvMode,shareURL,PRODUCTION_API_URL,TESTBENCH_API_URL}=await import('../frontend/js/backend-config.js');
-    setEnvMode('prod');
-    assert.equal(getEnvMode(),'prod');
+    const {backendURL,shareURL,PRODUCTION_API_URL}=await import('../frontend/js/backend-config.js');
     assert.equal(backendURL(),PRODUCTION_API_URL);
     assert.equal(shareURL('product','p1',{shareOrigin:'https://share.hehe.cafe'}),'https://share.hehe.cafe/share/product/p1');
-    setEnvMode('test');
-    assert.equal(getEnvMode(),'test');
-    assert.equal(backendURL(),TESTBENCH_API_URL);
-    assert.equal(shareURL('product','p1',{shareOrigin:'https://share.hehe.cafe'}),'https://hehe.cafe/#product/p1');
-    setEnvMode('prod');
-    assert.equal(backendURL(),PRODUCTION_API_URL);
+    assert.equal(shareURL('product','p1'),'https://hehe.cafe/#product/p1');
   }finally{
-    if(prevStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=prevStorage;
     if(prevLocation===undefined)delete globalThis.location;else globalThis.location=prevLocation;
   }
 });

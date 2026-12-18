@@ -47,24 +47,24 @@ export function mapPanel(location) {
   const digi = hasPin ? (formatDigiPin(location.digipin) || encodeDigiPin(location.latitude, location.longitude)) : '';
   const pillText = hasPin
     ? (location.formattedAddress || `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`)
-    : 'Locate me or choose your delivery spot on the map';
+    : 'Pin your entrance or roof';
   return `<section class="delivery-pin delivery-pin-card${hasPin ? ' is-confirmed' : ''}" aria-label="Delivery location">
     <div class="map-compact-bar">
       <div class="map-compact-left">
         <span class="map-floating-pin-dot" aria-hidden="true">${PIN_ICON}</span>
         <div class="map-compact-info">
-          <strong class="map-pin-state-title">${hasPin ? 'Location set' : 'Set delivery pin'}</strong>
+          <strong class="map-pin-state-title">${hasPin ? 'Delivery pin confirmed' : 'Delivery pin'}</strong>
           <span id="map-floating-address-text" class="map-compact-addr">${e(pillText)}</span>
           ${digi ? `<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge data-digipin="${e(digi)}" title="Click to copy DIGIPIN">DIGIPIN · ${e(digi)}</button>` : '<button type="button" class="map-digipin-copy" data-map="copy-digipin" data-map-digipin-badge hidden></button>'}
           <span id="map-summary-distance" class="map-summary-distance" hidden></span>
-          <p id="map-status" class="map-status" role="status"${hasPin ? ' hidden' : ''}>${hasPin ? 'Delivery pin confirmed.' : 'Tap Locate Me or open the map to pin your roof / entrance.'}</p>
+          <p id="map-status" class="map-status" role="status"${hasPin ? ' hidden' : ''}>${hasPin ? 'Delivery pin confirmed.' : 'Required for India Post delivery.'}</p>
         </div>
       </div>
       <button type="button" class="map-view-pill${hasPin ? ' is-confirmed' : ''}" data-map="open">
         <span class="map-view-pill-bg" aria-hidden="true"></span>
         <span class="map-view-pill-content">
           ${MAP_PILL_ICON}
-          <span class="map-view-pill-label">${hasPin ? 'Change on Map' : 'View on Map'}</span>
+          <span class="map-view-pill-label">${hasPin ? 'Edit pin' : 'View on Map'}</span>
         </span>
       </button>
     </div>
@@ -76,7 +76,7 @@ export function mapPanel(location) {
 }
 
 export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
-  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,verifyTimer=0,invalidateTimer=0,mapReadyTimer=0,launchTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false;
+  let map,mapPromise=null,accuracyCircle,satelliteLayer,streetLayer,activeLayer='satellite',pending=initial&&validCoordinates(initial.latitude,initial.longitude)?{...initial,digipin:formatDigiPin(initial.digipin)||encodeDigiPin(initial.latitude,initial.longitude)}:null,disposed=false,results=[],suggestion=null,version=0,controller,timer,verifyTimer=0,invalidateTimer=0,mapReadyTimer=0,launchTimer=0,lastRequest=0,watchId=null,watchTimer=null,suppressNextMoveEnd=false,resyncingMap=false,mapResizeObserver=null;
   const cache=new Map(),refGeoCache=new Map();
   let distanceCheck={status:'idle',meters:null,pinMeters:null,message:'',overrideWarn:false,checkedVersion:-1};
   document.querySelectorAll('.map-picker-dialog').forEach(node=>node.remove());
@@ -103,7 +103,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         </div>
         <div class="map-sheet-searchbar">
           <span class="map-search-lens" aria-hidden="true">${SEARCH_ICON}</span>
-          <input type="search" id="map-sheet-search" placeholder="Area, landmark, 6-digit PIN, DIGIPIN, or Google Maps link" autocomplete="off">
+          <input type="search" id="map-sheet-search" inputmode="search" enterkeyhint="search" placeholder="Area, landmark, 6-digit PIN, DIGIPIN, or Google Maps link" autocomplete="off">
           <button type="button" class="map-search-clear" data-map="clear-search" aria-label="Clear search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           <button type="button" class="button small map-search-submit" data-map="search">Search</button>
         </div>
@@ -115,6 +115,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       <div class="map-stage-loader" aria-hidden="true">${LOADER_ICON}</div>
       <div class="map-center-pin" aria-hidden="true">${CENTER_PIN_SVG}<span class="map-center-pin-dot"></span></div>
       <button type="button" class="map-stage-locate-btn" data-map="device" title="Use my current location" aria-label="Locate Me">${NAV_ICON}</button>
+    </div>
+    <div class="map-sheet-footer">
       <div id="mapped-address" class="map-floating-card">
         <div class="map-floating-card-left">
           <span class="map-floating-home-icon" aria-hidden="true">${HOUSE_ICON}</span>
@@ -132,10 +134,7 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
           </div>
         </div>
         <button type="button" class="map-card-action-btn" data-map="apply-address" hidden>${PIN_ICON}<span>Use address</span></button>
-        <button type="button" class="map-card-locate-btn" data-map="device">Locate Me</button>
       </div>
-    </div>
-    <div class="map-sheet-footer">
       <div class="map-sheet-confirm-row">
         <button type="button" class="button map-confirm-cta" data-map="confirm" disabled>${CHECK_ICON}<span>Confirm delivery location</span></button>
         <button type="button" class="button outline map-reset-cta" data-map="clear">${RESET_ICON}<span>Reset</span></button>
@@ -168,12 +167,12 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
     const card=root.querySelector('.delivery-pin-card');
     if(card)card.classList.toggle('is-confirmed',isOk);
     const titleEl=root.querySelector('.map-pin-state-title');
-    if(titleEl)titleEl.textContent=isOk?'Location set':pending?'Confirm pin below':'Set delivery pin';
+    if(titleEl)titleEl.textContent=isOk?'Delivery pin confirmed':pending?'Confirm pin below':'Delivery pin';
     const openBtn=root.querySelector('[data-map="open"]');
     if(openBtn){
       openBtn.classList.toggle('is-confirmed',isOk);
       const labelEl=openBtn.querySelector('.map-view-pill-label');
-      const nextText=isOk?'Change on Map':pending?'Adjust Pin':'View on Map';
+      const nextText=isOk?'Edit pin':pending?'Adjust pin':'View on Map';
       if(labelEl)labelEl.textContent=nextText;
       else openBtn.textContent=nextText;
     }
@@ -209,6 +208,11 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       btn.setAttribute('aria-pressed',String(selected));
     });
   }
+  const clearResults=()=>{
+    results=[];
+    const resultsEl=sheet.querySelector('#map-results');
+    if(resultsEl)resultsEl.innerHTML='';
+  };
   const stageEl=sheet.querySelector('.map-sheet-stage');
   const markMapReady=()=>{
     if(disposed)return;
@@ -230,15 +234,33 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
         satelliteLayer.addTo(map);
         clearTimeout(mapReadyTimer);
         mapReadyTimer=setTimeout(markMapReady,650);
-        map.on('movestart',()=>{if(!suppressNextMoveEnd)stopWatch();centerPinEl?.classList.add('is-panning');});
+        map.on('movestart',()=>{if(resyncingMap)return;if(!suppressNextMoveEnd){stopWatch();if(results.length)clearResults();}centerPinEl?.classList.add('is-panning');});
         map.on('moveend',()=>{
           centerPinEl?.classList.remove('is-panning');
+          if(resyncingMap)return;
           if(suppressNextMoveEnd){suppressNextMoveEnd=false;return;}
           const c=map.getCenter();
           const pinAcc=map.getZoom()>=20?1:0;
           setPoint(c.lat,c.lng,'pin',pinAcc);
         });
-        map.on('click',event=>map.panTo(event.latlng));
+        map.on('click',event=>{if(results.length)clearResults();map.panTo(event.latlng);});
+        // Keep the spot under the centre pin fixed when the map box resizes
+        // (e.g. a distance warning appears in the footer). Without this Leaflet
+        // keeps its old size, the pin drifts and getCenter() reads a wrong point.
+        const mapEl=sheet.querySelector('#delivery-map');
+        if(mapEl&&typeof ResizeObserver==='function'){
+          let lastW=mapEl.clientWidth,lastH=mapEl.clientHeight;
+          mapResizeObserver=new ResizeObserver(()=>{
+            const w=mapEl.clientWidth,h=mapEl.clientHeight;
+            if(!map||disposed||!w||!h||(w===lastW&&h===lastH))return;
+            lastW=w;lastH=h;
+            const center=map.getCenter(),zoom=map.getZoom();
+            resyncingMap=true;
+            try{map.invalidateSize({pan:false});map.setView(center,zoom,{animate:false});}
+            finally{resyncingMap=false;}
+          });
+          mapResizeObserver.observe(mapEl);
+        }
         if(pending){placeMarker();updatePointUI();}
       })().finally(()=>{mapPromise=null;});
     }
@@ -769,6 +791,8 @@ export function mountDeliveryMap(root,{getAddress,onChange,onAddress,initial}) {
       clearTimeout(invalidateTimer);
       clearTimeout(mapReadyTimer);
       clearTimeout(launchTimer);
+      mapResizeObserver?.disconnect();
+      mapResizeObserver=null;
       clearTimeout(sheet._closeTimer);
       root.removeEventListener('click',click);
       sheet.removeEventListener('click',click);

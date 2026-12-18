@@ -4048,8 +4048,7 @@ body.is-live-site-editing {
   }
 }
 
-.live-edit-heatmap-btn,
-.live-edit-env-btn {
+.live-edit-heatmap-btn {
   border: 0;
   background: transparent;
   cursor: pointer
@@ -4058,59 +4057,6 @@ body.is-live-site-editing {
 .live-edit-heatmap-btn.is-on {
   background: rgba(217, 107, 67, .26);
   color: #ffd6c4
-}
-
-.live-edit-env-btn.is-on {
-  background: rgba(245, 158, 11, .28);
-  color: #fde68a
-}
-
-.hehe-test-mode-bar {
-  position: sticky;
-  top: 0;
-  z-index: 1300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 7px 14px;
-  background: #451a03;
-  color: #fef3c7;
-  border-bottom: 1px solid #d97706;
-  font: 500 12px/1.3 'Plus Jakarta Sans', Arial, sans-serif;
-  text-align: center
-}
-
-.hehe-test-mode-copy {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px
-}
-
-.hehe-test-mode-copy strong {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #f59e0b;
-  color: #181715;
-  font: 700 10.5px/1.2 'JetBrains Mono', monospace;
-  letter-spacing: .04em
-}
-
-.hehe-test-mode-exit {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(254, 243, 199, .45);
-  background: rgba(255, 255, 255, .1);
-  color: #ffffff;
-  font: 700 11px/1.2 'Plus Jakarta Sans', Arial, sans-serif;
-  cursor: pointer
-}
-
-.hehe-test-mode-exit:hover {
-  background: rgba(255, 255, 255, .22)
 }
 
 .live-edit-fab {
@@ -8894,7 +8840,7 @@ a,
   border-radius: 50%;
   border: 3px solid #e7dfd1;
   border-top-color: #d96b43;
-  animation: authForgotSpin 0.8s linear infinite
+  animation: authForgotSpin 0.65s linear infinite
 }
 
 @keyframes authForgotSpin {
@@ -9509,110 +9455,6 @@ a,
 .product-purchase-bar .cart-button.is-in-bag span,
 .product-purchase-bar .cart-button.is-in-bag i {
   color: #ffffff !important
-}
-
-.product-mobile-buybar {
-  display: none
-}
-
-@media(max-width:760px) {
-  .product-immersive-page {
-    padding-bottom: 88px
-  }
-
-  body[data-page="product"] #footer,
-  body:has(.product-mobile-buybar) #footer {
-    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .product-mobile-buybar {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-    background: rgba(20, 20, 19, .96);
-    color: #faf8f5;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-top: 1px solid rgba(255, 255, 255, .14);
-    box-shadow: 0 -10px 28px rgba(0, 0, 0, .22)
-  }
-
-  .product-mobile-buybar-price {
-    display: grid;
-    gap: 2px;
-    min-width: 0
-  }
-
-  .product-mobile-buybar-price strong {
-    font: 700 17px/1.1 'Plus Jakarta Sans', Arial, sans-serif;
-    color: #ffffff
-  }
-
-  .product-mobile-buybar-price span {
-    font-size: 11.5px;
-    color: rgba(250, 248, 245, .72);
-    white-space: nowrap
-  }
-
-  .product-mobile-buybar-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0
-  }
-
-  .product-mobile-buybar .artwork-cart-btn,
-  .product-mobile-buybar .cart-button,
-  .product-mobile-buybar .product-cart-pill {
-    min-height: 42px;
-    height: 42px;
-    width: auto !important;
-    min-width: 124px;
-    padding: 0 16px !important;
-    border-radius: 999px !important;
-    background: #ffffff !important;
-    color: #141413 !important;
-    border: 0 !important;
-    font-size: 13px !important;
-    margin: 0
-  }
-
-  .product-mobile-buybar .cart-button span,
-  .product-mobile-buybar .cart-button i {
-    color: #141413 !important
-  }
-
-  .product-mobile-buybar .cart-button.is-in-bag,
-  .product-mobile-buybar .artwork-cart-btn.is-in-bag {
-    background: #2c6e49 !important;
-    color: #ffffff !important
-  }
-
-  .product-mobile-buybar .cart-button.is-in-bag span,
-  .product-mobile-buybar .cart-button.is-in-bag i {
-    color: #ffffff !important
-  }
-
-  .product-mobile-buybar-buy {
-    min-height: 42px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: #f8e57e;
-    color: #141413;
-    font: 700 12.5px/1 'Plus Jakarta Sans', Arial, sans-serif;
-    white-space: nowrap
-  }
-
-  body:has(dialog[open]) .product-mobile-buybar {
-    display: none !important
-  }
 }
 
 .checkout-razorpay-cue {

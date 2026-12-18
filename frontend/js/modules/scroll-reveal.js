@@ -78,23 +78,7 @@ function annotateStorefrontElements(main, footer) {
     if (mark(el, variant, delayMs)) targets.push(el);
   };
 
-  // 1. Hero banner cinematic choreography
-  const hero = main.querySelector('[data-hero-banner]');
-  if (hero) {
-    add(hero, 'hero', 0);
-    const plate = hero.querySelector('.hero-text-plate');
-    if (plate) {
-      const heroKids = [...plate.children].filter(el => !el.hidden);
-      heroKids.forEach((el, i) => {
-        const isHeading = el.matches('h1, h2, .hero-banner-heading');
-        add(el, isHeading ? 'heading' : 'up-sm', 110 + i * 95);
-      });
-    }
-    const bottomBar = hero.querySelector('.hero-bottom-bar');
-    if (bottomBar) add(bottomBar, 'fade', 400);
-    const detachedCta = hero.querySelector(':scope > .hero-banner-cta');
-    if (detachedCta) add(detachedCta, 'up-sm', 340);
-  }
+  // 1. Hero banner paints immediately above the fold (no initial opacity: 0 LCP penalty)
 
   // 2. Section dividers draw left-to-right
   main.querySelectorAll('hr.section-rule').forEach(hr => add(hr, 'line'));
@@ -286,7 +270,7 @@ function revealElement(el, dynamicDelayMs = 0) {
     el.style.setProperty('--reveal-delay', `${Math.round(dynamicDelayMs)}ms`);
   }
   el.classList.add('is-revealed');
-  const settleAfter = (Number.parseInt(el.style.getPropertyValue('--reveal-delay'), 10) || 0) + 860;
+  const settleAfter = (Number.parseInt(el.style.getPropertyValue('--reveal-delay'), 10) || 0) + 820;
   setTimeout(() => {
     if (el.isConnected) el.classList.add('is-reveal-settled');
   }, settleAfter);
@@ -347,8 +331,9 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
   for (const el of targets) {
     const rect = el.getBoundingClientRect();
     const isAboveFold = rect.top < vh * 0.96 && rect.bottom > -40;
+    const isReturnVisible = instantAboveFold && rect.top < vh * 1.15 && rect.bottom > -120;
     const isAboveViewport = rect.bottom <= 0;
-    if (isAboveViewport || ((skipAboveFoldAnim || instantAboveFold) && isAboveFold)) {
+    if (isAboveViewport || isReturnVisible || (skipAboveFoldAnim && isAboveFold)) {
       el.classList.add('is-revealed', 'is-reveal-settled');
     } else if (isAboveFold) {
       immediate.push(el);
@@ -365,7 +350,7 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
         let cardIdx = 0;
         for (const el of immediate) {
           if (!el.isConnected) continue;
-          const delay = el.getAttribute('data-reveal') === 'card' ? Math.min(cardIdx++ * 85, 420) : 0;
+          const delay = el.getAttribute('data-reveal') === 'card' ? Math.min(cardIdx++ * 70, 280) : 0;
           revealElement(el, delay);
         }
       });
@@ -386,7 +371,7 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
         const el = entry.target;
         observer.unobserve(el);
         const isCard = el.getAttribute('data-reveal') === 'card';
-        const delay = isCard ? Math.min(batchCardIdx++ * 85, 420) : 0;
+        const delay = isCard ? Math.min(batchCardIdx++ * 70, 280) : 0;
         revealElement(el, delay);
       }
     },

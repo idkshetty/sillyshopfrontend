@@ -88,7 +88,7 @@ export function footerMarkup(c,options={}) {
     </div>
     <div class="footer-bottom">
       <span>${e(f.copyright.replaceAll('{year}',String(new Date().getFullYear()))).replace(e(c.brand.name),`<a href="#home" class="footer-brand-link">${e(brandName)}</a>`)}</span>
-      <div class="footer-bottom-links"><a href="handmade-art-gifts-india.html">Gift guides</a><a href="clay-fridge-magnets-india.html">Clay magnets</a><a href="miniature-paintings-india.html">Miniature paintings</a><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a><button type="button" class="text-link footer-consent-btn" data-action="open-consent">Privacy &amp; cookies</button>${showSystemStatus?'<a href="status.html" target="_blank" rel="noopener">System status</a>':''}<span class="footer-locale-pill">${e(f.locale)}</span></div>
+      <div class="footer-bottom-links"><a href="#info/refunds">${e(c.pages?.refundsTitle||'Cancellation & returns')}</a><a href="#info/privacy">${e(f.privacyLabel)}</a><a href="#info/terms">${e(f.termsLabel)}</a><button type="button" class="text-link footer-consent-btn" data-action="open-consent">Privacy &amp; cookies</button>${showSystemStatus?'<a href="status.html" target="_blank" rel="noopener">System status</a>':''}<span class="footer-locale-pill">${e(f.locale)}</span></div>
     </div>
   </div>`;
 }
@@ -131,7 +131,7 @@ export function applyStoreContent(c,page,root=document) {
   if(page==='shop'){set('.page-head h1',c.home.shopTitle);set('.page-head p:not(.eyebrow):not(.filter-panel-label)',c.home.shopDescription);}
   if(page==='artists'){set('.artists-page .page-head .eyebrow',c.artists.eyebrow);set('.artists-page .page-head h1',c.artists.heading);set('.artists-page .page-head p:not(.eyebrow)',c.artists.description);}
   if(page==='checkout'){set('.checkout-wrap>.page-head h1',c.home.checkoutTitle);set('.checkout-wrap>.page-head p:not(.eyebrow)',c.home.checkoutDescription);}
-  set('.related .section-heading>h2',c.home.relatedTitle);set('#cart-title',c.home.cartTitle);const search=root.querySelector('#search-input');if(search)search.placeholder=c.home.searchPlaceholder;
+  set('.related .section-heading>h2',c.home.relatedTitle);set('#cart-title',c.home.cartTitle);const search=root.querySelector('#search-input');if(search)search.placeholder='Search '+brandName;
   const homeSearch=root.querySelector('#home-search-input');if(homeSearch)homeSearch.placeholder=c.home.searchPlaceholder;
   set('.story-copy>.eyebrow',c.story.eyebrow);set('.story-copy>h2',c.story.heading);set('.story-copy>p:nth-of-type(2)',c.story.text1);set('.story-copy>p:nth-of-type(3)',c.story.text2);set('.story-symbol>span',c.story.caption);root.querySelectorAll('.story-copy>a').forEach(el=>{const lbl=el.querySelector('.story-cta-label');if(lbl)lbl.textContent=c.story.button;else el.textContent=c.story.button+' →';});href('.story-copy>a',c.story.destination);if(page==='about')set('.page-head>h1',c.story.pageTitle);
   for(const [key,selector] of Object.entries({collections:'.home-artworks-section',story:'.story-block',footer:'#footer'}))root.querySelectorAll(selector).forEach(el=>el.hidden=key==='story'&&page==='about'?false:!c.sections[key]);

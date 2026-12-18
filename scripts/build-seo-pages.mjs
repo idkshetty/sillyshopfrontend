@@ -16,7 +16,7 @@ import {
 
 const ROOT_DIR = path.resolve('frontend');
 const SITE_ORIGIN = String(process.env.SITE_ORIGIN || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
-const STORE_API_URL = String(process.env.STORE_API_URL || 'https://sillyshopbackend.idkshetty26.workers.dev/public-store');
+const STORE_API_URL = String(process.env.STORE_API_URL || 'https://api.hehe.cafe/public-store');
 const NO_PRERENDER = process.argv.includes('--no-prerender');
 const SAFE_SEGMENT = /^[A-Za-z0-9._-]+$/;
 
