@@ -122,12 +122,15 @@ function collectProductImages(product, siteOrigin) {
 export function renderSitemapXml({ publicStore = {}, siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   const today = new Date().toISOString().slice(0, 10);
+  const aboutSettings = publicStore?.settings || {};
+  const aboutPublic = aboutSettings.aboutVisible !== false && aboutSettings.aboutAdminOnly !== true;
   const urls = [
     { loc: `${origin}/`, changefreq: 'daily', priority: '1.0', lastmod: today, images: [{ loc: DEFAULT_SOCIAL_IMAGE, title: 'hehe.cafe — Handmade Clay Magnets & Original Artworks' }] },
-    { loc: `${origin}/shop`, changefreq: 'daily', priority: '0.9', lastmod: today },
-    { loc: `${origin}/artists`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${origin}/about`, changefreq: 'monthly', priority: '0.6', lastmod: today }
+    { loc: `${origin}/artists`, changefreq: 'weekly', priority: '0.8', lastmod: today }
   ];
+  if (aboutPublic) {
+    urls.push({ loc: `${origin}/about/`, changefreq: 'monthly', priority: '0.6', lastmod: today });
+  }
 
   for (const guide of GUIDE_PAGES) {
     urls.push({
@@ -412,6 +415,14 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
     `Original handmade ${category.toLowerCase()} "${title}" crafted by ${artistName}. Available at hehe.cafe with tracked ₹40 India Post delivery across India.`
   ).replace(/\s+/g, ' ').trim().slice(0, 160);
 
+  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const artistUrlSlug = artistSlug(artistName);
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+    ...(artistName ? [{ '@type': 'ListItem', position: 2, name: artistName, item: `${origin}/artist/${encodeURIComponent(artistUrlSlug)}` }] : []),
+    { '@type': 'ListItem', position: artistName ? 3 : 2, name: title, item: canonicalUrl }
+  ];
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -429,13 +440,19 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
           url: canonicalUrl,
           priceCurrency: 'INR',
           price: String(Number.isFinite(price) ? price : 0),
+          priceValidUntil,
           availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           itemCondition: 'https://schema.org/NewCondition',
           seller: { '@id': `${origin}/#store` },
           shippingDetails: {
             '@type': 'OfferShippingDetails',
             shippingRate: { '@type': 'MonetaryAmount', value: '40', currency: 'INR' },
-            shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' }
+            shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+              transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 7, unitCode: 'DAY' }
+            }
           },
           hasMerchantReturnPolicy: {
             '@type': 'MerchantReturnPolicy',
@@ -449,11 +466,7 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
       },
       {
         '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-          { '@type': 'ListItem', position: 2, name: 'Shop', item: `${origin}/shop` },
-          { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl }
-        ]
+        itemListElement: breadcrumbItems
       }
     ]
   };
@@ -466,6 +479,7 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
   <title>${escapeHtml(pageTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -576,6 +590,7 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
   <title>${escapeHtml(pageTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -610,6 +625,259 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
     ${worksList ? `<h2>Available artworks (${artistProducts.length})</h2><ul>${worksList}</ul>` : ''}
     <a class="cta" href="${escapeHtml(spaUrl)}">Open ${escapeHtml(artistName)}’s gallery →</a>
   </main>
+</body>
+</html>
+`;
+}
+
+export const INFO_PAGE_SPECS = {
+  contact: {
+    title: 'Contact & Grievance Officer — hehe.cafe',
+    heading: 'Contact hehe.cafe & Grievance Officer',
+    schemaType: 'ContactPage',
+    description: 'Get in touch with hehe.cafe studio support in Vagamon, Kerala, India for artwork orders, shipping help, returns, and grievance redressal.',
+    sections: [
+      { heading: 'Studio Support', body: 'Email: abhishekreddy2499@gmail.com · Phone / WhatsApp: +91 8073 263 514 · Hours: Monday–Saturday, 10:00 AM – 7:00 PM IST.' },
+      { heading: 'Grievance Redressal', body: 'For consumer or order concerns under Indian e-commerce rules, write to our grievance contact at abhishekreddy2499@gmail.com with your order ID. We acknowledge inquiries promptly and aim to resolve them quickly.' },
+      { heading: 'Studio Location', body: 'hehe.cafe operates from Vagamon, Kerala, India and ships original handmade artworks across India via tracked India Post.' }
+    ]
+  },
+  shipping: {
+    title: 'Shipping Policy (Flat ₹40/item India Post) — hehe.cafe',
+    heading: 'Shipping & Delivery Policy',
+    schemaType: 'WebPage',
+    description: 'Flat ₹40 per item pan-India shipping via tracked India Post. Protective packaging for handmade clay magnets and original artworks at hehe.cafe.',
+    sections: [
+      { heading: 'Pan-India Shipping Rate', body: 'Every artwork ships across all serviceable Indian PIN codes via tracked India Post for a flat ₹40 per item.' },
+      { heading: 'Packaging & Dispatch', body: 'Orders are carefully cushioned and packed in protective studio packaging to safeguard hand-sculpted clay magnets and miniature paintings during transit. Dispatch typically takes 1–3 business days.' },
+      { heading: 'Delivery & Tracking', body: 'Estimated transit via India Post is 3–7 business days depending on destination. Tracking details are shared once your parcel is handed over to India Post.' }
+    ]
+  },
+  refunds: {
+    title: 'Cancellation, Return & Refund Policy — hehe.cafe',
+    heading: 'Cancellation, Return & Refund Policy',
+    schemaType: 'WebPage',
+    description: '7-day transit-damage replacement or refund policy for original handmade artworks purchased on hehe.cafe, with transparent cancellation terms.',
+    sections: [
+      { heading: '7-Day Transit-Damage Guarantee', body: 'If your handmade artwork arrives damaged in transit, contact abhishekreddy2499@gmail.com within 7 days of delivery with clear photos of the parcel and artwork for a replacement or refund.' },
+      { heading: 'Order Cancellations', body: 'Orders can be requested for cancellation prior to dispatch through your account page or by emailing support with your order ID.' },
+      { heading: 'Refund Processing', body: 'Approved refunds are initiated back to your original Razorpay payment method (UPI, card, netbanking, or wallet). Bank settlement generally takes 3–7 business days.' }
+    ]
+  },
+  privacy: {
+    title: 'Privacy Policy — hehe.cafe',
+    heading: 'Privacy Policy',
+    schemaType: 'WebPage',
+    description: 'How hehe.cafe collects, protects, and uses account, delivery, and payment data when you shop original handmade artworks in India.',
+    sections: [
+      { heading: 'Information We Collect', body: 'We collect only the details needed to fulfill your artwork order: account sign-in info via Firebase Auth, delivery name, phone number, address, optional map pin/DIGIPIN, and order history.' },
+      { heading: 'Payments & Third-Party Services', body: 'Payments are processed securely by Razorpay—hehe.cafe never stores card numbers or UPI PINs. Optional analytics and marketing cookies stay off unless you consent.' },
+      { heading: 'Your Data Rights', body: 'You can view, export, or request deletion of your account and personal data from your account dashboard or by contacting abhishekreddy2499@gmail.com.' }
+    ]
+  },
+  terms: {
+    title: 'Terms & Conditions — hehe.cafe',
+    heading: 'Terms & Conditions',
+    schemaType: 'WebPage',
+    description: 'Terms of use and purchase conditions for buying original handmade clay magnets, paintings, and artworks from independent artists at hehe.cafe.',
+    sections: [
+      { heading: 'Original Handmade Works', body: 'Each piece on hehe.cafe is hand-sculpted or hand-painted in small batches or as a 1-of-1 original. Minor organic variations in texture, colour, and finish are part of handmade craft.' },
+      { heading: 'Pricing & Orders', body: 'All prices are listed in INR with flat ₹40 per item India Post shipping. Inventory holds during checkout are time-limited to keep unique pieces fairly available to buyers.' },
+      { heading: 'Governing Law', body: 'Purchases and use of hehe.cafe are governed by applicable Indian laws and consumer protection guidelines.' }
+    ]
+  }
+};
+
+export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+  const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  const visibleProducts = products.filter(isVisibleProduct);
+  const artistMap = new Map();
+  for (const a of artists) {
+    const slug = artistSlug(a?.id || a?.name);
+    if (!slug) continue;
+    artistMap.set(slug, {
+      slug,
+      name: String(a?.name || slug).trim(),
+      style: String(a?.style || '').trim(),
+      oneLiner: String(a?.oneLiner || a?.bio || '').trim(),
+      coverImage: a?.coverImage ? resolveImageUrl(a.coverImage, origin) : '',
+      count: 0
+    });
+  }
+  for (const p of visibleProducts) {
+    if (!p.artist) continue;
+    const slug = artistSlug(p.artist);
+    const entry = artistMap.get(slug) || { slug, name: String(p.artist).trim(), style: '', oneLiner: '', coverImage: '', count: 0 };
+    entry.count += 1;
+    if (!entry.coverImage) entry.coverImage = collectProductImages(p, origin)[0];
+    artistMap.set(slug, entry);
+  }
+  const list = [...artistMap.values()];
+  const canonicalUrl = `${origin}/artists`;
+  const spaUrl = `${origin}/#artists`;
+  const pageTitle = 'Independent Artists — Meet the Makers at hehe.cafe';
+  const description = 'Discover the independent Indian studio artists crafting handmade clay fridge magnets, miniature paintings, and tactile small-batch artworks on hehe.cafe.';
+  const ogImage = list[0]?.coverImage || DEFAULT_SOCIAL_IMAGE;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        url: canonicalUrl,
+        name: pageTitle,
+        description,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: list.length,
+          itemListElement: list.map((a, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: a.name,
+            url: `${origin}/artist/${encodeURIComponent(a.slug)}`
+          }))
+        }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Artists', item: canonicalUrl }
+        ]
+      }
+    ]
+  };
+
+  const cardsHtml = list.length
+    ? list.map(a => `<li><a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(a.slug))}"><strong>${escapeHtml(a.name)}</strong></a>${a.style ? ` — ${escapeHtml(a.style)}` : ''}${a.count ? ` (${a.count} artworks)` : ''}${a.oneLiner ? `<br><span>${escapeHtml(a.oneLiner)}</span>` : ''}</li>`).join('')
+    : '<li>Artist profiles are published on hehe.cafe.</li>';
+
+  return `<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(pageTitle)}</title>
+  <meta name="description" content="${escapeHtml(description)}">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+  <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
+  <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hehe.cafe">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+  <meta property="og:title" content="${escapeHtml(pageTitle)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  <meta property="og:image" content="${escapeHtml(ogImage)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(pageTitle)}">
+  <meta name="twitter:description" content="${escapeHtml(description)}">
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}">
+  <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
+  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.6}
+    a{color:#7c3a21}
+    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
+    ul{padding-left:1.2rem}
+    li{margin-bottom:.9rem}
+    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
+  </style>
+</head>
+<body>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <span>Artists</span></nav>
+  <main>
+    <h1>Independent Artists at hehe.cafe</h1>
+    <p>${escapeHtml(description)}</p>
+    <ul>${cardsHtml}</ul>
+    <a class="cta" href="${escapeHtml(spaUrl)}">Explore artists gallery →</a>
+  </main>
+</body>
+</html>
+`;
+}
+
+export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+  const cleanSlug = String(slug || '').trim().toLowerCase();
+  const spec = INFO_PAGE_SPECS[cleanSlug];
+  if (!spec) throw new Error(`Unknown info page slug: ${cleanSlug}`);
+  const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  const canonicalUrl = `${origin}/info/${encodeURIComponent(cleanSlug)}`;
+  const spaUrl = `${origin}/#info/${encodeURIComponent(cleanSlug)}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': spec.schemaType,
+        url: canonicalUrl,
+        name: spec.title,
+        description: spec.description,
+        isPartOf: { '@id': `${origin}/#website` },
+        about: { '@id': `${origin}/#store` }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: spec.heading, item: canonicalUrl }
+        ]
+      }
+    ]
+  };
+
+  const sectionsHtml = spec.sections
+    .map(s => `<section><h2>${escapeHtml(s.heading)}</h2><p>${escapeHtml(s.body)}</p></section>`)
+    .join('\n    ');
+
+  return `<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(spec.title)}</title>
+  <meta name="description" content="${escapeHtml(spec.description)}">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+  <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
+  <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hehe.cafe">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+  <meta property="og:title" content="${escapeHtml(spec.title)}">
+  <meta property="og:description" content="${escapeHtml(spec.description)}">
+  <meta property="og:image" content="${escapeHtml(DEFAULT_SOCIAL_IMAGE)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(spec.title)}">
+  <meta name="twitter:description" content="${escapeHtml(spec.description)}">
+  <meta name="twitter:image" content="${escapeHtml(DEFAULT_SOCIAL_IMAGE)}">
+  <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
+  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.65}
+    a{color:#7c3a21}
+    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
+    section{margin:1.5rem 0}
+    h2{font-size:1.15rem;margin:0 0 .35rem}
+    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
+    .links{margin-top:2rem;padding-top:1rem;border-top:1px solid #e6dfd5;font-size:.9rem}
+  </style>
+</head>
+<body>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <span>${escapeHtml(spec.heading)}</span></nav>
+  <main>
+    <h1>${escapeHtml(spec.heading)}</h1>
+    <p>${escapeHtml(spec.description)}</p>
+    ${sectionsHtml}
+    <a class="cta" href="${escapeHtml(spaUrl)}">Open on hehe.cafe →</a>
+  </main>
+  <footer class="links">
+    <a href="${escapeHtml(origin)}/info/contact">Contact</a> · <a href="${escapeHtml(origin)}/info/shipping">Shipping</a> · <a href="${escapeHtml(origin)}/info/refunds">Returns</a> · <a href="${escapeHtml(origin)}/info/privacy">Privacy</a> · <a href="${escapeHtml(origin)}/info/terms">Terms</a>
+  </footer>
 </body>
 </html>
 `;

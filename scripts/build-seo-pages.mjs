@@ -1,13 +1,16 @@
 // Project watermark: Vishnu Shetty | Silly Sensei
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   DEFAULT_SITE_ORIGIN,
+  INFO_PAGE_SPECS,
   artistSlug,
   isVisibleProduct,
   normalizeArtists,
   normalizeProducts,
   renderArtistStaticHtml,
+  renderArtistsDirectoryStaticHtml,
+  renderInfoStaticHtml,
   renderLlmsFullTxt,
   renderMerchantFeedXml,
   renderProductStaticHtml,
@@ -17,35 +20,73 @@ import {
 const ROOT_DIR = path.resolve('frontend');
 const SITE_ORIGIN = String(process.env.SITE_ORIGIN || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
 const STORE_API_URL = String(process.env.STORE_API_URL || 'https://api.hehe.cafe/public-store');
+const FALLBACK_RTDB_URL = String(
+  process.env.STORE_RTDB_URL ||
+  'https://shopatsillysensei-default-rtdb.asia-southeast1.firebasedatabase.app/publicStore.json'
+);
 const NO_PRERENDER = process.argv.includes('--no-prerender');
 const SAFE_SEGMENT = /^[A-Za-z0-9._-]+$/;
 
-async function fetchPublicStore() {
+async function fetchJsonWithTimeout(url, { timeoutMs = 15000, headers = {} } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(STORE_API_URL, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal
-    });
+    const res = await fetch(url, { headers, signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || typeof data !== 'object') throw new Error('Invalid JSON payload');
-    return { data, source: 'live' };
-  } catch (err) {
-    console.warn(`[build-seo-pages] Offline/fallback store data (${err?.message || 'fetch failed'}). Generating base routes & guides.`);
-    return { data: { products: [], artists: [] }, source: 'fallback' };
+    return data;
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function fetchPublicStore() {
+  const reqHeaders = {
+    Accept: 'application/json',
+    'User-Agent': 'hehe-cafe-seo-builder/1.0 (+https://hehe.cafe)',
+    Origin: SITE_ORIGIN
+  };
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const data = await fetchJsonWithTimeout(STORE_API_URL, { timeoutMs: 15000, headers: reqHeaders });
+      const visibleCount = normalizeProducts(data).filter(isVisibleProduct).length;
+      if (visibleCount > 0) return { data, source: 'live-api' };
+      console.warn(`[build-seo-pages] Attempt ${attempt} from API returned 0 visible products.`);
+    } catch (err) {
+      console.warn(`[build-seo-pages] Attempt ${attempt} failed for ${STORE_API_URL} (${err?.message || 'fetch failed'}).`);
+    }
+  }
+
+  try {
+    const rtdbData = await fetchJsonWithTimeout(FALLBACK_RTDB_URL, { timeoutMs: 15000, headers: reqHeaders });
+    const visibleCount = normalizeProducts(rtdbData).filter(isVisibleProduct).length;
+    if (visibleCount > 0) return { data: rtdbData, source: 'rtdb-fallback' };
+    console.warn('[build-seo-pages] RTDB fallback returned 0 visible products.');
+  } catch (err) {
+    console.warn(`[build-seo-pages] RTDB fallback failed (${err?.message || 'fetch failed'}).`);
+  }
+
+  console.warn('[build-seo-pages] All live sources failed. Using empty fallback.');
+  return { data: { products: [], artists: [] }, source: 'fallback' };
+}
+
+async function hasExistingPopulatedSitemap() {
+  try {
+    const existing = await readFile(path.join(ROOT_DIR, 'sitemap.xml'), 'utf8');
+    return existing.includes('/product/');
+  } catch {
+    return false;
+  }
+}
+
 async function writeSafePage(baseDir, segment, html) {
   if (!SAFE_SEGMENT.test(segment)) return false;
-  const targetDir = path.resolve(baseDir, segment);
-  if (!targetDir.startsWith(baseDir + path.sep)) return false;
-  await mkdir(targetDir, { recursive: true });
-  await writeFile(path.join(targetDir, 'index.html'), html, 'utf8');
+  await mkdir(baseDir, { recursive: true });
+  const targetFile = path.resolve(baseDir, `${segment}.html`);
+  if (!targetFile.startsWith(baseDir + path.sep)) return false;
+  await writeFile(targetFile, html, 'utf8');
   return true;
 }
 
@@ -54,25 +95,25 @@ async function main() {
   const products = normalizeProducts(publicStore).filter(isVisibleProduct);
   const rawArtists = normalizeArtists(publicStore);
 
-  const sitemapXml = renderSitemapXml({ publicStore, siteOrigin: SITE_ORIGIN });
-  const feedXml = renderMerchantFeedXml({ publicStore, siteOrigin: SITE_ORIGIN });
-  const llmsFullTxt = renderLlmsFullTxt({ publicStore, siteOrigin: SITE_ORIGIN });
+  const preserveExisting = source === 'fallback' && products.length === 0 && await hasExistingPopulatedSitemap();
 
-  await writeFile(path.join(ROOT_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
-  await writeFile(path.join(ROOT_DIR, 'feed.xml'), feedXml, 'utf8');
-  await writeFile(path.join(ROOT_DIR, 'llms-full.txt'), llmsFullTxt, 'utf8');
+  if (preserveExisting) {
+    console.warn('[build-seo-pages] Preserving existing populated sitemap.xml, feed.xml, llms-full.txt, product/, and artist/.');
+  } else {
+    const sitemapXml = renderSitemapXml({ publicStore, siteOrigin: SITE_ORIGIN });
+    const feedXml = renderMerchantFeedXml({ publicStore, siteOrigin: SITE_ORIGIN });
+    const llmsFullTxt = renderLlmsFullTxt({ publicStore, siteOrigin: SITE_ORIGIN });
+
+    await writeFile(path.join(ROOT_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+    await writeFile(path.join(ROOT_DIR, 'feed.xml'), feedXml, 'utf8');
+    await writeFile(path.join(ROOT_DIR, 'llms-full.txt'), llmsFullTxt, 'utf8');
+  }
 
   let productPages = 0;
   let artistPages = 0;
+  let infoPages = 0;
 
   if (!NO_PRERENDER) {
-    const productRoot = path.join(ROOT_DIR, 'product');
-    const artistRoot = path.join(ROOT_DIR, 'artist');
-    await rm(productRoot, { recursive: true, force: true });
-    await rm(artistRoot, { recursive: true, force: true });
-    await mkdir(productRoot, { recursive: true });
-    await mkdir(artistRoot, { recursive: true });
-
     const artistBySlug = new Map();
     for (const a of rawArtists) {
       const slug = artistSlug(a.id || a.name);
@@ -86,21 +127,43 @@ async function main() {
       }
     }
 
-    for (const p of products) {
-      const slug = p.artist ? artistSlug(p.artist) : '';
-      const artist = slug ? artistBySlug.get(slug) || null : null;
-      const html = renderProductStaticHtml({ product: p, artist, siteOrigin: SITE_ORIGIN });
-      if (await writeSafePage(productRoot, String(p.id), html)) productPages += 1;
+    if (!preserveExisting) {
+      const productRoot = path.join(ROOT_DIR, 'product');
+      const artistRoot = path.join(ROOT_DIR, 'artist');
+      await rm(productRoot, { recursive: true, force: true });
+      await rm(artistRoot, { recursive: true, force: true });
+      await mkdir(productRoot, { recursive: true });
+      await mkdir(artistRoot, { recursive: true });
+
+      for (const p of products) {
+        const slug = p.artist ? artistSlug(p.artist) : '';
+        const artist = slug ? artistBySlug.get(slug) || null : null;
+        const html = renderProductStaticHtml({ product: p, artist, siteOrigin: SITE_ORIGIN });
+        if (await writeSafePage(productRoot, String(p.id), html)) productPages += 1;
+      }
+
+      for (const [slug, artist] of artistBySlug.entries()) {
+        const html = renderArtistStaticHtml({ artist, slug, products, siteOrigin: SITE_ORIGIN });
+        if (await writeSafePage(artistRoot, slug, html)) artistPages += 1;
+      }
+
+      await writeFile(
+        path.join(ROOT_DIR, 'artists.html'),
+        renderArtistsDirectoryStaticHtml({ artists: rawArtists, products, siteOrigin: SITE_ORIGIN }),
+        'utf8'
+      );
     }
 
-    for (const [slug, artist] of artistBySlug.entries()) {
-      const html = renderArtistStaticHtml({ artist, slug, products, siteOrigin: SITE_ORIGIN });
-      if (await writeSafePage(artistRoot, slug, html)) artistPages += 1;
+    const infoRoot = path.join(ROOT_DIR, 'info');
+    await mkdir(infoRoot, { recursive: true });
+    for (const slug of Object.keys(INFO_PAGE_SPECS)) {
+      const html = renderInfoStaticHtml({ slug, siteOrigin: SITE_ORIGIN });
+      if (await writeSafePage(infoRoot, slug, html)) infoPages += 1;
     }
   }
 
   console.log(
-    `[build-seo-pages] source=${source} products=${products.length} prerender=${!NO_PRERENDER} productPages=${productPages} artistPages=${artistPages}`
+    `[build-seo-pages] source=${source} preserved=${preserveExisting} products=${products.length} prerender=${!NO_PRERENDER} productPages=${productPages} artistPages=${artistPages} infoPages=${infoPages}`
   );
 }
 

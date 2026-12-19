@@ -17,10 +17,10 @@
 
 ## Key Pages & Structured Data
 - Storefront Home & Curated Catalogue: https://hehe.cafe/
-- All Handmade Artworks & Gifts: https://hehe.cafe/shop
+- All Handmade Artworks & Gifts: https://hehe.cafe/
 - Independent Artists Directory: https://hehe.cafe/artists
 - Featured Studio Artist (Suprita Chatterjee): https://hehe.cafe/artist/suprita-chatterjee
-- Studio Story: https://hehe.cafe/about
+- Studio Story: https://hehe.cafe/about/
 - Shipping Policy (India Post ₹40/item): https://hehe.cafe/info/shipping
 - Handmade Art Gifts in India (Buying Guide): https://hehe.cafe/handmade-art-gifts-india.html
 - Handmade Clay Fridge Magnets in India (Guide): https://hehe.cafe/clay-fridge-magnets-india.html
@@ -30,3 +30,10 @@
 - Live XML Image Sitemap: https://hehe.cafe/sitemap.xml
 - Google Merchant Product Feed (XML): https://hehe.cafe/feed.xml
 - Full Catalogue & AEO Knowledge Base: https://hehe.cafe/llms-full.txt
+
+## Crawler & Discovery Files
+- Crawler Policy (`robots.txt`): https://hehe.cafe/robots.txt
+- XML Image Sitemap (`sitemap.xml`): https://hehe.cafe/sitemap.xml
+- Google Merchant Product Feed (`feed.xml`): https://hehe.cafe/feed.xml
+- Concise AI Guide (`llms.txt`): https://hehe.cafe/llms.txt
+- Full Catalogue Knowledge Base (`llms-full.txt`): https://hehe.cafe/llms-full.txt

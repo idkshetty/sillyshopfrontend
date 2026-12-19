@@ -93,6 +93,15 @@ http.createServer(async(req,res)=>{
     let ext=path.extname(lower);
     if(!ext){
       try{
+        const htmlCandidate=path.resolve(root,'.'+relative+'.html');
+        if(htmlCandidate.startsWith(root+path.sep)){
+          const htmlInfo=await stat(htmlCandidate);
+          if(htmlInfo.isFile()){relative+='.html';filename=htmlCandidate;lower=relative.toLowerCase();ext='.html';}
+        }
+      }catch{}
+    }
+    if(!ext){
+      try{
         const dirInfo=await stat(filename);
         if(dirInfo.isDirectory()){
           res.writeHead(302,{Location:`${relative}/${url.search}`});
