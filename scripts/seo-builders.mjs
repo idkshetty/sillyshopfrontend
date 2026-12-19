@@ -480,6 +480,11 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -591,6 +596,11 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -761,6 +771,11 @@ export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], 
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -841,6 +856,11 @@ export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIG
   <meta name="description" content="${escapeHtml(spec.description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
