@@ -1,7 +1,7 @@
 // Public Firebase web configuration. Authorization is enforced by the deployed rules and backend API.
 export const firebaseConfig = {
   apiKey: 'AIzaSyD8Z8xnznFs-qSKZmgBATsqIbNPIpMCSe4',
-  authDomain: 'shopatsillysensei.firebaseapp.com',
+  authDomain: 'auth.hehe.cafe',
   projectId: 'shopatsillysensei',
   databaseURL: 'https://shopatsillysensei-default-rtdb.asia-southeast1.firebasedatabase.app',
   storageBucket: 'shopatsillysensei.firebasestorage.app',
