@@ -23,12 +23,26 @@ export function previewPageOptions(artists=[],products=[]){
     ['refunds','Cancellation & returns'],
     ['privacy','Privacy'],
     ['terms','Terms'],
+    ['guideClayMagnets','Guide · Clay Magnets'],
+    ['guideAnimalMagnets','Guide · Animal Magnets'],
+    ['guideGiftsUnder500','Guide · Gifts Under ₹500'],
+    ['guideArtGifts','Guide · Art Gifts'],
+    ['guideMiniaturePaintings','Guide · Miniature Paintings'],
     ['footer','Footer']
   ];
   return base;
 }
 
+export const GUIDE_LIVE_PATHS = {
+  guideClayMagnets: '/clay-fridge-magnets-india.html',
+  guideAnimalMagnets: '/cute-animal-fridge-magnets-india.html',
+  guideGiftsUnder500: '/handmade-gifts-under-500-india.html',
+  guideArtGifts: '/handmade-art-gifts-india.html',
+  guideMiniaturePaintings: '/miniature-paintings-india.html'
+};
+
 export function hashForPreviewPage(page='home',products=[]){
+  if(GUIDE_LIVE_PATHS[page])return GUIDE_LIVE_PATHS[page];
   if(page==='home')return '#home';
   if(page==='shop')return '#shop';
   if(page==='artists')return '#artists';
@@ -47,7 +61,7 @@ export function hashForPreviewPage(page='home',products=[]){
   return '#home';
 }
 
-const INFO_PAGES = ['contact', 'shipping', 'refunds', 'privacy', 'terms'];
+const INFO_PAGES = ['contact', 'shipping', 'refunds', 'privacy', 'terms', ...Object.keys(GUIDE_LIVE_PATHS)];
 const footerLinkSelector = n => `#footer .footer-top > div:nth-of-type(${n <= 4 ? 2 : 3}) a:nth-of-type(${((n - 1) % 4) + 1})`;
 const T = (key, selector, kinds = null, options = {}) => ({ key, selector, kinds, ...options });
 
@@ -198,7 +212,7 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
     const related=chosen?safeProducts.filter(item=>item&&item.id!==chosen.id&&item.visible&&!item.archived).slice(0,3):[];
     main=productDetailPreviewMarkup(chosen,c,related);
   }
-  if(['contact','shipping','refunds','privacy','terms'].includes(page)){kind='info';main=infoMarkup(c,page);}
+  if(INFO_PAGES.includes(page)){kind='info';main=infoMarkup(c,page);}
   const bpCss=mobileGridBreakpointCss(settings?.mobileBreakpoint);
   const pageTexMode=settings?.pageTextureMode==='none'?'none':'texture';
   const navTexMode=['frosty','texture','none'].includes(settings?.navbarTextureMode)?settings.navbarTextureMode:'frosty';

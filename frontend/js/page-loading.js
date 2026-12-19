@@ -8,7 +8,10 @@ const main = document.getElementById('main');
 
 function beginInitialPageLoading() {
   if (!main || !main.hasAttribute('data-loading')) return;
-  const nextSection = (location.hash.slice(1) || 'home').split('/')[0];
+  const hashRaw = location.hash && !['#main', '#artworks'].includes(location.hash) ? location.hash.slice(1).split('?')[0] : '';
+  const pathRaw = String(location.pathname || '/').replace(/^\/+|\/+$/g, '').replace(/\.html$/i, '');
+  const rawRoute = hashRaw || (pathRaw === 'index' ? 'home' : pathRaw) || 'home';
+  const nextSection = rawRoute.split('/')[0] || 'home';
   if (nextSection === 'about') {
     dismissFullPageScribbleLoader({ immediate: true });
     return;

@@ -8,7 +8,7 @@
   <script>
     (function () {
       var p = String(location.pathname || '').replace(/^\/+|\/+$/g, '');
-      if (/^(?:shop|artists|about|checkout|account)$|^product\/[a-zA-Z0-9_-]+$|^artist\/[a-z0-9-]+$|^info\/(?:contact|shipping|refunds|privacy|terms)$|^collection\/[a-z-]+$/i.test(p)) {
+      if (/^(?:shop|artists|about|checkout|account(?:\/.*)?|admin(?:\/.*)?|search(?:\/.*)?)$|^product\/[a-zA-Z0-9._-]+$|^artist\/[a-z0-9-]+$|^info\/(?:contact|shipping|refunds|privacy|terms)$|^collection\/[a-z-]+$/i.test(p)) {
         location.replace('/' + (location.search || '') + '#' + p);
       }
     })();
@@ -33,11 +33,11 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a href="/#home" class="brand" aria-label="hehe.cafe home"><span class="brand-wordmark">hehe.cafe</span></a>
+      <a href="/" class="brand" aria-label="hehe.cafe home"><span class="brand-wordmark">hehe.cafe</span></a>
       <nav class="desktop-nav" aria-label="Main navigation">
-        <a href="/#home">Home</a>
-        <a href="/#shop">All artworks</a>
-        <a href="/#artists">Artists</a>
+        <a href="/">Home</a>
+        <a href="/shop">All artworks</a>
+        <a href="/artists">Artists</a>
       </nav>
       <div class="header-actions">
         <a href="/#shop" class="icon-button" aria-label="Search artworks"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg></a>

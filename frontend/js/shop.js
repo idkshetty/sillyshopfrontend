@@ -69,7 +69,7 @@ let settingsReady = false, settingsError = '';
 let siteContent = normalizeContent(DEFAULT_CONTENT), contentDraft = null, contentEditor = null, contentReady = false, contentError = '';
 let storePromos = { ...DEFAULT_PROMOS };
 let appliedPromoCode = '', promoFeedback = '';
-let requestedAdminPage = location.hash.startsWith('#admin/') ? location.hash.slice(1) : 'admin';
+let requestedAdminPage = location.hash.startsWith('#admin/') ? location.hash.slice(1) : (location.pathname.startsWith('/admin/') ? location.pathname.replace(/^\/+|\/+$/g, '') : 'admin');
 let deliveryMap, stopReviews = () => { }, stopHeroBanner = () => { }, stopArtistPrompt = () => { }, stopProductCarousels = () => { }, stopScrollReveal = () => { }, stopPolicyScrollSpy = () => { };
 
 const $ = id => document.getElementById(id);
@@ -291,23 +291,79 @@ function startVerifyCooldown(seconds = 60, { resetAtMs = 0, resetAtIst = '' } = 
 try { const saved = JSON.parse(localStorage.getItem(cartKey)); if (Array.isArray(saved)) { const seen = new Set(); cart = saved.filter(c => c && typeof c.id === 'string' && !seen.has(c.id) && Number.isInteger(c.quantity) && c.quantity > 0 && seen.add(c.id)).map(c => ({ id: c.id, quantity: Math.min(c.quantity, MAX_ITEM_QUANTITY), ...(typeof c.attachmentId === 'string' && c.attachmentId.trim() ? { attachmentId: c.attachmentId.trim() } : {}) })); } } catch { }
 const visible = () => sortArtworks(products.filter(p => p.visible && !p.archived && (storeSettings.diyKitEnabled === true || !isDiyKit(p))), storeSettings.artworkSort || 'manual');
 const imageOf = p => cardImage(p?.backupImages?.[0] || p?.images?.[0], categoryOf(p?.category)?.image);
+const SPA_TOP_ROUTES = new Set(['home', 'shop', 'artists', 'artist', 'product', 'info', 'collection', 'search', 'account', 'checkout', 'admin']);
+function canonicalRoutePath(raw) {
+  if (typeof raw !== 'string') return null;
+  let val = raw.trim();
+  if (!val) return null;
+  if (/^(?:mailto:|tel:|javascript:|data:|blob:|https?:\/\/)/i.test(val)) {
+    if (/^https?:\/\//i.test(val)) {
+      try {
+        const u = new URL(val);
+        if (u.origin !== location.origin) return null;
+        val = u.pathname + u.search + u.hash;
+      } catch { return null; }
+    } else { return null; }
+  }
+  if (val === '#main' || val === '#artworks') return null;
+  if (/^\/?about(?:\/|$|#)/i.test(val) || val === '#about') return null;
+  let search = '';
+  if (val.startsWith('#')) {
+    val = val.slice(1);
+    const qIdx = val.indexOf('?');
+    if (qIdx >= 0) { search = val.slice(qIdx); val = val.slice(0, qIdx); }
+  } else {
+    const hIdx = val.indexOf('#');
+    if (hIdx >= 0) val = val.slice(0, hIdx);
+    const qIdx = val.indexOf('?');
+    if (qIdx >= 0) { search = val.slice(qIdx); val = val.slice(0, qIdx); }
+  }
+  if (/\.html$/i.test(val) && !/^\/?(?:index|shop)\.html$/i.test(val)) return null;
+  if (val.startsWith('/')) val = val.replace(/^\/+/, '');
+  val = val.replace(/\/+$/, '');
+  if (!val || val === 'home' || val === 'index.html') return '/' + search;
+  if (val === 'shop.html') return '/shop' + search;
+  const top = val.split('/')[0].toLowerCase();
+  if (!SPA_TOP_ROUTES.has(top)) return null;
+  return '/' + val + search;
+}
+function currentRouteUrl() {
+  return (location.pathname || '/') + (location.search || '');
+}
+function navigateTo(target, { replace = false, trigger = true } = {}) {
+  const nextUrl = canonicalRoutePath(target);
+  if (!nextUrl) return false;
+  const curUrl = currentRouteUrl();
+  if (replace || nextUrl === curUrl) history.replaceState(null, '', nextUrl);
+  else history.pushState(null, '', nextUrl);
+  if (trigger && typeof handleRouteTransition === 'function') handleRouteTransition();
+  return true;
+}
+if (location.hash && !['#main', '#artworks'].includes(location.hash)) {
+  const normalizedInitial = canonicalRoutePath(location.hash);
+  if (normalizedInitial) {
+    const mergedUrl = normalizedInitial.includes('?') ? normalizedInitial : (normalizedInitial + (location.search || ''));
+    history.replaceState(null, '', mergedUrl);
+  }
+}
 const route = () => {
-  const hashRaw = location.hash ? location.hash.slice(1).split('?')[0] : '';
+  const hashRaw = location.hash && !['#main', '#artworks'].includes(location.hash) ? location.hash.slice(1).split('?')[0] : '';
   if (hashRaw) {
     const parts = hashRaw.split('/').filter(Boolean);
     return { page: parts[0] || 'home', id: parts.slice(1).join('/') };
   }
   const cleanPath = String(location.pathname || '/').replace(/^\/+|\/+$/g, '').split('?')[0];
-  if (!cleanPath || cleanPath === 'index.html' || cleanPath === 'shop.html') return { page: 'home', id: '' };
+  if (!cleanPath || cleanPath === 'index.html') return { page: 'home', id: '' };
+  if (cleanPath === 'shop.html') return { page: 'shop', id: '' };
   const parts = cleanPath.split('/').filter(Boolean);
   return { page: parts[0] || 'home', id: parts.slice(1).join('/') };
 };
 function canCurrentUserSeeAbout() {
   return storeSettings.aboutAdminOnly ? Boolean(isAdmin) : Boolean(storeSettings.aboutVisible);
 }
-let categoryLinks = `<a href="#home">Home</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
+let categoryLinks = `<a href="/">Home</a><a href="/shop">All Artworks</a><a href="/artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
 $('collection-menu').innerHTML = categoryLinks;
-$('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+$('mobile-menu').innerHTML = `<a href="/">Home</a><a href="/shop">All artworks</a><a href="/artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="/account">My account</a><a href="/info/contact">Contact</a>`;
 $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin });
 initUnderlayNav();
 document.body.dataset.cartBtnMode = storeSettings.cartButtonMode || 'black';
@@ -417,12 +473,14 @@ try {
     }
   }
 } catch { }
-function routeScrollKey(rawHash = location.hash) {
-  const h = String(rawHash || '').replace(/^#/, '').trim();
-  if (!h || h === 'home' || h === 'artworks' || h === 'main') return 'home';
+function routeScrollKey(raw) {
+  const source = raw !== undefined ? raw : (location.hash && !['#main', '#artworks'].includes(location.hash) ? location.hash : location.pathname);
+  const h = String(source || '').split('?')[0].replace(/^[#/]+/, '').replace(/\/+$/, '').trim();
+  if (!h || h === 'home' || h === 'index.html' || h === 'artworks' || h === 'main') return 'home';
+  if (h === 'shop.html') return 'shop';
   return h;
 }
-let activeScrollRouteKey = routeScrollKey(), lastRenderedRouteKey = '', lastBrowseHash = '#home', isRestoringScroll = false, scrollSaveTimer = null, navResetScrollPending = false, activeViewTransition = false, suppressNextViewTransition = false, smoothRouteEnterPending = false, underlayRouteTimer = 0, routeEnterTimer = 0;
+let activeScrollRouteKey = routeScrollKey(), lastRenderedRouteKey = '', lastBrowseHash = '/', isRestoringScroll = false, scrollSaveTimer = null, navResetScrollPending = false, activeViewTransition = false, suppressNextViewTransition = false, smoothRouteEnterPending = false, underlayRouteTimer = 0, routeEnterTimer = 0;
 function persistScrollMemory() {
   clearTimeout(scrollSaveTimer);
   scrollSaveTimer = setTimeout(() => {
@@ -961,7 +1019,7 @@ function addToCart(id, quantity = 1, open = false) {
 function emptyBagMarkup({ inDialog = false } = {}) {
   const tag = inDialog ? 'h2' : 'h1';
   const closeAttr = inDialog ? ' data-action="close-dialog"' : '';
-  return `<div class="empty-state empty-bag-state"><svg class="empty-bag-art" viewBox="0 0 220 148" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M126 62c16 8 24 22 14 33s-24 6-34-8" fill="none"/><path d="M98 106c12 12 29 14 36 4 6-9-1-22-14-31" stroke-width="8" stroke="var(--bag-face,#ffffff)"/><path d="M98 106c12 12 29 14 36 4 6-9-1-22-14-31" fill="none"/><path d="M101 97l27-35c3-4 9-1 9 4v11c0 3-1 5-3 7l-27 33c-3 4-9 2-9-3V99l3-2Z" fill="var(--bag-hole,#3a3d42)"/><path d="M63 24c3-2 7-2 10 0l54 27c4 2 5 7 3 11l-22 33c-2 3-7 5-11 3L43 70c-4-2-5-7-3-11L59 27l4-3Z" fill="var(--bag-face,#ffffff)"/><path d="M40 66v12c0 3 2 5 4 6l52 27c4 2 8 1 11-2l2-3-3-11" fill="var(--bag-face,#ffffff)"/><path d="M40 66l11 9-11 3M96 97l6 12"/><path d="M106 60c-9-6-17-3-20 4-3 8 3 18 15 26 9 6 19 8 23 2" fill="none" stroke-width="7.5" stroke="var(--bag-face,#ffffff)"/><path d="M106 60c-9-6-17-3-20 4-3 8 3 18 15 26 9 6 19 8 23 2" fill="none"/></g><path d="M129 76c14 2 24-4 22-11-2-6-12-4-11 3 1 8 15 7 24-6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4.5" stroke-linecap="round"/><g class="empty-bag-fly" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="169" cy="43" rx="6.2" ry="4" transform="rotate(-38 169 43)" fill="var(--bag-face,#ffffff)"/><path d="M167 40c-7-4-12-1-9 5 2 3 6 2 9-5Zm4 5c4 7 1 12-5 9-3-2-2-6 5-9Z" fill="var(--bag-face,#ffffff)"/><path d="M173 38l3-5m-1 7l5-2"/></g></svg><${tag}>Your Bag is Empty</${tag}><p>Looks like your bag is empty.<br>Browse our artworks and add your favorite pieces.</p><a href="#home" class="button empty-bag-cta"${closeAttr}>Browse Artworks</a></div>`;
+  return `<div class="empty-state empty-bag-state"><svg class="empty-bag-art" viewBox="0 0 220 148" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M126 62c16 8 24 22 14 33s-24 6-34-8" fill="none"/><path d="M98 106c12 12 29 14 36 4 6-9-1-22-14-31" stroke-width="8" stroke="var(--bag-face,#ffffff)"/><path d="M98 106c12 12 29 14 36 4 6-9-1-22-14-31" fill="none"/><path d="M101 97l27-35c3-4 9-1 9 4v11c0 3-1 5-3 7l-27 33c-3 4-9 2-9-3V99l3-2Z" fill="var(--bag-hole,#3a3d42)"/><path d="M63 24c3-2 7-2 10 0l54 27c4 2 5 7 3 11l-22 33c-2 3-7 5-11 3L43 70c-4-2-5-7-3-11L59 27l4-3Z" fill="var(--bag-face,#ffffff)"/><path d="M40 66v12c0 3 2 5 4 6l52 27c4 2 8 1 11-2l2-3-3-11" fill="var(--bag-face,#ffffff)"/><path d="M40 66l11 9-11 3M96 97l6 12"/><path d="M106 60c-9-6-17-3-20 4-3 8 3 18 15 26 9 6 19 8 23 2" fill="none" stroke-width="7.5" stroke="var(--bag-face,#ffffff)"/><path d="M106 60c-9-6-17-3-20 4-3 8 3 18 15 26 9 6 19 8 23 2" fill="none"/></g><path d="M129 76c14 2 24-4 22-11-2-6-12-4-11 3 1 8 15 7 24-6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4.5" stroke-linecap="round"/><g class="empty-bag-fly" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="169" cy="43" rx="6.2" ry="4" transform="rotate(-38 169 43)" fill="var(--bag-face,#ffffff)"/><path d="M167 40c-7-4-12-1-9 5 2 3 6 2 9-5Zm4 5c4 7 1 12-5 9-3-2-2-6 5-9Z" fill="var(--bag-face,#ffffff)"/><path d="M173 38l3-5m-1 7l5-2"/></g></svg><${tag}>Your Bag is Empty</${tag}><p>Looks like your bag is empty.<br>Browse our artworks and add your favorite pieces.</p><a href="/" class="button empty-bag-cta"${closeAttr}>Browse Artworks</a></div>`;
 }
 let iosHapticLabel = null;
 function triggerHaptic(kind = 'tick') {
@@ -1001,7 +1059,7 @@ async function runCartCheckout(btn) {
   $('main').dataset.smoothNav = 'checkout';
   try {
     if (route().page === 'checkout') { render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
-    else { location.hash = 'checkout'; }
+    else { navigateTo('checkout'); }
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     await closeDialog($('cart-dialog'));
   } finally {
@@ -1115,12 +1173,12 @@ function renderCart() {
     const backOpts = backEnabled ? normalizeBackAttachments(storeSettings.backAttachmentOptions).filter(o => o.enabled) : [];
     const previewOpen = openAttachPreviewIds.has(p.id);
     const backHtml = backEnabled && backOpts.length ? `<div class="bag-attach-box"><div class="bag-attach-head"><span class="bag-attach-label">Back attachment</span>${attachment ? `<button type="button" class="bag-attach-preview-btn ${previewOpen ? 'is-open' : ''}" data-action="toggle-bag-attach-preview" data-id="${e(p.id)}">${previewOpen ? 'Hide photo ▴' : 'Preview ▾'}</button>` : ''}</div><div class="bag-attach-chips" role="radiogroup" aria-label="Back attachment for ${e(p.title)}">${backOpts.map(opt => { const sel = attachment?.id === opt.id; const pTxt = opt.price > 0 ? `+${shortAttachPrice(opt.price)}` : 'Included'; return `<button type="button" role="radio" aria-checked="${sel}" class="bag-attach-chip ${sel ? 'is-active' : ''}" data-action="set-bag-attachment" data-id="${e(p.id)}" data-attachment-id="${e(opt.id)}"><span class="bag-attach-name">${e(opt.shortLabel || opt.label)}</span><small class="bag-attach-price">${e(pTxt)}</small></button>`; }).join('')}</div>${previewOpen && attachment ? `<div class="bag-attach-preview"><img src="${e(safeImage(attachment.image, 'assets/attachments/magnet-placeholder.svg'))}" alt="${e(attachment.label)}"><div class="bag-attach-preview-body"><div class="bag-attach-preview-head"><strong>${e(attachment.label)}</strong><span class="bag-attach-preview-price">${attachment.price > 0 ? `+${shortAttachPrice(attachment.price)}` : 'Included'}</span></div><p>${e(attachment.description || 'Placeholder preview — final back attachment photo coming soon.')}</p></div></div>` : ''}</div>` : '';
-    return `<div class="cart-row"><a class="cart-thumb-ring" href="#product/${e(p.id)}" data-action="close-dialog"><img src="${e(imageOf(p))}" alt="${e(p.title)}"></a><div class="cart-row-main"><div class="cart-row-head"><div><h3><a href="#product/${e(p.id)}" data-action="close-dialog">${e(p.title)}</a></h3><p class="cart-artist-meta">by ${e(p.artist || 'Suprita Chatterjee')}${attachment ? ` · ${e(attachment.shortLabel || attachment.label)}${attachmentPrice > 0 ? ` (+${shortAttachPrice(attachmentPrice)})` : ''}` : ''}</p></div><span class="cart-price-pill">${money(total)}</span></div>${backHtml}<div class="cart-row-tools"><span class="cart-qty-pill" aria-label="Quantity ${quantity}">Qty ${quantity}</span><button class="remove-button" data-action="remove" data-id="${e(p.id)}" aria-label="Remove ${e(p.title)}">Remove</button></div></div></div>`;
+    return `<div class="cart-row"><a class="cart-thumb-ring" href="/product/${e(p.id)}" data-action="close-dialog"><img src="${e(imageOf(p))}" alt="${e(p.title)}"></a><div class="cart-row-main"><div class="cart-row-head"><div><h3><a href="/product/${e(p.id)}" data-action="close-dialog">${e(p.title)}</a></h3><p class="cart-artist-meta">by ${e(p.artist || 'Suprita Chatterjee')}${attachment ? ` · ${e(attachment.shortLabel || attachment.label)}${attachmentPrice > 0 ? ` (+${shortAttachPrice(attachmentPrice)})` : ''}` : ''}</p></div><span class="cart-price-pill">${money(total)}</span></div>${backHtml}<div class="cart-row-tools"><span class="cart-qty-pill" aria-label="Quantity ${quantity}">Qty ${quantity}</span><button class="remove-button" data-action="remove" data-id="${e(p.id)}" aria-label="Remove ${e(p.title)}">Remove</button></div></div></div>`;
   }).join('');
   const ticket = `<div class="cart-ticket-card"><div class="cart-ticket-left"><div class="cart-ticket-row"><span>Artworks subtotal</span><strong>${money(pricing.subtotalPaise / 100)}</strong></div>${pricing.bundleDiscountPaise > 0 ? `<div class="cart-ticket-row is-saving"><span>${e(pricing.bundleLabel || 'Bundle savings')}</span><strong>−${money(pricing.bundleDiscountPaise / 100)}</strong></div>` : ''}${pricing.codeDiscountPaise > 0 ? `<div class="cart-ticket-row is-saving"><span>Promo (${e(pricing.appliedCode)})</span><strong>−${money(pricing.codeDiscountPaise / 100)}</strong></div>` : ''}<div class="cart-ticket-row"><span>India Post shipping (${pricing.totalQty} × ₹${SHIPPING_CHARGE})</span><strong>${pricing.freeShipping ? 'Free' : money(pricing.shippingPaise / 100)}</strong></div><div class="cart-ticket-total"><small>Total</small><strong>INR ${e(money(bagTotal).replace(/^₹/, ''))}</strong></div></div><div class="cart-ticket-collage" aria-hidden="true">${entries.slice(0, 3).map(({ product: p }) => `<img src="${e(imageOf(p))}" alt="">`).join('')}</div></div>`;
   $('cart-content').innerHTML = `<div class="cart-checkout-flow cart-dark-sheet"><div class="cart-sheet-handle" aria-hidden="true"></div><div class="cart-checkout-pile"><section class="cart-checkout-card cart-checkout-current">${cleanupBanner}<div class="cart-checkout-items">${rows}</div>${bagOffersMarkup(entries, pricing, 'cart')}<label class="cart-note cart-dark-note" for="order-note">Note for hehe.cafe <span class="muted">(optional)</span><textarea id="order-note" maxlength="1000" placeholder="Gift note, framing preference, or delivery instructions…">${e(orderNote)}</textarea></label>${ticket}<p class="small cart-limit-note">Limit ${MAX_ITEM_QUANTITY} per artwork · add as many artworks as you like.</p></section><section class="cart-checkout-card cart-checkout-confirmed" aria-hidden="true"><span class="cart-checkout-ready-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span><h2>Opening checkout…</h2><p>Confirm your address to complete your order.</p></section></div><div class="cart-checkout-button cart-pill-checkout cart-slide-checkout" role="button" tabindex="0" data-action="cart-checkout" aria-label="Slide to checkout · ${money(bagTotal)}" style="--slide-x:0px;--slide-p:0"><span class="cart-slide-fill" aria-hidden="true"></span><span class="cart-slide-thumb cart-pill-chevrons" aria-hidden="true"><span class="cart-slide-thumb-icons"><svg class="cart-checkout-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.5a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.5L22 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg><svg class="ui-icon ui-chevrons" viewBox="0 0 22 16" aria-hidden="true"><path d="m2 3 5 5-5 5"/><path d="m9 3 5 5-5 5"/><path d="m16 3 5 5-5 5"/></svg></span><svg class="cart-slide-thumb-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="cart-checkout-label">Slide to checkout · ${money(bagTotal)}</span><span class="cart-slide-confirmed-label" aria-hidden="true">Confirmed</span></div><button class="text-link full cart-dark-browse" data-action="close-dialog" style="display:block;margin:14px auto 4px">Continue browsing</button></div>`;
 }
-function breadcrumbs(current, extra = '') { return `<div class="breadcrumbs"><a href="#home">hehe.cafe</a><span>/</span>${extra}<span>${e(current)}</span></div>`; }
+function breadcrumbs(current, extra = '') { return `<div class="breadcrumbs"><a href="/">hehe.cafe</a><span>/</span>${extra}<span>${e(current)}</span></div>`; }
 function productCard(p, idx = 99) { return productCardMarkup(p, siteContent, { index: idx, settings: storeSettings }); }
 function story() { return storyMarkup(); }
 let stockSchedule = null, stockRefreshTriggeredFor = 0, stockClockTimer = null;
@@ -1205,7 +1263,7 @@ function captureAttribution() {
       medium: utmMedium || existing.medium || (utmSource ? 'utm' : (refHost ? 'referral' : 'direct')),
       campaign: utmCampaign || existing.campaign || '',
       referrer: refHost || existing.referrer || 'Direct',
-      landingPath: existing.landingPath || (location.hash || '#home').slice(0, 120)
+      landingPath: existing.landingPath || (location.pathname || '/').slice(0, 120)
     };
     localStorage.setItem(ATTR_STORAGE_KEY, JSON.stringify(next));
     return next;
@@ -1246,7 +1304,7 @@ function sendSiteBeacon(type, extra = {}) {
   void store.trackSiteEvent({
     type,
     visitorId: vid,
-    path: location.hash || '#home',
+    path: location.pathname || '/',
     referrer: document.referrer || '',
     device: window.innerWidth <= 820 ? 'Mobile' : 'Desktop',
     viewportW: window.innerWidth || 0,
@@ -1279,7 +1337,7 @@ function shopQuickStripMarkup() {
   return `<div class="shop-quick-strip" id="shop-quick-strip" role="group" aria-label="Quick artwork filters">
     <button type="button" class="shop-quick-chip ${!hasAnyFilter ? 'is-active' : ''}" data-action="reset-filters">All${totalCount ? ` (${totalCount})` : ''}</button>
     <button type="button" class="shop-quick-chip ${filter.available ? 'is-active' : ''}" data-action="toggle-filter-available">In stock${availCount ? ` (${availCount})` : ''}</button>
-    <a class="shop-quick-chip" href="#artists">Artists →</a>
+    <a class="shop-quick-chip" href="/artists">Artists →</a>
   </div>`;
 }
 function renderShop() {
@@ -1426,7 +1484,7 @@ function renderProduct() {
   $('main').innerHTML = `<div class="product-immersive-page" style="${themeStyle};--art-accent:${e(bgColor)};--art-ink:${e(inkColor)}">
     <div class="product-immersive-hero"><div class="container">
       <div class="product-topbar">
-        <a href="${e(lastBrowseHash || '#home')}" class="product-float-btn" aria-label="Back to all artworks"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+        <a href="${e(lastBrowseHash || '/')}" class="product-float-btn" aria-label="Back to all artworks"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
         <span class="product-topbar-title">${e(p.title)}</span>
         <div class="product-topbar-right">
           <button type="button" class="product-float-btn" data-action="share-page" data-share-kind="product" data-share-title="${e(`${p.title} by ${artist}`)}" data-share-subtitle="${e(`${artist} · ${productType} · ${money(p.price)}`)}" data-share-image="${e(mainProg.hdSrc || mainProg.src)}" data-share-text="${e(`Look at "${p.title}" (${productType}) by ${artist} on hehe.cafe — ${money(p.price)}`)}" data-share-url="${e(shareURL('product', p.id, { shareOrigin: storeSettings.shareOrigin }))}" aria-label="Share ${e(p.title)}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg></button>
@@ -1446,7 +1504,7 @@ function renderProduct() {
             <span class="product-dim-note artwork-type-pill">${e(p.dimensions || productType)}</span>
           </div>
           <div class="product-submeta">
-            <p class="detail-artist-line">by <a class="artist-link" href="#artist/${e(slug)}">${e(artist)}</a> · ${e(productType)}</p>
+            <p class="detail-artist-line">by <a class="artist-link" href="/artist/${e(slug)}">${e(artist)}</a> · ${e(productType)}</p>
             <div class="product-submeta-actions">
               ${soldOut ? '<span class="card-sold-out-pill detail-sold-pill">Sold out</span>' : ''}
             </div>
@@ -1462,7 +1520,7 @@ function renderProduct() {
               <p class="description">${e(p.description || 'An original piece created at hehe.cafe.')}</p>
             </div>
             <div class="product-tab-panel" data-tab-panel="details" ${activeProductTab === 'details' ? '' : 'hidden'}>
-              <dl class="artwork-meta-grid"><div><dt>Artwork Name</dt><dd>${e(p.title)}</dd></div><div><dt>Category</dt><dd>${e(productType)}</dd></div><div><dt>Artist</dt><dd><a class="artist-link" href="#artist/${e(slug)}">${e(artist)}</a></dd></div><div><dt>Medium / Material</dt><dd>${e(p.material || 'Original studio medium')}</dd></div><div><dt>Dimensions</dt><dd>${e(p.dimensions || 'Standard gallery format')}</dd></div><div><dt>Shipping</dt><dd>₹${SHIPPING_CHARGE} per item via India Post · <a class="text-link" href="#info/shipping">Delivery policy</a></dd></div></dl>
+              <dl class="artwork-meta-grid"><div><dt>Artwork Name</dt><dd>${e(p.title)}</dd></div><div><dt>Category</dt><dd>${e(productType)}</dd></div><div><dt>Artist</dt><dd><a class="artist-link" href="/artist/${e(slug)}">${e(artist)}</a></dd></div><div><dt>Medium / Material</dt><dd>${e(p.material || 'Original studio medium')}</dd></div><div><dt>Dimensions</dt><dd>${e(p.dimensions || 'Standard gallery format')}</dd></div><div><dt>Shipping</dt><dd>₹${SHIPPING_CHARGE} per item via India Post · <a class="text-link" href="/info/shipping">Delivery policy</a></dd></div></dl>
             </div>
             <div class="product-tab-panel" data-tab-panel="care" ${activeProductTab === 'care' ? '' : 'hidden'}>
               <p class="description">${e(p.care || 'Keep out of direct moisture and harsh midday sun. Ships in acid-free protective gallery sleeves.')}</p>
@@ -1482,7 +1540,7 @@ function renderProduct() {
     </div></div>
     <div class="product-related-band"><div class="container">
       <hr class="section-rule rule-terracotta" aria-hidden="true">
-      <section class="related"><div class="section-heading"><h2>More artworks from hehe.cafe</h2><a href="#home" class="text-link">View all artworks →</a></div><div class="product-grid">${[...visible().filter(item => item.id !== p.id)].sort((a, b) => Number((Number(b.stock) || 0) > 0) - Number((Number(a.stock) || 0) > 0)).slice(0, 3).map(productCard).join('')}</div></section>
+      <section class="related"><div class="section-heading"><h2>More artworks from hehe.cafe</h2><a href="/" class="text-link">View all artworks →</a></div><div class="product-grid">${[...visible().filter(item => item.id !== p.id)].sort((a, b) => Number((Number(b.stock) || 0) > 0) - Number((Number(a.stock) || 0) > 0)).slice(0, 3).map(productCard).join('')}</div></section>
     </div></div>
   </div>`;
   sampleAndWashProductImage($('product-main-image'));
@@ -1644,7 +1702,7 @@ function renderCheckout() {
   const noteVal = checkoutDraft.notes ?? orderNote;
   const cleanNote = String(noteVal || '').trim();
   const notePreviewText = cleanNote ? `${cleanNote.slice(0, 54)}${cleanNote.length > 54 ? '…' : ''}` : 'Add a delivery or gift note';
-  $('main').innerHTML = `<div class="checkout-wrap">${cleanupBanner}<div class="checkout-layout"><div class="checkout-pane-main"><form id="checkout-form" class="checkout-form" novalidate>${checkoutProgress(checkoutStep)}<div class="checkout-step-stage"><section class="checkout-step" data-checkout-step="1" aria-labelledby="checkout-contact-heading"><h2 id="checkout-contact-heading" tabindex="-1">Contact <em>details.</em></h2><p class="checkout-step-sub">For order confirmation &amp; India Post tracking updates.</p><div class="form-grid">${field('email', 'Email', { type: 'email', mode: 'email', auto: 'email', autocap: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', showValidMark: true, wide: true, max: 254, placeholder: 'you@example.com' })}${field('phone', 'Mobile number', { type: 'tel', mode: 'tel', auto: 'tel', enterkeyhint: 'next', showValidMark: true, wide: true, max: 16, placeholder: '+91 98765 43210', hint: 'Only for India Post delivery SMS.' })}${field('firstName', 'First name', { auto: 'given-name', autocap: 'words', enterkeyhint: 'next' })}${field('lastName', 'Last name', { auto: 'family-name', autocap: 'words', enterkeyhint: 'done' })}</div></section><section class="checkout-step" data-checkout-step="2" aria-labelledby="checkout-delivery-heading"><h2 id="checkout-delivery-heading" tabindex="-1">Where should we <em>send it?</em></h2><p class="checkout-step-sub">Shipping across India via tracked India Post · PIN code auto-fills city &amp; state.</p><div class="form-grid"><input id="country" name="country" type="hidden" value="India"><label class="field" for="postalCode"><span class="field-label-row"><span>PIN code</span></span><span class="field-input-wrap"><input id="postalCode" name="postalCode" type="text" required maxlength="6" autocomplete="postal-code" pattern="[1-9][0-9]{5}" inputmode="numeric" enterkeyhint="next" value="${e(checkoutDraft.postalCode || '')}" placeholder="560001"><span class="field-valid-mark" aria-hidden="true">✓</span></span><span id="checkout-pin-hint" class="pin-lookup-hint"></span><span class="field-error" id="err-postalCode" role="alert" aria-live="polite"></span></label>${field('city', 'City', { auto: 'address-level2', autocap: 'words', enterkeyhint: 'next' })}<label class="field wide" for="state"><span class="field-label-row"><span>State</span></span><select id="state" name="state" autocomplete="address-level1" required><option value="">Select state</option>${states.map(s => `<option ${checkoutDraft.state === s ? 'selected' : ''}>${s}</option>`).join('')}</select><span class="field-error" id="err-state" role="alert" aria-live="polite"></span></label>${field('address', 'House / Flat no., Apartment & Street', { auto: 'address-line1', autocap: 'sentences', enterkeyhint: 'next', wide: true, max: 300, placeholder: 'e.g. Flat 4B, Sai Krupa Residency, 100ft Rd' })}${field('apartment', 'Landmark / Floor / Locality', { auto: 'address-line2', autocap: 'sentences', enterkeyhint: 'done', optional: true, optTag: 'Optional', wide: true, max: 150, placeholder: 'e.g. Near Metro station, 2nd floor' })}</div>${mapPanel(checkoutDraft.location)}<details class="digipin-manual-disclosure"><summary>Enter DIGIPIN manually</summary><label class="field wide" for="digipin"><span class="field-label-row"><span>DIGIPIN</span><span class="field-opt">Auto-fills from map</span></span><input id="digipin" name="digipin" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${e(checkoutDraft.digipin || '')}" placeholder="39J-49L-L8T4"><span id="checkout-digipin-hint" class="pin-lookup-hint">${checkoutDraft.digipin ? `✓ ${e(checkoutDraft.digipin)} linked` : 'Auto-fills when you drop a pin on the map.'}</span></label></details></section><section class="checkout-step" data-checkout-step="3" aria-labelledby="checkout-review-heading"><h2 id="checkout-review-heading" tabindex="-1">Review your <em>order.</em></h2><div id="checkout-review" class="checkout-review"></div><div class="review-note-disclosure${cleanNote ? ' is-open' : ''}"><button type="button" class="review-note-trigger" data-action="toggle-checkout-note" aria-expanded="${Boolean(cleanNote)}"><span class="review-label">Order note</span><span class="review-note-preview${cleanNote ? ' is-filled' : ''}" id="checkout-note-preview">${e(notePreviewText)}</span><span class="review-change-link">${cleanNote ? 'Done' : 'Add'}</span></button><div class="review-note-collapse"><div class="review-note-collapse-inner"><div class="review-note-editor"><textarea id="checkout-notes" name="notes" maxlength="1000" aria-label="Order note (optional)" placeholder="Delivery instructions, framing request, or gift note…">${e(noteVal)}</textarea><span id="checkout-notes-count" class="note-char-count">${String(noteVal).length} / 1000</span></div></div></div></div><div class="review-totals"><div class="review-total-row"><span>Subtotal</span><span>${money(orderSub)}</span></div>${orderSavingsPaise > 0 ? `<div class="review-total-row is-saving"><span>Savings</span><span>−${money(orderSavingsPaise / 100)}</span></div>` : ''}<div class="review-total-row"><span>Shipping · India Post</span><span>${pricing.freeShipping ? 'Free' : money(pricing.shippingPaise / 100)}</span></div><div class="review-total-row is-grand"><span>Total</span><strong>${money(orderTotal)}</strong></div></div><label class="checkbox checkout-consent-box"><input name="consent" type="checkbox" class="hehe-cbx-input" required ${consentChecked ? 'checked' : ''}>${CHECKBOX_SVG_MARKUP}<span>I agree to the <a href="#info/terms" class="text-link">Terms</a>, <a href="#info/shipping" class="text-link">Shipping</a>, <a href="#info/refunds" class="text-link">Returns</a>, and <a href="#info/privacy" class="text-link">Privacy</a> policies.</span></label><span class="field-error checkout-consent-error" id="err-consent" role="alert" aria-live="polite"></span></section></div><div class="checkout-step-actions"><button id="checkout-prev" type="button" class="button outline checkout-back-btn" data-action="checkout-previous" hidden>← Back</button><button id="checkout-next" type="button" class="button checkout-next-btn" data-action="checkout-next">Continue →</button><button id="checkout-submit" type="submit" class="apple-pay-submit" hidden aria-label="Place order · ${money(orderTotal)}"><span class="apple-pay-idle"><svg class="apple-pay-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg><span>Place order · ${money(orderTotal)}</span></span><span class="apple-pay-busy" aria-hidden="true"><span class="apple-pay-spinner"></span><span>Securing…</span></span></button></div><div class="checkout-razorpay-cue" id="checkout-razorpay-cue" ${checkoutStep === 3 ? '' : 'hidden'}><p class="checkout-upi-methods">UPI (GPay · PhonePe · Paytm) · Cards · Netbanking via Razorpay</p><p class="checkout-upi-refund">Failed UPI debits are auto-refunded by your bank in 3–5 business days.</p></div><p id="checkout-availability" class="notice" role="alert" hidden></p><button id="review-checkout-cart" type="button" class="text-link" data-action="review-checkout-cart" hidden>Review updated bag</button><p id="checkout-notice" class="notice" role="alert"></p></form></div>${checkoutSummaryAsideMarkup(entries, pricing, { showPromos: true, showEditBag: true })}</div></div>`;
+  $('main').innerHTML = `<div class="checkout-wrap">${cleanupBanner}<div class="checkout-layout"><div class="checkout-pane-main"><form id="checkout-form" class="checkout-form" novalidate>${checkoutProgress(checkoutStep)}<div class="checkout-step-stage"><section class="checkout-step" data-checkout-step="1" aria-labelledby="checkout-contact-heading"><h2 id="checkout-contact-heading" tabindex="-1">Contact <em>details.</em></h2><p class="checkout-step-sub">For order confirmation &amp; India Post tracking updates.</p><div class="form-grid">${field('email', 'Email', { type: 'email', mode: 'email', auto: 'email', autocap: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', showValidMark: true, wide: true, max: 254, placeholder: 'you@example.com' })}${field('phone', 'Mobile number', { type: 'tel', mode: 'tel', auto: 'tel', enterkeyhint: 'next', showValidMark: true, wide: true, max: 16, placeholder: '+91 98765 43210', hint: 'Only for India Post delivery SMS.' })}${field('firstName', 'First name', { auto: 'given-name', autocap: 'words', enterkeyhint: 'next' })}${field('lastName', 'Last name', { auto: 'family-name', autocap: 'words', enterkeyhint: 'done' })}</div></section><section class="checkout-step" data-checkout-step="2" aria-labelledby="checkout-delivery-heading"><h2 id="checkout-delivery-heading" tabindex="-1">Where should we <em>send it?</em></h2><p class="checkout-step-sub">Shipping across India via tracked India Post · PIN code auto-fills city &amp; state.</p><div class="form-grid"><input id="country" name="country" type="hidden" value="India"><label class="field" for="postalCode"><span class="field-label-row"><span>PIN code</span></span><span class="field-input-wrap"><input id="postalCode" name="postalCode" type="text" required maxlength="6" autocomplete="postal-code" pattern="[1-9][0-9]{5}" inputmode="numeric" enterkeyhint="next" value="${e(checkoutDraft.postalCode || '')}" placeholder="560001"><span class="field-valid-mark" aria-hidden="true">✓</span></span><span id="checkout-pin-hint" class="pin-lookup-hint"></span><span class="field-error" id="err-postalCode" role="alert" aria-live="polite"></span></label>${field('city', 'City', { auto: 'address-level2', autocap: 'words', enterkeyhint: 'next' })}<label class="field wide" for="state"><span class="field-label-row"><span>State</span></span><select id="state" name="state" autocomplete="address-level1" required><option value="">Select state</option>${states.map(s => `<option ${checkoutDraft.state === s ? 'selected' : ''}>${s}</option>`).join('')}</select><span class="field-error" id="err-state" role="alert" aria-live="polite"></span></label>${field('address', 'House / Flat no., Apartment & Street', { auto: 'address-line1', autocap: 'sentences', enterkeyhint: 'next', wide: true, max: 300, placeholder: 'e.g. Flat 4B, Sai Krupa Residency, 100ft Rd' })}${field('apartment', 'Landmark / Floor / Locality', { auto: 'address-line2', autocap: 'sentences', enterkeyhint: 'done', optional: true, optTag: 'Optional', wide: true, max: 150, placeholder: 'e.g. Near Metro station, 2nd floor' })}</div>${mapPanel(checkoutDraft.location)}<details class="digipin-manual-disclosure"><summary>Enter DIGIPIN manually</summary><label class="field wide" for="digipin"><span class="field-label-row"><span>DIGIPIN</span><span class="field-opt">Auto-fills from map</span></span><input id="digipin" name="digipin" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${e(checkoutDraft.digipin || '')}" placeholder="39J-49L-L8T4"><span id="checkout-digipin-hint" class="pin-lookup-hint">${checkoutDraft.digipin ? `✓ ${e(checkoutDraft.digipin)} linked` : 'Auto-fills when you drop a pin on the map.'}</span></label></details></section><section class="checkout-step" data-checkout-step="3" aria-labelledby="checkout-review-heading"><h2 id="checkout-review-heading" tabindex="-1">Review your <em>order.</em></h2><div id="checkout-review" class="checkout-review"></div><div class="review-note-disclosure${cleanNote ? ' is-open' : ''}"><button type="button" class="review-note-trigger" data-action="toggle-checkout-note" aria-expanded="${Boolean(cleanNote)}"><span class="review-label">Order note</span><span class="review-note-preview${cleanNote ? ' is-filled' : ''}" id="checkout-note-preview">${e(notePreviewText)}</span><span class="review-change-link">${cleanNote ? 'Done' : 'Add'}</span></button><div class="review-note-collapse"><div class="review-note-collapse-inner"><div class="review-note-editor"><textarea id="checkout-notes" name="notes" maxlength="1000" aria-label="Order note (optional)" placeholder="Delivery instructions, framing request, or gift note…">${e(noteVal)}</textarea><span id="checkout-notes-count" class="note-char-count">${String(noteVal).length} / 1000</span></div></div></div></div><div class="review-totals"><div class="review-total-row"><span>Subtotal</span><span>${money(orderSub)}</span></div>${orderSavingsPaise > 0 ? `<div class="review-total-row is-saving"><span>Savings</span><span>−${money(orderSavingsPaise / 100)}</span></div>` : ''}<div class="review-total-row"><span>Shipping · India Post</span><span>${pricing.freeShipping ? 'Free' : money(pricing.shippingPaise / 100)}</span></div><div class="review-total-row is-grand"><span>Total</span><strong>${money(orderTotal)}</strong></div></div><label class="checkbox checkout-consent-box"><input name="consent" type="checkbox" class="hehe-cbx-input" required ${consentChecked ? 'checked' : ''}>${CHECKBOX_SVG_MARKUP}<span>I agree to the <a href="/info/terms" class="text-link">Terms</a>, <a href="/info/shipping" class="text-link">Shipping</a>, <a href="/info/refunds" class="text-link">Returns</a>, and <a href="/info/privacy" class="text-link">Privacy</a> policies.</span></label><span class="field-error checkout-consent-error" id="err-consent" role="alert" aria-live="polite"></span></section></div><div class="checkout-step-actions"><button id="checkout-prev" type="button" class="button outline checkout-back-btn" data-action="checkout-previous" hidden>← Back</button><button id="checkout-next" type="button" class="button checkout-next-btn" data-action="checkout-next">Continue →</button><button id="checkout-submit" type="submit" class="apple-pay-submit" hidden aria-label="Place order · ${money(orderTotal)}"><span class="apple-pay-idle"><svg class="apple-pay-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg><span>Place order · ${money(orderTotal)}</span></span><span class="apple-pay-busy" aria-hidden="true"><span class="apple-pay-spinner"></span><span>Securing…</span></span></button></div><div class="checkout-razorpay-cue" id="checkout-razorpay-cue" ${checkoutStep === 3 ? '' : 'hidden'}><p class="checkout-upi-methods">UPI (GPay · PhonePe · Paytm) · Cards · Netbanking via Razorpay</p><p class="checkout-upi-refund">Failed UPI debits are auto-refunded by your bank in 3–5 business days.</p></div><p id="checkout-availability" class="notice" role="alert" hidden></p><button id="review-checkout-cart" type="button" class="text-link" data-action="review-checkout-cart" hidden>Review updated bag</button><p id="checkout-notice" class="notice" role="alert"></p></form></div>${checkoutSummaryAsideMarkup(entries, pricing, { showPromos: true, showEditBag: true })}</div></div>`;
   mountCheckoutMap();
   applyCheckoutProfile();
   ['email', 'phone', 'postalCode'].forEach(key => { const el = $(key); if (el && String(el.value || '').trim()) validateCheckoutControl(el, { showError: false }); });
@@ -1835,7 +1893,7 @@ function renderSuccess() {
   const shippingCopy = completedRequest.quote?.freeShipping
     ? 'Includes free India Post shipping'
     : (completedRequest.quote?.shipping > 0 ? `Includes India Post shipping (${money(completedRequest.quote.shipping / 100)})` : 'India Post tracked delivery');
-  $('main').innerHTML = `<div class="container success-wrap"><section class="success-card"><div class="success-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></div><p class="eyebrow">Order confirmed · #${ref}</p><h1>It’s yours, <em>${e(completedRequest.customer.firstName)}.</em></h1><p class="checkout-step-sub">Ships tracked via India Post in protective studio packaging.</p>${collected.length ? `<div class="success-artworks">${collected.map(it => `<div class="success-art-row"><div class="success-art-thumb"><img src="${e(it.image)}" alt="${e(it.title)}" decoding="async"></div><div class="success-art-copy"><strong>${e(it.title)}</strong><span class="success-art-artist">by ${e(it.artist)}${it.qty > 1 ? ` · Qty ${it.qty}` : ''}</span></div><span class="success-art-price">${money(it.total)}</span></div>`).join('')}</div>` : ''}<div class="success-paid-bar"><div class="success-paid-meta"><strong>Total paid</strong><span>${e(shippingCopy)}</span></div><strong class="success-paid-amount">${money(completedRequest.quote.amount / 100)}</strong></div><div class="success-card-actions">${canInvoice ? `<button type="button" class="button outline success-invoice-btn" data-action="download-invoice" data-id="${e(completedRequest.id)}">Download PDF invoice</button>` : ''}<a class="button success-explore-btn" href="#home">Keep exploring →</a></div><a href="#account/requests" class="text-link success-orders-link">View my orders →</a><section id="save-address-prompt" class="save-address-prompt"><h2>Save this address for next time?</h2><p>Your delivery details stay with this order either way.</p><div class="save-address-actions"><button type="button" class="button" data-action="save-checkout-address">${user && !user.isAnonymous ? 'Save address' : 'Sign in & save address'}</button><button type="button" class="text-link" data-action="skip-save-address">Not now</button></div><p class="notice" role="status"></p></section></section></div>`;
+  $('main').innerHTML = `<div class="container success-wrap"><section class="success-card"><div class="success-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></div><p class="eyebrow">Order confirmed · #${ref}</p><h1>It’s yours, <em>${e(completedRequest.customer.firstName)}.</em></h1><p class="checkout-step-sub">Ships tracked via India Post in protective studio packaging.</p>${collected.length ? `<div class="success-artworks">${collected.map(it => `<div class="success-art-row"><div class="success-art-thumb"><img src="${e(it.image)}" alt="${e(it.title)}" decoding="async"></div><div class="success-art-copy"><strong>${e(it.title)}</strong><span class="success-art-artist">by ${e(it.artist)}${it.qty > 1 ? ` · Qty ${it.qty}` : ''}</span></div><span class="success-art-price">${money(it.total)}</span></div>`).join('')}</div>` : ''}<div class="success-paid-bar"><div class="success-paid-meta"><strong>Total paid</strong><span>${e(shippingCopy)}</span></div><strong class="success-paid-amount">${money(completedRequest.quote.amount / 100)}</strong></div><div class="success-card-actions">${canInvoice ? `<button type="button" class="button outline success-invoice-btn" data-action="download-invoice" data-id="${e(completedRequest.id)}">Download PDF invoice</button>` : ''}<a class="button success-explore-btn" href="/">Keep exploring →</a></div><a href="/account/requests" class="text-link success-orders-link">View my orders →</a><section id="save-address-prompt" class="save-address-prompt"><h2>Save this address for next time?</h2><p>Your delivery details stay with this order either way.</p><div class="save-address-actions"><button type="button" class="button" data-action="save-checkout-address">${user && !user.isAnonymous ? 'Save address' : 'Sign in & save address'}</button><button type="button" class="text-link" data-action="skip-save-address">Not now</button></div><p class="notice" role="status"></p></section></section></div>`;
 }
 function showPaymentPreviewChoice() {
   let dialog = $('payment-preview-dialog');
@@ -1953,7 +2011,7 @@ async function submitCheckout(event) {
       if (cancelResult?.pendingCapture === true) {
         loader.hide();
         toast('Your UPI payment is being confirmed by Razorpay. Check My account → Orders in a moment.');
-        location.hash = 'account/requests';
+        navigateTo('account/requests');
         return;
       }
       loader.hide();
@@ -2110,7 +2168,7 @@ async function refreshCustomerOrdersLive() {
         recentHost.innerHTML = ordersListMarkup(merged.slice(0, 3), { filter: 'all', query: '', products, openFirst: false });
         restoreOpenOrderCardsState(recentHost, saved);
       }
-      const navCount = document.querySelector('.customer-sidebar nav a[href="#account/requests"] .sidebar-nav-count');
+      const navCount = document.querySelector('.customer-sidebar nav a[href="/account/requests"] .sidebar-nav-count');
       if (navCount) navCount.textContent = String(merged.length);
       const latestCard = document.querySelector('.dashboard-stats article:first-child');
       if (latestCard && merged[0]) {
@@ -2531,7 +2589,7 @@ async function renderAdminContent() {
       callBackend: (name, data) => store.callBackend(name, data),
       mountGlobeFn: mountTrafficGlobe,
       resolveCoordsFn: resolveLocationCoords,
-      onOpenHeatmap: () => { location.hash = 'home?heatmap=1'; }
+      onOpenHeatmap: () => { navigateTo('home?heatmap=1'); }
     });
   } else if (adminTab === 'emailer') {
     host.innerHTML = skeletonMarkup('rows', 'Loading emailer & delivery queue…');
@@ -2545,7 +2603,7 @@ async function renderAdminContent() {
         orderSearch = '';
         orderStatusFilter = 'all';
         adminTab = 'requests';
-        location.hash = 'admin/requests';
+        navigateTo('admin/requests');
       }
     });
   } else if (adminTab === 'access') {
@@ -2655,7 +2713,7 @@ async function renderAdminContent() {
         orderSearch = '';
         orderStatusFilter = 'all';
         adminTab = 'requests';
-        location.hash = 'admin/requests';
+        navigateTo('admin/requests');
       }
     });
   } else if (adminTab === 'products') {
@@ -2784,7 +2842,7 @@ async function renderAdminContent() {
         if (t.tab) {
           const notice = $('banner-notice');
           if (notice) {
-            const link = document.createElement('a'); link.className = 'text-link'; link.href = `#admin/${t.tab}`; link.textContent = t.tabLabel;
+            const link = document.createElement('a'); link.className = 'text-link'; link.href = `/admin/${t.tab}`; link.textContent = t.tabLabel;
             notice.classList.remove('is-success');
             notice.replaceChildren(document.createTextNode(`${t.label} is edited in `), link, document.createTextNode('.'));
           }
@@ -3034,7 +3092,7 @@ async function renderAdminContent() {
           settingsPreviewController?.update();
         }
       });
-      const reqSec = new URLSearchParams((location.hash.split('?')[1] || '')).get('sec');
+      const reqSec = new URLSearchParams((location.search || '') + '&' + (location.hash.split('?')[1] || '')).get('sec');
       if (reqSec && bannerFormEl.querySelector(`.settings-acc-card[data-settings-sec="${CSS.escape(reqSec)}"]`)) {
         applySettingsCat(reqSec, { focus: true });
       }
@@ -3251,7 +3309,7 @@ async function toggleProductFlag(id, field) {
 }
 function renderAdminArtists() {
   const list = mergeArtistsWithProducts(artists, products);
-  $('admin-content').innerHTML = `<div class="admin-title"><div><h1>Artists</h1><p>Customize each artist’s photo, signature style name and bio for their storefront page.</p></div><button class="button" data-action="new-artist">+ Add artist</button></div><div class="admin-artist-grid">${list.map(a => `<article class="admin-artist-card"><div class="admin-artist-head"><img src="${e(safeImage(a.coverImage, 'https://iili.io/ofJ6Nr7.jpg'))}" alt="${e(a.name)}"><div><span class="artist-style-pill">${e(a.style || 'Independent Studio Artist')}</span><h2>${e(a.name)}</h2><p class="small muted">${a.artworkCount} published ${a.artworkCount === 1 ? 'artwork' : 'artworks'}</p></div></div><p class="admin-artist-oneliner">${e(a.oneLiner || '')}</p><div class="admin-artist-actions"><a class="text-link" href="#artist/${e(a.id)}">View page ↗</a><button type="button" class="table-action" data-action="edit-artist" data-id="${e(a.id)}">Edit profile</button></div></article>`).join('')}</div>`;
+  $('admin-content').innerHTML = `<div class="admin-title"><div><h1>Artists</h1><p>Customize each artist’s photo, signature style name and bio for their storefront page.</p></div><button class="button" data-action="new-artist">+ Add artist</button></div><div class="admin-artist-grid">${list.map(a => `<article class="admin-artist-card"><div class="admin-artist-head"><img src="${e(safeImage(a.coverImage, 'https://iili.io/ofJ6Nr7.jpg'))}" alt="${e(a.name)}"><div><span class="artist-style-pill">${e(a.style || 'Independent Studio Artist')}</span><h2>${e(a.name)}</h2><p class="small muted">${a.artworkCount} published ${a.artworkCount === 1 ? 'artwork' : 'artworks'}</p></div></div><p class="admin-artist-oneliner">${e(a.oneLiner || '')}</p><div class="admin-artist-actions"><a class="text-link" href="/artist/${e(a.id)}">View page ↗</a><button type="button" class="table-action" data-action="edit-artist" data-id="${e(a.id)}">Edit profile</button></div></article>`).join('')}</div>`;
 }
 function openArtistEditor(id) {
   if (!isAdmin) return;
@@ -3698,8 +3756,8 @@ function render() {
   const waitingForAboutGate = hideAboutForVisitor && ((!settingsReady && !settingsError) || (storeSettings.aboutAdminOnly && authLoading));
   deliveryMap?.destroy(); deliveryMap = null; stopReviews(); stopHeroBanner(); stopArtistPrompt(); stopProductCarousels(); stopScrollReveal(); stopPolicyScrollSpy();
   if (page !== 'checkout' && lastRenderedPage === 'checkout') checkoutStep = 1; lastRenderedPage = page; lastRenderedRouteKey = nextRouteKey; activeScrollRouteKey = nextRouteKey;
-  if (['home', 'shop', 'collection', 'search', 'artists', 'artist'].includes(page)) lastBrowseHash = location.hash || '#home';
-  document.body.dataset.page = hideAboutForVisitor ? 'not-found' : page; document.querySelectorAll('.desktop-nav>a').forEach(a => a.toggleAttribute('aria-current', a.hash === `#${page}` || (page === 'artist' && a.hash === '#artists'))); document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+  if (['home', 'shop', 'collection', 'search', 'artists', 'artist'].includes(page)) lastBrowseHash = location.pathname || '/';
+  document.body.dataset.page = hideAboutForVisitor ? 'not-found' : page; document.querySelectorAll('.desktop-nav>a').forEach(a => { const lk = routeScrollKey(a.getAttribute('href') || ''); a.toggleAttribute('aria-current', lk === page || (page === 'artist' && lk === 'artists')); }); document.querySelectorAll('.desktop-nav>a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   syncUnderlayActiveRoute(page);
   document.title = `${page === 'home' ? 'Original artworks & prints' : page === 'artists' || page === 'artist' ? 'Artists' : page === 'admin' ? 'Studio admin' : page === 'checkout' ? 'Checkout' : page === 'account' ? 'Your account' : 'Art gallery'} · hehe.cafe`;
   if (deferPageRender(render)) return;
@@ -3713,7 +3771,7 @@ function render() {
   if (page === 'home' || page === 'shop') stopArtistPrompt = mountArtistScrollPrompt({ dismissed: artistPromptDismissed, onDismiss: () => { artistPromptDismissed = true; } });
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();
-  if (isAdmin && page !== 'admin' && location.hash.includes('heatmap=1') && !heatmapOverlay?.isActive?.()) {
+  if (isAdmin && page !== 'admin' && (location.search.includes('heatmap=1') || location.hash.includes('heatmap=1')) && !heatmapOverlay?.isActive?.()) {
     void heatmapOverlay.open();
   }
   if (navResetScrollPending || page === 'info') {
@@ -3807,7 +3865,7 @@ function launchProductWashTransition(card, href, clickOrigin = null) {
   productWashNavTimer = setTimeout(() => {
     productWashNavTimer = 0;
     if (token !== productWashToken) { wash.remove(); return; }
-    location.hash = href.slice(1);
+    navigateTo(href);
     requestAnimationFrame(() => {
       if (token !== productWashToken) { wash.remove(); return; }
       const pageEl = document.querySelector('.product-immersive-page');
@@ -3940,7 +3998,7 @@ function launchProductWashExitTransition(href, triggerEl = null) {
 
   const navTimer = setTimeout(() => {
     if (!pendingProductWashExit) return;
-    location.hash = href.startsWith('#') ? href.slice(1) : href;
+    navigateTo(href);
   }, 225);
 
   const safetyTimer = setTimeout(() => {
@@ -4121,7 +4179,7 @@ function launchArtistPassTransition(triggerEl, href) {
     }, 1400)
   };
   if (isCard) animateArtistsHeaderExit();
-  location.hash = href.slice(1);
+  navigateTo(href);
   return true;
 }
 
@@ -4199,17 +4257,19 @@ function completeArtistPassFlight() {
 
 document.addEventListener('click', async event => {
   if (liveSiteEditor?.isActive?.() && !event.target.closest('.live-site-editor-ui') && !event.target.closest('dialog')) return;
-  const navLink = event.target.closest('.site-header a[href^="#"], #underlay-nav a[href^="#"]');
-  if (navLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-    const href = navLink.getAttribute('href') || '#home';
+  const navLink = event.target.closest('.site-header a[href], #underlay-nav a[href]');
+  if (navLink && canonicalRoutePath(navLink.getAttribute('href') || '') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    const href = navLink.getAttribute('href') || '/';
     const targetKey = routeScrollKey(href);
     routeScrollMemory.set(targetKey, 0);
     persistScrollMemory();
     navResetScrollPending = true;
     if (targetKey === activeScrollRouteKey) {
+      event.preventDefault();
       closeUnderlayNav();
       navResetScrollPending = false;
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      return;
     } else if (navLink.closest('#underlay-nav') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       event.preventDefault();
       if (underlayRouteTimer) { clearTimeout(underlayRouteTimer); underlayRouteTimer = 0; }
@@ -4222,7 +4282,7 @@ document.addEventListener('click', async event => {
         suppressNextViewTransition = true;
         smoothRouteEnterPending = true;
         navResetScrollPending = true;
-        location.hash = href;
+        navigateTo(href);
       }, 240);
       return;
     }
@@ -4234,11 +4294,11 @@ document.addEventListener('click', async event => {
       return;
     }
   }
-  const artistReturnLink = event.target.closest('a[href="#artists"]');
+  const artistReturnLink = event.target.closest('a[href="/artists"], a[href="/artists"]');
   if (artistReturnLink && route().page === 'artist' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
     captureArtistReturnOrigin();
   }
-  const productLink = event.target.closest('[data-product-card] a[href^="#product/"]');
+  const productLink = event.target.closest('[data-product-card] a[href^="/product/"], [data-product-card] a[href^="#product/"]');
   if (productLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin') {
     const pid = productLink.closest('[data-product-card]')?.dataset?.productId || '';
     if (pid) trackProductClick(pid);
@@ -4248,27 +4308,43 @@ document.addEventListener('click', async event => {
   if (heroBanner && !event.target.closest('a, button, [data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin' && !liveSiteEditor?.isActive?.()) {
     const activeSlide = heroBanner.querySelector('[data-hero-slide].is-active') || heroBanner.querySelector('[data-hero-slide]');
     const heroProductHref = activeSlide?.dataset?.href || '';
-    if (/^#product\/.+/.test(heroProductHref)) {
-      trackProductClick(heroProductHref.slice('#product/'.length));
+    if (/^[#/]product\/.+/.test(heroProductHref)) {
+      trackProductClick(heroProductHref.replace(/^[#/]product\//, ''));
       event.preventDefault();
       if (!launchProductWashTransition(activeSlide, heroProductHref, { x: event.clientX, y: event.clientY })) {
-        location.hash = heroProductHref.slice(1);
+        navigateTo(heroProductHref);
       }
       return;
     }
   }
-  const artistLink = event.target.closest('#main a[href^="#artist/"]:not(.product-float-btn)');
+  const artistLink = event.target.closest('#main a[href^="/artist/"]:not(.product-float-btn), #main a[href^="#artist/"]:not(.product-float-btn)');
   if (artistLink && !event.target.closest('[data-action]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && route().page !== 'admin') {
     if (launchArtistPassTransition(artistLink, artistLink.getAttribute('href'))) { event.preventDefault(); return; }
   }
   if (route().page === 'product' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-    const exitLink = event.target.closest('a[href^="#"]');
-    if (exitLink && !exitLink.closest('#underlay-nav') && !event.target.closest('[data-action]') && !event.target.closest('[data-product-card] a[href^="#product/"]')) {
+    const exitLink = event.target.closest('a[href]');
+    if (exitLink && !exitLink.closest('#underlay-nav') && !event.target.closest('[data-action]') && !event.target.closest('[data-product-card] a[href^="/product/"], [data-product-card] a[href^="#product/"]')) {
       const exitHref = exitLink.getAttribute('href') || '';
-      const exitTargetPage = exitHref.slice(1).split('/')[0];
-      if (exitHref && !['main', 'artworks'].includes(exitTargetPage) && !['product', 'checkout', 'admin', 'about'].includes(exitTargetPage) && exitHref !== location.hash) {
-        if (launchProductWashExitTransition(exitHref, exitLink)) { event.preventDefault(); return; }
+      const exitClean = canonicalRoutePath(exitHref);
+      const exitTargetPage = exitClean ? (exitClean.split('?')[0].replace(/^\/+/, '').split('/')[0] || 'home') : '';
+      if (exitClean && !['product', 'checkout', 'admin', 'about'].includes(exitTargetPage) && exitClean !== currentRouteUrl()) {
+        if (launchProductWashExitTransition(exitClean, exitLink)) { event.preventDefault(); return; }
       }
+    }
+  }
+  const spaLink = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey ? event.target.closest('a[href]') : null;
+  if (spaLink && !spaLink.hasAttribute('download') && spaLink.getAttribute('target') !== '_blank') {
+    const spaHref = spaLink.getAttribute('href') || '';
+    const spaClean = canonicalRoutePath(spaHref);
+    const actionHost = event.target.closest('[data-action]');
+    if (spaClean && (!actionHost || actionHost.dataset.action === 'close-dialog')) {
+      event.preventDefault();
+      if (actionHost?.dataset.action === 'close-dialog') {
+        const dlg = actionHost.closest('dialog');
+        if (dlg) void closeDialog(dlg);
+      }
+      navigateTo(spaClean);
+      return;
     }
   }
   const target = event.target.closest('[data-action]'); if (!target || target.disabled) return; const action = target.dataset.action, id = target.dataset.id;
@@ -4414,9 +4490,9 @@ document.addEventListener('click', async event => {
       sec?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }
     else if (action === 'add') { pilotTelemetry?.noteFunnel?.('add_to_bag'); if (cart.some(c => c.id === id)) { renderCart(); openDialog('cart-dialog'); return; } if (addToCart(id, 1, false)) { const prod = products.find(x => x.id === id); if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); await animateCart(target); syncInBagButtons(); toast(prod ? `${prod.title} added to bag.` : 'Added to bag.'); if (target.isConnected) { setTimeout(() => { if (target.isConnected) { target.classList.remove('clicked'); target.removeAttribute('aria-label'); } }, 250); } } }
-    else if (action === 'quick-buy') { if (!catalogSynced) return toast('Syncing live stock — please wait a moment.'); pilotTelemetry?.noteFunnel?.('add_to_bag'); if (cart.some(c => c.id === id) || addToCart(id, 1, false)) { const prod = products.find(x => x.id === id); if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); $('main').dataset.smoothNav = 'checkout'; await closeDialogs({ immediate: true }); location.hash = 'checkout'; } }
+    else if (action === 'quick-buy') { if (!catalogSynced) return toast('Syncing live stock — please wait a moment.'); pilotTelemetry?.noteFunnel?.('add_to_bag'); if (cart.some(c => c.id === id) || addToCart(id, 1, false)) { const prod = products.find(x => x.id === id); if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); $('main').dataset.smoothNav = 'checkout'; await closeDialogs({ immediate: true }); navigateTo('checkout'); } }
     else if (action === 'print-label') { if (isAdmin) { const request = requestList.find(o => o.id === id); if (request) { if (!canPrintOrderLabel(request)) return toast('Labels are only available for active paid orders.'); const { openLabel } = await loadLabelsMod(); await openLabel(request, { load: store.loadLabel, save: store.saveLabel, thermalPrinter, onPrinted: ids => markOrdersPrinted(ids) }); } } }
-    else if (action === 'add-detail' || action === 'buy-now') { if (!catalogSynced) return toast('Syncing live stock — please wait a moment.'); pilotTelemetry?.noteFunnel?.('add_to_bag'); const prod = products.find(x => x.id === id); if (action === 'buy-now') { if (cart.some(c => c.id === id) || addToCart(id, 1, false)) { if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); $('main').dataset.smoothNav = 'checkout'; location.hash = 'checkout'; } } else { if (cart.some(c => c.id === id)) { renderCart(); openDialog('cart-dialog'); return; } if (addToCart(id, 1, false)) { if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); await animateCart(target); syncInBagButtons(); toast(prod ? `${prod.title} added to bag.` : 'Added to bag.'); if (target.isConnected) { setTimeout(() => { if (target.isConnected) { target.classList.remove('clicked'); target.removeAttribute('aria-label'); } }, 250); } } } }
+    else if (action === 'add-detail' || action === 'buy-now') { if (!catalogSynced) return toast('Syncing live stock — please wait a moment.'); pilotTelemetry?.noteFunnel?.('add_to_bag'); const prod = products.find(x => x.id === id); if (action === 'buy-now') { if (cart.some(c => c.id === id) || addToCart(id, 1, false)) { if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); $('main').dataset.smoothNav = 'checkout'; navigateTo('checkout'); } } else { if (cart.some(c => c.id === id)) { renderCart(); openDialog('cart-dialog'); return; } if (addToCart(id, 1, false)) { if (prod) trackPixelEvent('add_to_cart', { itemId: prod.id, itemName: prod.title, value: Number(prod.price) || 0 }); await animateCart(target); syncInBagButtons(); toast(prod ? `${prod.title} added to bag.` : 'Added to bag.'); if (target.isConnected) { setTimeout(() => { if (target.isConnected) { target.classList.remove('clicked'); target.removeAttribute('aria-label'); } }, 250); } } } }
     else if (action === 'set-bag-attachment') {
       const item = cart.find(c => c.id === id);
       if (item) {
@@ -4712,7 +4788,7 @@ document.addEventListener('click', async event => {
         clearAboutAdminHint();
         applyAboutPageVisibility();
         privacyBusy = false;
-        location.hash = 'home';
+        navigateTo('/');
         render();
         toast('Your account and personal data have been permanently deleted.');
       } catch (error) {
@@ -4733,9 +4809,9 @@ document.addEventListener('click', async event => {
     }
     else if (action === 'request-customizations') { await showProductCustomizations(id); }
     else if (action === 'remove-reference') { removeReference(id, target.dataset.fileId); refreshReferencePreviews(id); }
-    else if (action === 'signout') { await animateLogout(target); await store.signOut(); location.hash = 'account'; }
-    else if (action === 'admin-tab') { if (!confirmLeaveAdminTab()) return; adminTab = target.dataset.tab; const nextHash = '#admin/' + adminTab; if (location.hash === nextHash) renderAdmin(); else location.hash = 'admin/' + adminTab; }
-    else if (action === 'admin-policy-tab') { if (!confirmLeaveAdminTab()) return; activePolicyTab = target.dataset.policy || 'contact'; adminTab = 'policies'; const nextHash = '#admin/' + activePolicyTab; if (location.hash === nextHash) renderAdmin(); else location.hash = 'admin/' + activePolicyTab; }
+    else if (action === 'signout') { await animateLogout(target); await store.signOut(); navigateTo('account'); }
+    else if (action === 'admin-tab') { if (!confirmLeaveAdminTab()) return; adminTab = target.dataset.tab; const nextPath = '/admin/' + adminTab; if (location.pathname === nextPath) renderAdmin(); else navigateTo(nextPath); }
+    else if (action === 'admin-policy-tab') { if (!confirmLeaveAdminTab()) return; activePolicyTab = target.dataset.policy || 'contact'; adminTab = 'policies'; const nextPath = '/admin/' + activePolicyTab; if (location.pathname === nextPath) renderAdmin(); else navigateTo(nextPath); }
     else if (action === 'open-site-preview' && isAdmin) {
       const defaultPage = adminTab === 'artists' ? 'artists' : adminTab === 'policies' ? activePolicyTab : 'home';
       const { openSitePreviewModal } = await loadSitePreviewMod();
@@ -4858,7 +4934,7 @@ document.addEventListener('click', async event => {
     else if (action === 'delete-artist') { if (window.confirm('Remove this artist profile?')) { const next = normalizeArtists(artists.filter(a => a.id !== id)); await withSavingOverlay('Removing artist…', () => store.saveArtists(next)); artists = next; $('editor-dialog').close(); if (adminTab === 'artists') renderAdminArtists(); toast('Artist profile removed.'); } }
     else if (action === 'refresh-requests') { requestsCursor = null; requestsHasMore = false; requestsLoaded = false; renderAdminContent(); }
     else if (action === 'admin-load-more-orders' && isAdmin) { await fetchRequests({ more: true }); }
-    else if (action === 'view-requests') { adminTab = 'requests'; requestsCursor = null; requestsHasMore = false; requestsLoaded = false; location.hash = 'admin/requests'; }
+    else if (action === 'view-requests') { adminTab = 'requests'; requestsCursor = null; requestsHasMore = false; requestsLoaded = false; navigateTo('admin/requests'); }
     else if (action === 'select-labels-four' && isAdmin) {
       selectedLabelOrders.clear();
       const visibleOrders = filterOrders(requestList, { query: orderSearch, status: orderStatusFilter }).filter(o => canPrintOrderLabel(o));
@@ -5020,7 +5096,7 @@ async function submitEmailAuth(event) {
 }
 document.addEventListener('submit', async event => {
   if (event.target.id === 'email-auth-form') submitEmailAuth(event);
-  if (event.target.id === 'forgot-password-form') { event.preventDefault(); const raw = String(event.target.elements.email?.value || '').trim().toLowerCase(); void runForgotPasswordSend(raw); } if (event.target.id === 'customer-profile-form') submitCustomerProfile(event); if (event.target.id === 'checkout-form') submitCheckout(event); if (event.target.id === 'banner-form') submitBanners(event); if (event.target.id === 'product-form') submitProduct(event); if (event.target.id === 'artist-form') submitArtist(event); if (event.target.matches('.inline-price-form')) { event.preventDefault(); saveInlinePrice(event.target.dataset.inlinePriceId, event.target.elements.price.value); } if (event.target.id === 'search-form') { event.preventDefault(); location.hash = `search/${encodeURIComponent($('search-input').value.trim())}`; closeDialogs(); }
+  if (event.target.id === 'forgot-password-form') { event.preventDefault(); const raw = String(event.target.elements.email?.value || '').trim().toLowerCase(); void runForgotPasswordSend(raw); } if (event.target.id === 'customer-profile-form') submitCustomerProfile(event); if (event.target.id === 'checkout-form') submitCheckout(event); if (event.target.id === 'banner-form') submitBanners(event); if (event.target.id === 'product-form') submitProduct(event); if (event.target.id === 'artist-form') submitArtist(event); if (event.target.matches('.inline-price-form')) { event.preventDefault(); saveInlinePrice(event.target.dataset.inlinePriceId, event.target.elements.price.value); } if (event.target.id === 'search-form') { event.preventDefault(); closeDialogs(); navigateTo(`search/${encodeURIComponent($('search-input').value.trim())}`); }
   if (event.target.matches('.order-tracking-editor') && isAdmin) {
     event.preventDefault();
     const form = event.target, orderId = form.dataset.trackingForm, btn = form.querySelector('button[type="submit"]');
@@ -5271,7 +5347,7 @@ document.addEventListener('change', async event => {
     return;
   }
   if (t.closest('#product-form')) renderEditorCardPreview(); if (t.closest('#banner-form')) { const f = t.closest('#banner-form'); if (t.name === 'aboutAdminOnly' && t.checked && f.elements.aboutVisible) f.elements.aboutVisible.checked = false; if (t.name === 'aboutVisible' && t.checked && f.elements.aboutAdminOnly) f.elements.aboutAdminOnly.checked = false; if (t.name === 'rollingBrandEnabled') { setRollingHeheEnabled(t.checked); const grp = f.querySelector('[data-rolling-area-group]'); if (grp) { grp.classList.toggle('is-disabled', !t.checked); grp.querySelectorAll('[data-rolling-area]').forEach(cb => { cb.disabled = !t.checked; }); } } settingsDirty = true; settingsPreviewController?.update(); } if (t.dataset.referenceFiles) { try { addReferences(t.dataset.referenceFiles, t.files); refreshReferencePreviews(t.dataset.referenceFiles); } catch (error) { toast(error.message); } t.value = ''; }
-  if (t.id === 'sort-filter') { filter.sort = t.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'available-filter') { filter.available = t.checked; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'category-filter') location.hash = t.value ? `collection/${t.value}` : 'shop'; if (t.id === 'admin-category') { adminCategory = t.value; renderAdminTable(); }
+  if (t.id === 'sort-filter') { filter.sort = t.value; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'available-filter') { filter.available = t.checked; renderProductResults({ refreshReveal: true }); decorateCartButtons(); syncInBagButtons(); } if (t.id === 'category-filter') navigateTo(t.value ? `collection/${t.value}` : 'shop'); if (t.id === 'admin-category') { adminCategory = t.value; renderAdminTable(); }
   if (t.id === 'admin-artwork-sort' && isAdmin) {
     const nextSort = t.value;
     storeSettings = normalizeSettings({ ...storeSettings, artworkSort: nextSort });
@@ -5464,7 +5540,7 @@ function renderSearch() {
     ];
     const quickHtml = `<section class="apple-search-group" style="--search-group:0"><h3 class="apple-search-heading" style="--search-idx:0">Quick Links</h3><ul class="apple-search-list" role="list">${quickLinks.map(([href, label], i) => `<li class="apple-search-item" role="listitem" style="--search-idx:${i + 1}"><a class="apple-search-row" href="${href}" data-action="close-dialog">${APPLE_SEARCH_ARROW_SVG}<span class="apple-search-title">${e(label)}</span></a></li>`).join('')}</ul></section>`;
     const featuredHtml = featured.length
-      ? `<section class="apple-search-group" style="--search-group:1"><h3 class="apple-search-heading" style="--search-idx:5">In-Stock Artworks</h3><ul class="apple-search-list" role="list">${featured.map((p, i) => `<li class="apple-search-item" role="listitem" style="--search-idx:${i + 6}"><a class="apple-search-row is-artwork" href="#product/${e(p.id)}" data-action="close-dialog"><img class="apple-search-thumb" src="${e(imageOf(p))}" alt="" loading="lazy" decoding="async"><span class="apple-search-title">${e(p.title)}</span><span class="apple-search-meta">by ${e(p.artist || 'Suprita Chatterjee')}</span><span class="apple-search-price">${money(p.price)}</span></a></li>`).join('')}</ul></section>`
+      ? `<section class="apple-search-group" style="--search-group:1"><h3 class="apple-search-heading" style="--search-idx:5">In-Stock Artworks</h3><ul class="apple-search-list" role="list">${featured.map((p, i) => `<li class="apple-search-item" role="listitem" style="--search-idx:${i + 6}"><a class="apple-search-row is-artwork" href="/product/${e(p.id)}" data-action="close-dialog"><img class="apple-search-thumb" src="${e(imageOf(p))}" alt="" loading="lazy" decoding="async"><span class="apple-search-title">${e(p.title)}</span><span class="apple-search-meta">by ${e(p.artist || 'Suprita Chatterjee')}</span><span class="apple-search-price">${money(p.price)}</span></a></li>`).join('')}</ul></section>`
       : '';
     resultsEl.innerHTML = `${quickHtml}${featuredHtml}`;
     return;
@@ -5475,14 +5551,12 @@ function renderSearch() {
   const countLabel = `Suggested Artworks · ${allMatches.length}`;
   resultsEl.classList.add('is-results-view', 'is-typing-list');
   resultsEl.innerHTML = results.length
-    ? `<section class="apple-search-group" style="--search-group:0"><h3 class="apple-search-heading" style="--search-idx:0">${e(countLabel)}</h3><ul class="apple-search-list" role="list">${results.map((p, i) => `<li class="apple-search-item" role="listitem" style="--search-idx:${i + 1}"><a class="apple-search-row is-artwork" href="#product/${e(p.id)}" data-action="close-dialog"><img class="apple-search-thumb" src="${e(imageOf(p))}" alt=""><span class="apple-search-title">${highlightSearchTerm(p.title, cleanQuery)}${p.stock < 1 ? '<em class="search-sold-tag">Sold out</em>' : ''}</span><span class="apple-search-meta">by ${e(p.artist || 'Suprita Chatterjee')}</span><span class="apple-search-price">${money(p.price)}</span></a></li>`).join('')}</ul></section>`
+    ? `<section class="apple-search-group" style="--search-group:0"><h3 class="apple-search-heading" style="--search-idx:0">${e(countLabel)}</h3><ul class="apple-search-list" role="list">${results.map((p, i) => `<li class="apple-search-item" role="listitem" style="--search-idx:${i + 1}"><a class="apple-search-row is-artwork" href="/product/${e(p.id)}" data-action="close-dialog"><img class="apple-search-thumb" src="${e(imageOf(p))}" alt=""><span class="apple-search-title">${highlightSearchTerm(p.title, cleanQuery)}${p.stock < 1 ? '<em class="search-sold-tag">Sold out</em>' : ''}</span><span class="apple-search-meta">by ${e(p.artist || 'Suprita Chatterjee')}</span><span class="apple-search-price">${money(p.price)}</span></a></li>`).join('')}</ul></section>`
     : `<section class="apple-search-group" style="--search-group:0"><h3 class="apple-search-heading" style="--search-idx:0">Suggested Artworks</h3><p class="apple-search-empty">No results for “${e(cleanQuery)}” — try searching by title, artist, or medium.</p></section>`;
 }
-window.addEventListener('hashchange', () => {
-  if (location.hash === '#main') { return; }
+function handleRouteTransition() {
   if (underlayRouteTimer) { clearTimeout(underlayRouteTimer); underlayRouteTimer = 0; }
   paymentSceneActive = false;
-  if (location.hash === '#artworks') { document.getElementById('artworks')?.scrollIntoView({ behavior: 'smooth' }); return; }
   const nextKey = routeScrollKey();
   const drawerWasOpen = isUnderlayNavOpen();
   closeUnderlayNav({ immediateOriginClear: !drawerWasOpen });
@@ -5584,6 +5658,14 @@ window.addEventListener('hashchange', () => {
   } else {
     commitRouteChange();
   }
+}
+window.addEventListener('popstate', handleRouteTransition);
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#main') return;
+  if (location.hash === '#artworks') { document.getElementById('artworks')?.scrollIntoView({ behavior: 'smooth' }); return; }
+  const clean = canonicalRoutePath(location.hash);
+  if (clean) history.replaceState(null, '', clean);
+  handleRouteTransition();
 });
 window.addEventListener('storage', event => { if (event.key === cartKey) { try { const value = JSON.parse(event.newValue); cart = Array.isArray(value) ? value : []; reconcileCart(); updateCartBadge(); if ($('cart-dialog').open) renderCart(); if (route().page === 'checkout') { captureCheckout(); renderCheckout(); } } catch { } } });
 document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement && !event.target.closest('.leaflet-container') && !event.target.dataset.fallback) { event.target.dataset.fallback = '1'; event.target.src = 'assets/paintings.svg'; } }, true);
@@ -5643,7 +5725,7 @@ async function ensureAdminOverlayTools() {
       });
       liveSiteEditor.sync();
       heatmapOverlay.sync();
-      if (isAdmin && route().page !== 'admin' && location.hash.includes('heatmap=1') && !heatmapOverlay.isActive()) {
+      if (isAdmin && route().page !== 'admin' && (location.search.includes('heatmap=1') || location.hash.includes('heatmap=1')) && !heatmapOverlay.isActive()) {
         void heatmapOverlay.open();
       }
     }).catch(() => { adminOverlayInitPromise = null; });
@@ -5685,8 +5767,8 @@ store.observeAuth((nextUser, nextAdmin, nextMasterAdmin = false) => {
   if (changed) { startCatalog(); refreshStoreContent(); }
   if (route().page === 'about') render();
   if (['account', 'admin'].includes(route().page)) {
-    if (nextAdmin && identityChanged) { location.hash = requestedAdminPage; requestedAdminPage = 'admin'; render(); }
-    else if (!nextAdmin && route().page === 'admin') location.hash = 'account'; else render();
+    if (nextAdmin && identityChanged) { navigateTo(requestedAdminPage, { replace: true, trigger: false }); requestedAdminPage = 'admin'; render(); }
+    else if (!nextAdmin && route().page === 'admin') navigateTo('account', { replace: true }); else render();
   }
   if (route().page === 'checkout' && !submitting && !paymentSceneActive) { if (identityChanged) captureCheckout(); renderCheckout(); }
   if (nextUser && !nextUser.isAnonymous) {
@@ -5800,9 +5882,9 @@ if (typeof window !== 'undefined') {
 }
 function refreshStoreContent() {
   contentCategories(siteContent).forEach((c, i) => Object.assign(CATEGORIES[i], c));
-  categoryLinks = `<a href="#home">Home</a><a href="#shop">All Artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
+  categoryLinks = `<a href="/">Home</a><a href="/shop">All Artworks</a><a href="/artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a>`;
   $('collection-menu').innerHTML = categoryLinks;
-  $('mobile-menu').innerHTML = `<a href="#home">Home</a><a href="#shop">All artworks</a><a href="#artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="#account">My account</a><a href="#info/contact">Contact</a>`;
+  $('mobile-menu').innerHTML = `<a href="/">Home</a><a href="/shop">All artworks</a><a href="/artists">Artists</a><a href="/about/" data-about-link${canCurrentUserSeeAbout() ? '' : ' hidden'}>About hehe.cafe</a><a href="/account">My account</a><a href="/info/contact">Contact</a>`;
   $('footer').innerHTML = footerMarkup(siteContent, { showSystemStatus: isAdmin }); applyAboutPageVisibility(); applyStoreContent(siteContent, route().page); syncUnderlayActiveRoute(route().page); setConsentCopy(siteContent.consent); syncRollingHeheMarks();
   liveSiteEditor?.sync();
   heatmapOverlay?.sync();

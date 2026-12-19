@@ -319,7 +319,7 @@ export function mountScrollReveal({ page = 'home', isSameRoute = false, instantA
     };
   }
 
-  const routeKey = `${page}:${location.hash || '/'}`;
+  const routeKey = `${page}:${location.pathname || '/'}${location.hash || ''}`;
   // Only suppress above-the-fold animation if this exact route ALREADY had a real (non-skeleton) animated pass
   const skipAboveFoldAnim = isSameRoute && lastRealAnimatedKey === routeKey;
   lastRealAnimatedKey = routeKey;

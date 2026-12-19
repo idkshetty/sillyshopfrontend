@@ -32,9 +32,6 @@ You can track live order progress, download your PDF invoice, cancel eligible un
 ₹40 Per Item India Post Shipping
 Every artwork ordered on hehe.cafe ships at ₹40 per item via India Post, calculated transparently in your art bag and at checkout (unless a free-shipping promotional code or offer applies at the time of payment). The total shown at checkout is the amount payable for that order. For any individually quoted custom request, a separate shipping charge (if applicable) is displayed clearly for customer approval and paid via its own Razorpay prompt before dispatch.
 
-Artist-Direct Dispatch (No Central Warehouse)
-hehe.cafe does not maintain a central warehouse or physical fulfillment hub. Each original painting, clay magnet, mold, or handmade piece stays with the independent artist until ordered and is packed and dispatched directly by that artist via India Post from their studio. If your order contains artworks created by multiple independent artists, your pieces may be packed and shipped in separate India Post parcels at no extra shipping charge beyond ₹40 per item.
-
 Processing & Packaging Timelines
 • Packaging: Artworks are cushioned in acid-free protective sleeves, protective wrapping, and rigid mailers suitable for handmade art.
 • Ready-made artworks: Typically packed and handed over to India Post within 2 to 5 business days of payment verification.
@@ -154,5 +151,75 @@ Natural variations in pigment, brushstroke, clay form, or firing texture are hal
 Neither hehe.cafe nor its independent artists shall be liable for delays or inability to perform caused by events beyond reasonable control, including severe monsoon/weather disruptions, floods, landslides, postal strikes, epidemics, civil disturbances, or banking/telecom/gateway outages.
 
 10. Governing Law & Jurisdiction
-These Terms are governed by the laws of India. Before initiating formal proceedings, we encourage contacting Abhishek Reddy at abhishekreddy2499@gmail.com or +91 8073 263 514 for amicable resolution. Subject to mandatory rights under the Consumer Protection Act, 2019 (including any right to approach a competent consumer commission), courts of competent jurisdiction in Idukki District, Kerala, India shall have exclusive jurisdiction.`
+These Terms are governed by the laws of India. Before initiating formal proceedings, we encourage contacting Abhishek Reddy at abhishekreddy2499@gmail.com or +91 8073 263 514 for amicable resolution. Subject to mandatory rights under the Consumer Protection Act, 2019 (including any right to approach a competent consumer commission), courts of competent jurisdiction in Idukki District, Kerala, India shall have exclusive jurisdiction.`,
+
+  guideClayMagnetsTitle: 'Handmade Clay Fridge Magnets in India',
+  guideClayMagnetsBody: `Overview
+hehe.cafe offers strictly 1-of-1 hand-sculpted clay fridge magnets crafted by independent Indian artists starting at ₹250 (₹290 total delivered across India with flat ₹40 tracked India Post shipping). Only one of each sculpture exists — never factory-cast, never printed, and never restocked identically.
+
+Strictly 1-of-1 Unique Pieces
+Every single artwork in the hehe.cafe shop is a one and only unique original. There is no factory mold, no duplicate batch, and no reprint waiting in a warehouse. Once a piece is collected, it belongs to one person alone — never replicated.
+
+Materials, Finish & Care
+• Medium: Hand-sculpted air-dry clay and polymer clay built in tactile 3D relief rather than flat MDF or acrylic prints.
+• Surface & Seal: Hand-painted in acrylic and watercolor pigments, finished with a protective studio varnish seal for everyday display.
+• Magnet Backing: Fitted with a firm rear magnet built for refrigerators, magnetic whiteboards, and steel studio boards.
+• Care: Dust gently with a dry soft brush or microfiber cloth. Keep away from water soaking or abrasive cleaners.
+• Shipping & Protection: Wrapped in layered cushioning inside protective studio packaging. Flat ₹40/item tracked India Post across India, backed by a 7-day transit-damage replacement or refund guarantee.`,
+
+  guideAnimalMagnetsTitle: 'Cute Animal Fridge Magnets in India',
+  guideAnimalMagnetsBody: `Overview
+Looking for quirky cat, dog, frog, or snail fridge magnets in India? hehe.cafe curates strictly 1-of-1 hand-sculpted animal clay magnets made by independent Indian artists from ₹250 (₹290 delivered pan-India via tracked India Post). Every little creature has its own expression and exists only once.
+
+Strictly 1-of-1 Unique Pieces
+Every single artwork in the hehe.cafe shop is a one and only unique original. There is no factory mold, no duplicate batch, and no reprint waiting in a warehouse. Once a piece is collected, it belongs to one person alone — never replicated.
+
+Why Collectors Choose 1-of-1 Animal Magnets
+• Character Craft: Each cat, pup, frog, snail, and butterfly is sculpted freehand in clay — no silicone mold duplicates or stock illustrations.
+• Honest Pricing: Animal clay magnets start at ₹250 with flat ₹40/item India Post delivery across all serviceable Indian PIN codes.
+• Gift-Ready Personality: Beloved for pet lovers, desk decor, hostel fridges, birthdays, housewarmings, and Secret Santa exchanges.
+• Artist Credit: Every listing names the independent studio artist directly with material, finish, and current 1-of-1 availability.
+• Transit Guarantee: Cushioned packaging with 7-day transit-damage replacement or refund support if anything arrives cracked.`,
+
+  guideGiftsUnder500Title: 'Handmade Gifts Under ₹500 in India',
+  guideGiftsUnder500Body: `Overview
+The most memorable handmade gifts under ₹500 in India are pieces nobody else owns. hehe.cafe offers strictly 1-of-1 hand-sculpted clay fridge magnets and pocket artworks starting at ₹250 (₹290 total delivered with flat ₹40 India Post shipping). Each gift exists only once.
+
+Strictly 1-of-1 Unique Pieces
+Every single artwork in the hehe.cafe shop is a one and only unique original. There is no factory mold, no duplicate batch, and no reprint waiting in a warehouse. Once a piece is collected, it belongs to one person alone — never replicated.
+
+Smart Under-₹500 Gifting Breakdown
+• Total Delivered Cost: A ₹250 handmade magnet plus flat ₹40 India Post shipping equals ₹290 total — well under a ₹500 budget with zero hidden fees.
+• Occasions It Fits: Ideal for birthdays, Secret Santa, college farewells, housewarmings, Rakhi/friendship tokens, and thoughtful desk upgrades.
+• Strictly Non-Generic: Unlike factory keychains or mass-printed mugs, every piece carries the maker’s name and exists only once in the world.
+• Easy Checkout: Razorpay checkout supports UPI (GPay, PhonePe, Paytm), debit/credit cards, netbanking, and wallets.
+• Pan-India Reach: Delivered via tracked India Post to metros, tier-2/3 towns, and remote PIN codes across India in 3–7 business days after dispatch.`,
+
+  guideArtGiftsTitle: 'Handmade Art Gifts in India',
+  guideArtGiftsBody: `Overview
+hehe.cafe is an independent Indian online art gallery built for thoughtful, strictly 1-of-1 handmade art gifting. From ₹250 sculpted clay fridge magnets to signed miniature paintings, every listing credits its creator directly and exists only once — once collected, it is never reproduced.
+
+Strictly 1-of-1 Unique Pieces
+Every single artwork in the hehe.cafe shop is a one and only unique original. There is no factory mold, no duplicate batch, and no reprint waiting in a warehouse. Once a piece is collected, it belongs to one person alone — never replicated.
+
+How to Choose a Meaningful 1-of-1 Gift
+• Match Their Space: Fridge magnets brighten kitchens, study tables, and steel boards daily; miniature paintings elevate quiet walls and bookshelves.
+• Give True Scarcity: Every artwork on hehe.cafe is strictly 1-of-1 — gifting an original piece means gifting something that can never be duplicated.
+• Transparent Provenance: Every artwork page discloses the artist name, medium, dimensions, and live availability before checkout.
+• Direct Artist Support: Purchasing directly sustains independent Indian studio artists rather than factory resellers.
+• Protected Delivery: Flat ₹40/item tracked India Post shipping with cushioned packing and a 7-day transit-damage replacement guarantee.`,
+
+  guideMiniaturePaintingsTitle: 'Original Miniature Paintings in India',
+  guideMiniaturePaintingsBody: `Overview
+hehe.cafe curates strictly 1-of-1 original miniature paintings and hand-painted framed keepsakes by independent Indian artists. Rather than digital posters or stock prints, every brushstroke is painted by hand once — shipped pan-India via tracked India Post for a flat ₹40 per item.
+
+Strictly 1-of-1 Unique Pieces
+Every single artwork in the hehe.cafe shop is a one and only unique original. There is no factory mold, no duplicate batch, and no reprint waiting in a warehouse. Once a piece is collected, it belongs to one person alone — never replicated.
+
+Collecting & Caring for Miniature Originals
+• One-of-One Brushwork: Each miniature painting or hand-painted framed relief is executed by hand as a strictly 1-of-1 original — never a giclée reprint or factory transfer.
+• Display Tips: Place away from prolonged harsh direct sunlight and damp walls to keep handmade pigments crisp for years.
+• Small-Space Friendly: Intimate formats fit effortlessly on apartment shelves, work desks, gallery clusters, and reading nooks.
+• Transparent Specs: Every artwork lists its artist, material, dimensions, and live 1-of-1 availability upfront.
+• Protected Dispatch: Packed flat with sturdy protective cushioning and shipped via tracked India Post (₹40/item) with a 7-day transit-damage guarantee.`
 };

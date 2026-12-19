@@ -1,48 +1,113 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 
 <head>
   <meta charset="utf-8">
+  <base href="/">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8f5">
-  <script>if (/\/(?:index|shop)\.html$/i.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(?:index|shop)\.html$/i, '') + location.search + location.hash);</script>
-  <meta name="description"
-    content="Collect original handmade clay fridge magnets, miniature paintings, and tactile small-batch artworks by independent artists at hehe.cafe.">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://checkout.razorpay.com https://connect.facebook.net https://www.googletagmanager.com https://*.firebasedatabase.app https://www.google.com https://www.google-analytics.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src 'self' https://auth.hehe.cafe https://shopatsillysensei.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com https://*.firebasedatabase.app https://www.google.com; object-src 'none'; base-uri 'self';">
+  <meta name="application-name" content="hehe.cafe">
+  <meta name="apple-mobile-web-app-title" content="hehe.cafe">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="format-detection" content="telephone=no">
+  <script src="js/compat.js?v=20261215z"></script>
+  <script>if (/\/index\.html$/i.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/index\.html$/i, '') + location.search + location.hash); else if (/\/shop\.html$/i.test(location.pathname)) history.replaceState(null, '', '/shop' + location.search + location.hash);</script>
+  <meta name="description" content="Collect strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks by independent artists at hehe.cafe.">
+  <meta name="keywords"
+    content="1-of-1 handmade clay fridge magnets India, unique one-of-a-kind art gifts India, original miniature paintings, independent Indian artists, handmade art gifts under 500 India, tactile clay art, hehe.cafe">
   <meta name="robots" content="noindex, follow">
+  <meta name="googlebot" content="noindex, follow">
+  <meta name="author" content="Abhishek Reddy · hehe.cafe">
+  <meta name="geo.region" content="IN-KL">
+  <meta name="geo.placename" content="Vagamon, Kerala, India">
+  <title>hehe.cafe — 1-of-1 Handmade Clay Magnets, Original Artworks &amp; Art Gifts in India</title>
   <link rel="canonical" href="https://hehe.cafe/">
-  <title>hehe.cafe — Handmade Clay Magnets, Original Artworks &amp; Prints in India</title>
+  <link rel="alternate" hreflang="en-IN" href="https://hehe.cafe/">
+  <link rel="alternate" hreflang="x-default" href="https://hehe.cafe/">
+  <link rel="alternate" type="text/plain" title="LLMs Guide" href="/llms.txt">
+  <link rel="alternate" type="text/plain" title="LLMs Full Catalogue" href="/llms-full.txt">
+  <link rel="alternate" type="application/rss+xml" title="Google Merchant Product Feed" href="/feed.xml">
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" href="/assets/favicon.svg?v=20261220a" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=20261220a">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hehe.cafe">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:url" content="https://hehe.cafe/">
+  <meta property="og:title" content="hehe.cafe — 1-of-1 Handmade Clay Magnets, Original Artworks &amp; Art Gifts in India">
+  <meta property="og:description" content="Collect strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks by independent artists at hehe.cafe.">
+  <meta property="og:image" content="https://iili.io/ofJ6Nr7.jpg">
+  <meta property="og:image:secure_url" content="https://iili.io/ofJ6Nr7.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Two Cats in a Meadow Frame — handmade clay magnet at hehe.cafe">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="https://hehe.cafe/">
+  <meta name="twitter:title" content="hehe.cafe — 1-of-1 Handmade Clay Magnets, Original Artworks &amp; Art Gifts in India">
+  <meta name="twitter:description" content="Collect strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks by independent artists at hehe.cafe.">
+  <meta name="twitter:image" content="https://iili.io/ofJ6Nr7.jpg">
+  <meta name="twitter:image:alt" content="Two Cats in a Meadow Frame — handmade clay magnet at hehe.cafe">
+  <script type="application/ld+json"
+    id="seo-jsonld-base">{"@context":"https://schema.org","@graph":[{"@type":"OnlineStore","@id":"https://hehe.cafe/#store","name":"hehe.cafe","alternateName":"Hehe Cafe Art Gallery","url":"https://hehe.cafe/","description":"Independent Indian online art gallery and handmade art gifting boutique featuring strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique tactile studio artworks — only one of each piece exists in the world.","email":"abhishekreddy2499@gmail.com","telephone":"+91-8073-263-514","currenciesAccepted":"INR","paymentAccepted":"UPI, Credit Card, Debit Card, Net Banking, Wallets","priceRange":"₹₹","inLanguage":"en-IN","knowsAbout":["One-of-a-Kind Artworks","1-of-1 Original Art","Handmade Art Gifting","Clay Fridge Magnets","Miniature Paintings","Independent Indian Artists","Handmade Gifts India","DIY Paint Kits"],"hasOfferCatalog":{"@type":"OfferCatalog","name":"1-of-1 Handmade Artworks & Gifting Catalogue","itemListElement":[{"@type":"OfferCatalog","name":"Handmade Clay Fridge Magnets","url":"https://hehe.cafe/clay-fridge-magnets-india.html"},{"@type":"OfferCatalog","name":"Original Miniature Paintings & Prints","url":"https://hehe.cafe/miniature-paintings-india.html"},{"@type":"OfferCatalog","name":"Handmade Art Gifts in India","url":"https://hehe.cafe/handmade-art-gifts-india.html"},{"@type":"OfferCatalog","name":"Handmade Gifts Under ₹500 in India","url":"https://hehe.cafe/handmade-gifts-under-500-india.html"},{"@type":"OfferCatalog","name":"Cute Animal Fridge Magnets in India","url":"https://hehe.cafe/cute-animal-fridge-magnets-india.html"}]},"founder":{"@type":"Person","name":"Abhishek Reddy"},"address":{"@type":"PostalAddress","addressLocality":"Vagamon","addressRegion":"Kerala","addressCountry":"IN"},"areaServed":"IN","contactPoint":{"@type":"ContactPoint","telephone":"+91-8073-263-514","email":"abhishekreddy2499@gmail.com","contactType":"customer service","areaServed":"IN","availableLanguage":["en","en-IN"]},"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","applicableCountry":"IN","returnPolicyCategory":"https://schema.org/MerchantReturnFiniteReturnWindow","merchantReturnDays":7,"returnMethod":"https://schema.org/ReturnByMail","returnFees":"https://schema.org/FreeReturn"},"logo":{"@type":"ImageObject","url":"https://hehe.cafe/assets/icon-512.png","width":512,"height":512},"image":"https://iili.io/ofJ6Nr7.jpg"},{"@type":"WebSite","@id":"https://hehe.cafe/#website","url":"https://hehe.cafe/","name":"hehe.cafe","inLanguage":"en-IN","publisher":{"@id":"https://hehe.cafe/#store"},"speakable":{"@type":"SpeakableSpecification","cssSelector":[".home-intro",".story-copy"]},"potentialAction":{"@type":"SearchAction","target":"https://hehe.cafe/search/{search_term_string}","query-input":"required name=search_term_string"}},{"@type":"FAQPage","@id":"https://hehe.cafe/#faq","mainEntity":[{"@type":"Question","name":"Are artworks on hehe.cafe 1-of-1 unique originals or mass-produced?","acceptedAnswer":{"@type":"Answer","text":"Every single piece on hehe.cafe is strictly 1-of-1 — a one and only handmade original. Only one exists in the world; once collected, it is never reproduced or restocked identically."}},{"@type":"Question","name":"Where can I buy unique handmade art gifts online in India?","acceptedAnswer":{"@type":"Answer","text":"hehe.cafe offers strictly 1-of-1 hand-sculpted clay fridge magnets, miniature paintings, and tactile artworks crafted directly by independent Indian artists, with pan-India delivery."}},{"@type":"Question","name":"How much does shipping cost and how are handmade gifts delivered?","acceptedAnswer":{"@type":"Answer","text":"All artworks ship across India via tracked India Post in protective gallery packaging for ₹40 per item."}},{"@type":"Question","name":"Are the clay magnets and miniature artworks on hehe.cafe genuinely handmade originals?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every artwork is hand-sculpted or hand-painted as a strictly 1-of-1 original by independent studio artists, with the artist's name, material, and dimensions listed transparently on each piece."}},{"@type":"Question","name":"What payment methods and return policy apply on hehe.cafe?","acceptedAnswer":{"@type":"Answer","text":"Orders are secured via Razorpay supporting UPI, Credit/Debit cards, NetBanking, and wallets, backed by a 7-day transit-damage return and refund policy."}}]}]}</script>
+  <script type="application/ld+json" id="seo-jsonld-dynamic"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://shopatsillysensei-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+  <link rel="preconnect" href="https://api.hehe.cafe" crossorigin>
+  <link rel="preconnect" href="https://img3.pixhost.to" crossorigin>
+  <link rel="dns-prefetch" href="https://img3.pixhost.to">
+  <link rel="preconnect" href="https://iili.io" crossorigin>
+  <link rel="dns-prefetch" href="https://iili.io">
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,500&family=Epilogue:wght@700;800;900&family=JetBrains+Mono:wght@500;600&family=Lora:ital,wght@0,400;1,400;1,500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@700&family=Noto+Serif+Devanagari:wght@700&family=Noto+Serif+Gujarati:wght@700&family=Noto+Serif+Gurmukhi:wght@700&family=Noto+Serif+Kannada:wght@700&family=Noto+Serif+Malayalam:wght@700&family=Noto+Serif+Oriya:wght@700&family=Noto+Serif+Tamil:wght@700&family=Noto+Serif+Telugu:wght@700&text=%E0%B2%B9%E0%B2%BF%E0%A4%B9%E0%A4%BF%E0%B4%B9%E0%B4%BF%E0%AE%B9%E0%AE%BF%E0%B0%B9%E0%B0%BF%E0%A6%B9%E0%A6%BF%E0%AA%B9%E0%AA%BF%E0%A8%B9%E0%A8%BF%E0%AC%B9%E0%AC%BF&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles/shop.css">
   <link rel="stylesheet" href="styles/brand.css?v=20261213c">
-  <link rel="stylesheet" href="styles/checkout-progress.css">
-  <link rel="stylesheet" href="assets/vendor/leaflet.css">
+  <link rel="stylesheet" href="styles/checkout-progress.css?v=20261203e" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="assets/vendor/leaflet.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles/features.css">
-  <link rel="stylesheet" href="styles/animations.css">
-  <link rel="stylesheet" href="styles/animation-integration.css?v=20261123b">
-  <link rel="stylesheet" href="styles/logout.css">
-  <link rel="stylesheet" href="styles/account-features.css">
-  <link rel="stylesheet" href="styles/dashboard.css?v=20261123b">
-  <link rel="stylesheet" href="styles/content-editor.css">
+  <link rel="stylesheet" href="styles/animations.css?v=20261123g">
+  <link rel="stylesheet" href="styles/animation-integration.css?v=20261123g">
+  <link rel="stylesheet" href="styles/reveal-animations.css?v=20261215p">
+  <link rel="stylesheet" href="styles/logout.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/account-features.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/dashboard.css?v=20261203e" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles/content-editor.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles/studio-updates.css?v=20261213d">
+  <link rel="stylesheet" href="styles/studio-editorial.css?v=20261220a">
   <link rel="stylesheet" href="styles/admin-studio.css?v=20261213a">
   <link rel="stylesheet" href="styles/skeletons.css?v=20261212e">
+  <noscript>
+    <link rel="stylesheet" href="styles/checkout-progress.css?v=20261203e">
+    <link rel="stylesheet" href="assets/vendor/leaflet.css">
+    <link rel="stylesheet" href="styles/logout.css">
+    <link rel="stylesheet" href="styles/account-features.css">
+    <link rel="stylesheet" href="styles/dashboard.css?v=20261203e">
+    <link rel="stylesheet" href="styles/content-editor.css">
+  </noscript>
 </head>
 
 <body>
-  <div id="hehe-scribble-loader" class="hehe-scribble-screen" role="status" aria-live="polite" aria-label="Loading hehe.cafe…">
+  <div id="hehe-scribble-loader" class="hehe-scribble-screen" role="status" aria-live="polite"
+    aria-label="Loading hehe.cafe…">
     <span class="sr-only">Loading hehe.cafe…</span>
     <div class="hehe-scribble-screen__backdrop" aria-hidden="true"></div>
-    <svg class="hehe-scribble-screen__svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3222 3114" fill="none" preserveAspectRatio="none" aria-hidden="true">
-      <path class="hehe-scribble-screen__path" pathLength="100" d="M299.654 453.865C505.574 319.225 711.494 184.585 836.054 109.945C960.614 35.3048 997.574 24.7448 944.014 110.385C890.454 196.025 745.254 378.185 571.454 634.385C397.654 890.585 199.654 1215.3 110.854 1382.58C22.0544 1549.86 48.4544 1549.86 77.8944 1540.62C107.334 1531.38 139.014 1512.9 367.854 1319.9C596.694 1126.9 1021.73 759.945 1255.21 555.065C1488.69 350.185 1517.73 318.505 1527.41 306.145C1537.09 293.785 1526.53 301.705 1346.85 618.625C1167.17 935.545 818.694 1561.22 635.214 1896.74C451.734 2232.26 443.814 2258.66 447.654 2268.3C451.494 2277.94 467.334 2270.02 511.134 2236.9C554.934 2203.78 626.214 2145.7 966.534 1817.46C1306.85 1489.22 1914.05 892.585 2263.81 557.505C2613.57 222.425 2687.49 166.985 2741.41 129.185C2795.33 91.3848 2827.01 72.9048 2843.33 67.3448C2859.65 61.7848 2859.65 69.7048 2849.09 96.2248C2838.53 122.745 2817.41 167.625 2584.77 544.505C2352.13 921.385 1370.37 2165.43 1139.25 2537.83C908.134 2910.23 902.854 2926.07 902.774 2939.51C902.694 2952.95 907.974 2963.51 1255.21 2613.87C1602.45 2264.23 2829.73 1017.54 2903.53 1071.46C2977.33 1125.38 2176.12 2817.04 2128 3037C2079.88 3256.96 2911.24 2018.56 3172 1793" stroke="currentColor" stroke-linecap="round"/>
+    <svg class="hehe-scribble-screen__svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3222 3114" fill="none"
+      preserveAspectRatio="none" aria-hidden="true">
+      <path class="hehe-scribble-screen__path" pathLength="100"
+        d="M299.654 453.865C505.574 319.225 711.494 184.585 836.054 109.945C960.614 35.3048 997.574 24.7448 944.014 110.385C890.454 196.025 745.254 378.185 571.454 634.385C397.654 890.585 199.654 1215.3 110.854 1382.58C22.0544 1549.86 48.4544 1549.86 77.8944 1540.62C107.334 1531.38 139.014 1512.9 367.854 1319.9C596.694 1126.9 1021.73 759.945 1255.21 555.065C1488.69 350.185 1517.73 318.505 1527.41 306.145C1537.09 293.785 1526.53 301.705 1346.85 618.625C1167.17 935.545 818.694 1561.22 635.214 1896.74C451.734 2232.26 443.814 2258.66 447.654 2268.3C451.494 2277.94 467.334 2270.02 511.134 2236.9C554.934 2203.78 626.214 2145.7 966.534 1817.46C1306.85 1489.22 1914.05 892.585 2263.81 557.505C2613.57 222.425 2687.49 166.985 2741.41 129.185C2795.33 91.3848 2827.01 72.9048 2843.33 67.3448C2859.65 61.7848 2859.65 69.7048 2849.09 96.2248C2838.53 122.745 2817.41 167.625 2584.77 544.505C2352.13 921.385 1370.37 2165.43 1139.25 2537.83C908.134 2910.23 902.854 2926.07 902.774 2939.51C902.694 2952.95 907.974 2963.51 1255.21 2613.87C1602.45 2264.23 2829.73 1017.54 2903.53 1071.46C2977.33 1125.38 2176.12 2817.04 2128 3037C2079.88 3256.96 2911.24 2018.56 3172 1793"
+        stroke="currentColor" stroke-linecap="round" />
     </svg>
     <div class="hehe-scribble-screen__logo" aria-hidden="true">
       <div class="hehe-scribble-screen__wordmark">
@@ -51,47 +116,119 @@
       <span class="hehe-scribble-screen__caption" data-scribble-caption hidden></span>
     </div>
   </div>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="announcement" hidden><a href="#home">hehe.cafe · Original artworks &amp; prints · ₹40/item India Post shipping
-      <span aria-hidden="true">→</span></a></div>
-  <header class="site-header">
-    <div class="header-inner">
-      <button class="icon-button mobile-menu-button" data-action="menu" aria-label="Open menu"
-        aria-expanded="false"><svg viewBox="0 0 24 24">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg></button>
-      <a href="#home" class="brand" aria-label="hehe.cafe home"><img class="brand-logo" src="assets/brand-logo.webp"
-          alt="hehe.cafe" width="44" height="44" hidden><span class="brand-wordmark">hehe.cafe</span></a>
-      <nav class="desktop-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#shop">All artworks</a><a
-          href="#artists">Artists</a>
-        <div class="nav-dropdown" hidden><button aria-expanded="false" data-action="collections">Artworks</button>
-          <div class="dropdown-content" id="collection-menu" hidden></div>
-        </div><a href="/about/" data-about-link hidden>About hehe.cafe</a>
-      </nav>
-      <div class="header-actions"><button class="icon-button" data-action="search" aria-label="Search artworks"><svg
-            viewBox="0 0 24 24">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 5 5" />
-          </svg></button><a href="#account" class="icon-button" aria-label="Your account"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="7" r="3.5" />
-            <path d="M4 21v-2a8 8 0 0 1 16 0v2Z" />
-          </svg></a><button class="icon-button bag-button" data-action="cart" aria-label="Open art bag"><svg
-            viewBox="0 0 24 24">
-            <path d="M5 6h14l1 15H4L5 6Z" />
-            <path d="M9 6V4a3 3 0 0 1 6 0v2M9 9a3 3 0 0 0 6 0" />
-          </svg><span id="cart-count" class="cart-count" hidden>0</span></button></div>
+  <aside id="underlay-nav" class="underlay-nav" aria-label="Site navigation" aria-hidden="true">
+    <div class="underlay-top">
+      <span class="underlay-brand-tag">hehe.cafe</span>
     </div>
-    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile navigation" hidden></nav>
-  </header>
-  <div id="connection-banner" class="connection-banner" hidden></div>
-  <main id="main" tabindex="-1" data-loading>
-    <div class="loading-skeleton" data-full-page-loading="true" role="status" aria-label="Loading hehe.cafe…"><span class="sr-only">Loading hehe.cafe…</span></div>
-  </main>
-  <footer id="footer" class="site-footer"></footer>
+    <nav id="mobile-menu" class="underlay-primary-nav" aria-label="Primary navigation">
+      <a href="/">Home</a>
+      <a href="/shop">All artworks</a>
+      <a href="/artists">Artists</a>
+      <a href="/about/" data-about-link hidden>About hehe.cafe</a>
+      <a href="/account">My account</a>
+      <a href="/info/contact">Contact</a>
+    </nav>
+    <div class="underlay-footer-cols">
+      <div class="underlay-col">
+        <span class="underlay-col-label">Studio</span>
+        <a href="/artists">Meet our artists</a>
+        <a href="/about/" data-about-link hidden>About hehe.cafe</a>
+        <a href="mailto:abhishekreddy2499@gmail.com">Studio email</a>
+      </div>
+      <div class="underlay-col">
+        <span class="underlay-col-label">Quick Links</span>
+        <a href="/info/shipping">Shipping Policy →</a>
+        <a href="/info/privacy">Privacy Policy →</a>
+        <a href="/info/terms">Terms &amp; Conditions →</a>
+      </div>
+    </div>
+  </aside>
+  <div id="site-stage" class="site-stage">
+    <div class="site-stage-backdrop" data-action="close-menu" aria-hidden="true"></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="announcement" hidden><a href="/">hehe.cafe · Strictly 1-of-1 original artworks · ₹40/item India Post
+        shipping
+        <span aria-hidden="true">→</span></a></div>
+    <div id="stock-refresh-top-bar" class="stock-refresh-bar" data-stock-refresh-bar hidden>
+      <span class="stock-refresh-label">Next stock refresh in</span>
+      <strong class="stock-refresh-clock" data-stock-refresh-clock>--h --m --s</strong>
+    </div>
+    <header class="site-header">
+      <div class="header-inner">
+        <button class="icon-button mobile-menu-button" data-action="menu" aria-label="Open menu"
+          aria-expanded="false"><span class="underlay-toggle-icon"
+            aria-hidden="true"><span></span><span></span></span></button>
+        <a href="/" class="brand" aria-label="hehe.cafe home"><img class="brand-logo" src="assets/hehe-emblem.svg"
+            alt="hehe.cafe" width="44" height="44" hidden><span class="brand-wordmark">hehe.cafe</span></a>
+        <nav class="desktop-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/shop">All artworks</a><a
+            href="/artists">Artists</a>
+          <div class="nav-dropdown" hidden><button aria-expanded="false" data-action="collections">Artworks</button>
+            <div class="dropdown-content" id="collection-menu" hidden></div>
+          </div><a href="/about/" data-about-link hidden>About hehe.cafe</a>
+        </nav>
+        <div class="header-actions"><button class="icon-button" data-action="search" aria-label="Search artworks"><svg
+              viewBox="0 0 24 24">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg></button><a href="/account" class="icon-button" aria-label="Your account"><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="7" r="3.5" />
+              <path d="M4 21v-2a8 8 0 0 1 16 0v2Z" />
+            </svg></a><button class="icon-button bag-button" data-action="cart" aria-label="Open art bag"><svg
+              viewBox="0 0 24 24">
+              <path d="M5 6h14l1 15H4L5 6Z" />
+              <path d="M9 6V4a3 3 0 0 1 6 0v2M9 9a3 3 0 0 0 6 0" />
+            </svg><span id="cart-count" class="cart-count" hidden>0</span></button><button type="button"
+            class="underlay-menu-trigger" data-action="menu" aria-label="Open menu" aria-expanded="false"><span
+              class="underlay-toggle-label">Menu</span><span class="underlay-toggle-icon"
+              aria-hidden="true"><span></span><span></span></span></button></div>
+        <a href="/" class="checkout-header-back">← Back to shop</a>
+      </div>
+    </header>
+    <div id="connection-banner" class="connection-banner" hidden></div>
+    <main id="main" tabindex="-1" data-loading>
+      <div class="loading-skeleton" data-full-page-loading="true" role="status" aria-label="Loading hehe.cafe…"><span
+          class="sr-only">Loading hehe.cafe…</span></div>
+      <!-- SEO-HOME-PRERENDER-START -->
+      <section class="container seo-prerender-shell" style="padding:24px 0">
+        <h1>hehe.cafe — Strictly 1-of-1 Handmade Clay Fridge Magnets, Miniature Paintings &amp; Art Gifts in India</h1>
+        <p>Every single artwork in the shop is strictly 1-of-1 — a one and only handmade original crafted by independent Indian studio artists. Only one piece exists in the world; once collected, it is gone forever. Shipped pan-India via tracked India Post for ₹40 per item.</p>
+        <h2>Featured Handmade Artworks</h2><ul><li><a href="https://hehe.cafe/product/hehe-art-2">Thinking Snail — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-3">Star struck Pup — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-5">Wine Kitty — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-6">Wine Doggy — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-7">Poet Pup — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-1">1 cat in a frame — ₹250</a></li><li><a href="https://hehe.cafe/product/hehe-art-4">Pipa — ₹250</a></li><li><a href="https://hehe.cafe/product/699e6690-8d89-40b0-bc0a-6d89ea24aacc">Judgemental Frog — ₹250</a></li><li><a href="https://hehe.cafe/product/c3f1ec53-87fa-4059-9200-db672b5ace6b">Surprised Frog — ₹250</a></li><li><a href="https://hehe.cafe/product/c3633559-08da-495c-8422-af0e917e05a0">Burnt Out Doggo — ₹250</a></li><li><a href="https://hehe.cafe/product/881a7075-f9df-45b6-9fce-abadf9af388f">DJ dawg — ₹250</a></li><li><a href="https://hehe.cafe/product/d8c841dd-ee2e-4a39-b431-4743e0bddbe2">Drunk Butterfly — ₹250</a></li></ul>
+        <h2>Independent Artists</h2><ul><li><a href="https://hehe.cafe/artist/suprita-chatterjee">Suprita Chatterjee</a></li></ul>
+        <nav aria-label="Gift and art guides">
+          <a href="https://hehe.cafe/clay-fridge-magnets-india.html">Handmade Clay Fridge Magnets India</a> ·
+          <a href="https://hehe.cafe/cute-animal-fridge-magnets-india.html">Cute Animal Fridge Magnets India</a> ·
+          <a href="https://hehe.cafe/handmade-gifts-under-500-india.html">Handmade Gifts Under ₹500 India</a> ·
+          <a href="https://hehe.cafe/handmade-art-gifts-india.html">Handmade Art Gifts Guide</a> ·
+          <a href="https://hehe.cafe/miniature-paintings-india.html">Original Miniature Paintings India</a> ·
+          <a href="https://hehe.cafe/artists">Meet Our Artists</a>
+        </nav>
+      </section>
+      <!-- SEO-HOME-PRERENDER-END -->
+      <noscript>
+        <section class="container">
+          <h1>hehe.cafe — 1-of-1 Original Handmade Clay Magnets, Miniature Paintings &amp; Art Gifts in India</h1>
+          <p>Every single artwork at hehe.cafe is strictly 1-of-1 — a one and only handmade original crafted by
+            independent Indian artists. Once sold, it is gone forever. Shipped across India via India Post for ₹40 per item.</p>
+          <nav aria-label="Storefront links">
+            <a href="/artists">Meet our artists</a> ·
+            <a href="/about/">About hehe.cafe</a> ·
+            <a href="/handmade-art-gifts-india.html">Handmade art gifts guide</a> ·
+            <a href="/handmade-gifts-under-500-india.html">Gifts under ₹500</a> ·
+            <a href="/clay-fridge-magnets-india.html">Clay fridge magnets</a> ·
+            <a href="/cute-animal-fridge-magnets-india.html">Cute animal magnets</a> ·
+            <a href="/miniature-paintings-india.html">Miniature paintings</a> ·
+            <a href="/info/shipping">Shipping policy</a> ·
+            <a href="/info/contact">Contact</a>
+          </nav>
+        </section>
+      </noscript>
+    </main>
+    <footer id="footer" class="site-footer"></footer>
+  </div>
   <dialog id="cart-dialog" class="cart-drawer" aria-labelledby="cart-title">
     <div class="drawer-header">
       <div class="cart-header-title-wrap">
-        <h2 id="cart-title">Your art bag</h2><span id="cart-header-count" class="cart-header-count" hidden>0</span>
+        <h2 id="cart-title">Your art bag</h2>
       </div><button class="icon-button" data-action="close-dialog" aria-label="Close art bag"><svg class="ui-icon"
           viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18 6 6 18" />
@@ -100,33 +237,46 @@
     </div>
     <div id="cart-content"></div>
   </dialog>
-  <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
-    <div class="drawer-header">
-      <h2 id="search-title">Search artworks</h2><button class="icon-button" data-action="close-dialog"
-        aria-label="Close search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg></button>
-    </div>
-    <form id="search-form"><label for="search-input" class="sr-only">Search artworks</label>
-      <div class="search-field"><input id="search-input" name="q" placeholder="Search by artwork name, artist, medium…"
-          type="search" autocomplete="off"><button class="icon-button" type="submit" aria-label="Submit search"><svg
+  <dialog id="search-dialog" class="search-dialog apple-search-flyout" aria-label="Search hehe.cafe">
+    <div class="apple-search-inner">
+      <div class="apple-search-topbar">
+        <span class="apple-search-brand" aria-hidden="true">hehe.cafe</span>
+        <button class="icon-button search-close-btn" data-action="close-dialog" aria-label="Close search"><svg
             class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
-          </svg></button></div>
-    </form>
-    <div id="search-results"></div>
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg></button>
+      </div>
+      <form id="search-form" class="apple-search-form">
+        <label for="search-input" class="sr-only">Search artworks</label>
+        <div class="search-field">
+          <button class="search-submit-btn" type="submit" aria-label="Submit search" tabindex="-1"><svg
+              class="search-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg></button>
+          <input id="search-input" name="q" placeholder="Search hehe.cafe" type="search" autocomplete="off"
+            autocorrect="off" autocapitalize="off">
+          <button id="search-clear-btn" class="search-clear-btn" type="button" data-action="clear-search"
+            aria-label="Clear search" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm2.8 9a.55.55 0 0 1-.78.78L8 8.78l-2.02 2a.55.55 0 0 1-.78-.78L7.22 8 5.2 5.98a.55.55 0 0 1 .78-.78L8 7.22l2.02-2.02a.55.55 0 0 1 .78.78L8.78 8 10.8 10Z" />
+            </svg></button>
+        </div>
+      </form>
+      <div id="search-results" class="apple-search-results"></div>
+    </div>
   </dialog>
   <dialog id="image-dialog" class="image-dialog" aria-label="Artwork image preview"><button class="icon-button"
       data-action="close-dialog" aria-label="Close image preview"><svg class="ui-icon" viewBox="0 0 24 24"
         aria-hidden="true">
         <path d="M18 6 6 18" />
         <path d="m6 6 12 12" />
-      </svg></button><img id="zoom-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></dialog>
+      </svg></button><img id="zoom-image"
+      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></dialog>
   <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="editor-title"></dialog>
   <dialog id="site-preview-dialog" class="site-preview-dialog" aria-labelledby="site-preview-title"></dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
   <noscript>
     <style>
       #hehe-scribble-loader,
@@ -134,7 +284,16 @@
         display: none
       }
     </style>
-    <p class="empty-state">Please enable JavaScript to browse artworks and use the bag.</p>
+    <section class="container" style="padding:36px 0">
+      <h1>hehe.cafe — Handmade Clay Artworks &amp; Original Paintings in India</h1>
+      <p>Collect original handmade clay fridge magnets, miniature paintings, molds, painted stones, and small-batch
+        studio artworks crafted by independent Indian artists at hehe.cafe.</p>
+      <p>Every artwork ships artist-direct across India via India Post at ₹40 per item. Payments processed securely via
+        Razorpay.</p>
+      <p>Contact &amp; Grievance Officer: Abhishek Reddy (Vagamon, Idukki District, Kerala, India) · Email:
+        abhishekreddy2499@gmail.com · Phone: +91 8073 263 514.</p>
+      <p><strong>Please enable JavaScript to browse artworks, view live stock, and use the art bag.</strong></p>
+    </section>
   </noscript>
   <script type="module" src="js/page-loading.js"></script>
   <script id="shop-app" type="module" src="js/shop.js"></script>

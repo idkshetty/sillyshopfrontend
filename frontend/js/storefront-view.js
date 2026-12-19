@@ -413,7 +413,15 @@ function renderPolicyBlockLines(lines = []) {
 }
 
 export function infoMarkup(content, id) {
-  if (!['contact', 'shipping', 'refunds', 'privacy', 'terms'].includes(id)) return '';
+  const GUIDE_SWITCHER_LINKS = [
+    ['guideClayMagnets', 'Clay Magnets', '/clay-fridge-magnets-india.html'],
+    ['guideAnimalMagnets', 'Animal Magnets', '/cute-animal-fridge-magnets-india.html'],
+    ['guideGiftsUnder500', 'Gifts Under ₹500', '/handmade-gifts-under-500-india.html'],
+    ['guideArtGifts', 'Art Gifts Guide', '/handmade-art-gifts-india.html'],
+    ['guideMiniaturePaintings', 'Miniature Paintings', '/miniature-paintings-india.html']
+  ];
+  const isGuide = GUIDE_SWITCHER_LINKS.some(([gid]) => gid === id);
+  if (!isGuide && !['contact', 'shipping', 'refunds', 'privacy', 'terms'].includes(id)) return '';
   const title = content.pages[id + 'Title'];
   const brandName = (!content.brand.name || content.brand.name === 'Silly Sensei') ? 'hehe.cafe' : content.brand.name;
   const blocks = String(content.pages[id + 'Body'] || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
@@ -448,7 +456,9 @@ export function infoMarkup(content, id) {
     ['terms', 'Terms & Conditions'],
     ['contact', 'Contact']
   ];
-  const switcherHtml = `<nav class="policy-page-switcher" aria-label="Store policies">${switcherLinks.map(([pid, label]) => `<a href="#info/${e(pid)}" class="policy-switch-pill ${id === pid ? 'is-active' : ''}"${id === pid ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}</nav>`;
+  const switcherHtml = isGuide
+    ? `<nav class="policy-page-switcher" aria-label="Studio buying guides">${GUIDE_SWITCHER_LINKS.map(([gid, label, href]) => `<a href="${e(href)}" class="policy-switch-pill ${id === gid ? 'is-active' : ''}"${id === gid ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}</nav>`
+    : `<nav class="policy-page-switcher" aria-label="Store policies">${switcherLinks.map(([pid, label]) => `<a href="/info/${e(pid)}" class="policy-switch-pill ${id === pid ? 'is-active' : ''}"${id === pid ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}</nav>`;
   const tocChips = toc.map((s, i) => {
     const tocLabel = s.label.replace(/^\d+\.\s*/, '');
     return `<button type="button" class="policy-toc-chip ${i === 0 ? 'is-active' : ''}" data-action="scroll-policy-sec" data-target="${e(s.id)}"><span class="policy-toc-title">${e(tocLabel)}</span><span class="policy-toc-idx">${String(i + 1).padStart(2, '0')}</span></button>`;
@@ -456,6 +466,7 @@ export function infoMarkup(content, id) {
   const tocHtml = toc.length >= 3
     ? `<aside class="policy-toc" aria-label="Table of contents"><button type="button" class="policy-toc-toggle" data-action="toggle-policy-toc" aria-expanded="false"><span class="policy-toc-current">Table of contents</span><svg class="policy-toc-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg></button><div class="policy-toc-drawer"><span class="policy-toc-label">Table of contents</span><div class="policy-toc-chips">${tocChips}</div></div></aside>`
     : '';
-  const accountCtaHtml = (id === 'privacy' || id === 'contact') ? `<aside class="policy-cta-box"><div><strong>Exercise your DPDP data &amp; privacy rights anytime</strong><p>Download your data (JSON), clear your saved delivery address and uploads, or delete your account directly from your dashboard.</p></div><a class="button small policy-cta-btn" href="#account/profile">Open My details →</a></aside>` : '';
-  return `<article class="info-page ${tocHtml ? 'has-toc' : 'no-toc'}"><header class="policy-hero-band"><div class="policy-swiss-grid"><div class="policy-hero-header"><div class="breadcrumbs"><a href="#home">hehe.cafe</a><span>/</span><span>${e(title)}</span></div><p class="eyebrow">${e(brandName)} · Policies &amp; help</p><h1>${e(title)}</h1>${metaHtml}${switcherHtml}</div></div></header><div class="policy-body-band"><div class="policy-swiss-grid policy-layout ${tocHtml ? 'has-toc' : 'no-toc'}">${tocHtml}<div class="policy-main-col"><div class="policy-content">${bodySections.join('')}</div>${accountCtaHtml}<div class="policy-back-row"><a class="policy-back-pill" href="#home">← Back to hehe.cafe</a></div></div></div></div></article>`;
+  const accountCtaHtml = (id === 'privacy' || id === 'contact') ? `<aside class="policy-cta-box"><div><strong>Exercise your DPDP data &amp; privacy rights anytime</strong><p>Download your data (JSON), clear your saved delivery address and uploads, or delete your account directly from your dashboard.</p></div><a class="button small policy-cta-btn" href="/account/profile">Open My details →</a></aside>` : '';
+  const eyebrowText = isGuide ? `${brandName} · Studio guides` : `${brandName} · Policies & help`;
+  return `<article class="info-page ${tocHtml ? 'has-toc' : 'no-toc'}"><header class="policy-hero-band"><div class="policy-swiss-grid"><div class="policy-hero-header"><div class="breadcrumbs"><a href="/">hehe.cafe</a><span>/</span><span>${e(title)}</span></div><p class="eyebrow">${e(eyebrowText)}</p><h1>${e(title)}</h1>${metaHtml}${switcherHtml}</div></div></header><div class="policy-body-band"><div class="policy-swiss-grid policy-layout ${tocHtml ? 'has-toc' : 'no-toc'}">${tocHtml}<div class="policy-main-col"><div class="policy-content">${bodySections.join('')}</div>${accountCtaHtml}<div class="policy-back-row"><a class="policy-back-pill" href="/">← Back to hehe.cafe</a></div></div></div></div></article>`;
 }

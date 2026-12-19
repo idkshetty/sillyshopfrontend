@@ -22,7 +22,9 @@ export function syncUnderlayActiveRoute(page = 'home') {
     const href = link.getAttribute('href') || '';
     const match =
       href === `#${normalized}` ||
-      (normalized === 'info' && href === '#info/contact' && location.hash === '#info/contact');
+      (normalized === 'home' && href === '/') ||
+      href === `/${normalized}` ||
+      (normalized === 'info' && (href === '#info/contact' || href === '/info/contact') && (location.pathname === '/info/contact' || location.hash === '#info/contact'));
     link.classList.toggle('is-active', Boolean(match));
     if (match) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

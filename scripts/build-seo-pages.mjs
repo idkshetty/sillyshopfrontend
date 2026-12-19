@@ -10,12 +10,37 @@ import {
   normalizeProducts,
   renderArtistStaticHtml,
   renderArtistsDirectoryStaticHtml,
+  renderGuideCatalogGridHtml,
+  renderHomePrerenderHtml,
   renderInfoStaticHtml,
   renderLlmsFullTxt,
   renderMerchantFeedXml,
   renderProductStaticHtml,
+  renderShopShellHtml,
   renderSitemapXml
 } from './seo-builders.mjs';
+
+const GUIDE_CATALOG_TARGETS = [
+  { file: 'clay-fridge-magnets-india.html', filter: 'magnets' },
+  { file: 'handmade-art-gifts-india.html', filter: 'all' },
+  { file: 'miniature-paintings-india.html', filter: 'paintings' },
+  { file: 'handmade-gifts-under-500-india.html', filter: 'under500' },
+  { file: 'cute-animal-fridge-magnets-india.html', filter: 'animals' }
+];
+
+async function injectMarkerBlock(filePath, startMarker, endMarker, replacementHtml) {
+  let content;
+  try { content = await readFile(filePath, 'utf8'); } catch { return false; }
+  const startIdx = content.indexOf(startMarker);
+  const endIdx = content.indexOf(endMarker);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) return false;
+  const updated =
+    content.slice(0, startIdx + startMarker.length) +
+    '\n      ' + replacementHtml + '\n      ' +
+    content.slice(endIdx);
+  if (updated !== content) await writeFile(filePath, updated, 'utf8');
+  return true;
+}
 
 const ROOT_DIR = path.resolve('frontend');
 const SITE_ORIGIN = String(process.env.SITE_ORIGIN || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
@@ -114,6 +139,7 @@ async function main() {
   let infoPages = 0;
 
   if (!NO_PRERENDER) {
+    const appShellHtml = await readFile(path.join(ROOT_DIR, 'index.html'), 'utf8');
     const artistBySlug = new Map();
     for (const a of rawArtists) {
       const slug = artistSlug(a.id || a.name);
@@ -138,26 +164,52 @@ async function main() {
       for (const p of products) {
         const slug = p.artist ? artistSlug(p.artist) : '';
         const artist = slug ? artistBySlug.get(slug) || null : null;
-        const html = renderProductStaticHtml({ product: p, artist, siteOrigin: SITE_ORIGIN });
+        const html = renderProductStaticHtml({ product: p, artist, allProducts: products, siteOrigin: SITE_ORIGIN, appShellHtml });
         if (await writeSafePage(productRoot, String(p.id), html)) productPages += 1;
       }
 
       for (const [slug, artist] of artistBySlug.entries()) {
-        const html = renderArtistStaticHtml({ artist, slug, products, siteOrigin: SITE_ORIGIN });
+        const html = renderArtistStaticHtml({ artist, slug, products, siteOrigin: SITE_ORIGIN, appShellHtml });
         if (await writeSafePage(artistRoot, slug, html)) artistPages += 1;
       }
 
       await writeFile(
         path.join(ROOT_DIR, 'artists.html'),
-        renderArtistsDirectoryStaticHtml({ artists: rawArtists, products, siteOrigin: SITE_ORIGIN }),
+        renderArtistsDirectoryStaticHtml({ artists: rawArtists, products, siteOrigin: SITE_ORIGIN, appShellHtml }),
         'utf8'
+      );
+
+      await writeFile(
+        path.join(ROOT_DIR, 'shop.html'),
+        renderShopShellHtml({ appShellHtml, siteOrigin: SITE_ORIGIN }),
+        'utf8'
+      );
+
+      for (const target of GUIDE_CATALOG_TARGETS) {
+        const gridHtml = renderGuideCatalogGridHtml({ products, filter: target.filter, siteOrigin: SITE_ORIGIN });
+        if (gridHtml) {
+          await injectMarkerBlock(
+            path.join(ROOT_DIR, target.file),
+            '<!-- SEO-LIVE-CATALOG-START -->',
+            '<!-- SEO-LIVE-CATALOG-END -->',
+            gridHtml
+          );
+        }
+      }
+
+      const homeHtml = renderHomePrerenderHtml({ products, artists: [...artistBySlug.values()], siteOrigin: SITE_ORIGIN });
+      await injectMarkerBlock(
+        path.join(ROOT_DIR, 'index.html'),
+        '<!-- SEO-HOME-PRERENDER-START -->',
+        '<!-- SEO-HOME-PRERENDER-END -->',
+        homeHtml
       );
     }
 
     const infoRoot = path.join(ROOT_DIR, 'info');
     await mkdir(infoRoot, { recursive: true });
     for (const slug of Object.keys(INFO_PAGE_SPECS)) {
-      const html = renderInfoStaticHtml({ slug, siteOrigin: SITE_ORIGIN });
+      const html = renderInfoStaticHtml({ slug, siteOrigin: SITE_ORIGIN, appShellHtml });
       if (await writeSafePage(infoRoot, slug, html)) infoPages += 1;
     }
   }

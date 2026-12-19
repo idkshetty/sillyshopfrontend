@@ -9,6 +9,14 @@ export const POLICY_TABS = [
   ['terms', 'Terms of service']
 ];
 
+export const GUIDE_TABS = [
+  ['guideClayMagnets', 'Guide · Clay Magnets'],
+  ['guideAnimalMagnets', 'Guide · Animal Magnets'],
+  ['guideGiftsUnder500', 'Guide · Gifts Under ₹500'],
+  ['guideArtGifts', 'Guide · Art Gifts'],
+  ['guideMiniaturePaintings', 'Guide · Miniature Paintings']
+];
+
 export const ADMIN_NAV_GROUPS = [
   {
     label: 'Store',
@@ -39,7 +47,7 @@ export const ADMIN_NAV_GROUPS = [
 ];
 
 const CORE_ADMIN_TABS = new Set(ADMIN_NAV_GROUPS.flatMap(g => g.items.map(([id]) => id)));
-const POLICY_TAB_SET = new Set(POLICY_TABS.map(([id]) => id));
+const POLICY_TAB_SET = new Set([...POLICY_TABS, ...GUIDE_TABS].map(([id]) => id));
 
 export function normalizeAdminTab(routeId = '') {
   if (POLICY_TAB_SET.has(routeId)) return { tab: 'policies', policyTab: routeId };
@@ -106,7 +114,7 @@ export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logou
     <div class="admin-account-actions">
       <div class="admin-sidebar-quick-links">
         <button type="button" class="admin-tab admin-preview-trigger" data-action="open-site-preview"><span>Site preview</span><span aria-hidden="true">👁</span></button>
-        <a class="admin-tab" href="#home">Live store ↗</a>
+        <a class="admin-tab" href="/">Live store ↗</a>
         <a class="admin-tab admin-manager-link" href="manager/x7k9m4p2v8q3w6r5t1y8z4n9c7b2f5h8/"><span>Chain Manager</span><span aria-hidden="true">↗</span></a>
       </div>
       ${logoutHtml}
@@ -115,9 +123,10 @@ export function adminSidebarMarkup({ activeTab, actionableCount = 0, user, logou
 }
 
 export function policySubnavMarkup(activePolicy = 'contact') {
-  return `<div class="policy-subnav" role="tablist" aria-label="Policy pages">
-    ${POLICY_TABS.map(([id, label]) => `<button type="button" class="policy-subtab ${activePolicy === id ? 'is-active' : ''}" data-action="admin-policy-tab" data-policy="${id}" role="tab" aria-selected="${activePolicy === id ? 'true' : 'false'}">${e(label)}</button>`).join('')}
+  const renderRow = (tabs, label) => `<div class="policy-subnav" role="tablist" aria-label="${e(label)}">
+    ${tabs.map(([id, text]) => `<button type="button" class="policy-subtab ${activePolicy === id ? 'is-active' : ''}" data-action="admin-policy-tab" data-policy="${id}" role="tab" aria-selected="${activePolicy === id ? 'true' : 'false'}">${e(text)}</button>`).join('')}
   </div>`;
+  return `${renderRow(POLICY_TABS, 'Policy pages')}${renderRow(GUIDE_TABS, 'SEO guide pages')}`;
 }
 
 export function canPrintOrderLabel(o) {

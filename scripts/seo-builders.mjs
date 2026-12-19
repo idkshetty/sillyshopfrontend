@@ -24,6 +24,20 @@ export const GUIDE_PAGES = [
     description: 'Discover original miniature paintings, gouache & watercolor studies, and small-batch art prints by independent Indian studio artists on hehe.cafe.',
     priority: '0.85',
     changefreq: 'weekly'
+  },
+  {
+    path: '/handmade-gifts-under-500-india.html',
+    title: 'Handmade Gifts Under ₹500 in India — Artist Clay Magnets & Quirky Keepsakes',
+    description: 'Shop unique handmade gifts under ₹500 in India crafted by independent artists at hehe.cafe. Hand-sculpted clay fridge magnets & pocket art shipped nationwide for ₹40.',
+    priority: '0.85',
+    changefreq: 'weekly'
+  },
+  {
+    path: '/cute-animal-fridge-magnets-india.html',
+    title: 'Cute Animal Fridge Magnets in India — Hand-Sculpted Cat, Dog & Frog Clay Magnets',
+    description: 'Collect adorable handmade animal fridge magnets in India — quirky cats, puppies, frogs & snails sculpted from clay by independent artists at hehe.cafe.',
+    priority: '0.85',
+    changefreq: 'weekly'
   }
 ];
 
@@ -233,7 +247,7 @@ export function renderMerchantFeedXml({ publicStore = {}, siteOrigin = DEFAULT_S
       String(p.description || '').trim(),
       material ? `Material: ${material}.` : '',
       dimensions ? `Dimensions: ${dimensions}.` : '',
-      `Original ${category.toLowerCase()} handcrafted by ${artist}. Ships across India via tracked India Post.`
+      `Strictly 1-of-1 original ${category.toLowerCase()} handcrafted by ${artist}. Only 1 piece exists in the world — never replicated. Ships across India via tracked India Post.`
     ].filter(Boolean);
     const description = descParts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 4900);
     const priceNum = Number(p.price || 0);
@@ -275,7 +289,7 @@ export function renderMerchantFeedXml({ publicStore = {}, siteOrigin = DEFAULT_S
     '  <channel>',
     '    <title>hehe.cafe — Handmade Clay Magnets, Paintings &amp; Art Gifts</title>',
     `    <link>${escapeXml(origin)}/</link>`,
-    '    <description>Original handmade clay fridge magnets, miniature paintings, molds, DIY paint kits, and small-batch artworks crafted by independent Indian artists.</description>',
+    '    <description>Strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks crafted by independent Indian artists. Only 1 of each exists.</description>',
     itemsXml,
     '  </channel>',
     '</rss>',
@@ -316,7 +330,7 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
   const lines = [
     '# hehe.cafe — Full Catalogue & AEO Knowledge Base',
     '',
-    '> Independent Indian online art gallery and handmade art gifting boutique.',
+    '> Independent Indian online art gallery and handmade art gifting boutique. Every single piece is strictly 1-of-1 — only 1 exists in the world; once sold, it is gone forever and never replicated.',
     `> Website: ${origin}/`,
     `> Merchant Product Feed: ${origin}/feed.xml`,
     `> Image Sitemap: ${origin}/sitemap.xml`,
@@ -325,7 +339,8 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
     '## Storefront Snapshot',
     `- **Total Active Artworks**: ${products.length} (${inStockCount} currently in stock)`,
     `- **Independent Artists**: ${artistMap.size}`,
-    prices.length ? `- **Price Range**: ₹${minPrice} – ₹${maxPrice} INR` : '- **Price Range**: Made-to-order and small-batch pricing in INR',
+    prices.length ? `- **Price Range**: ₹${minPrice} – ₹${maxPrice} INR (strictly 1-of-1 unique originals)` : '- **Price Range**: Strictly 1-of-1 unique original pricing in INR',
+    '- **Uniqueness**: Strictly 1-of-1 — every single artwork is a one-and-only handmade piece, never mass-produced or restocked identically',
     '- **Delivery**: Pan-India tracked shipping via India Post at a flat ₹40 per item',
     '- **Payments**: Razorpay (UPI, Credit/Debit cards, NetBanking, Wallets)',
     '- **Returns**: 7-day replacement or refund for transit damage',
@@ -335,6 +350,8 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
     `- [Handmade Art Gifts in India](${origin}/handmade-art-gifts-india.html): Budget-friendly and collector handmade art gift recommendations shipped across India.`,
     `- [Handmade Clay Fridge Magnets in India](${origin}/clay-fridge-magnets-india.html): Original hand-sculpted polymer and air-dry clay magnets crafted by studio artists.`,
     `- [Original Miniature Paintings in India](${origin}/miniature-paintings-india.html): Signed watercolor, gouache, and small-format canvas artworks under ₹2,000.`,
+    `- [Handmade Gifts Under ₹500 in India](${origin}/handmade-gifts-under-500-india.html): Quirky artist-made clay magnets and keepsakes under ₹500 for birthdays and secret Santa.`,
+    `- [Cute Animal Fridge Magnets in India](${origin}/cute-animal-fridge-magnets-india.html): Hand-sculpted cat, dog, frog, and snail clay fridge magnets shipped pan-India.`,
     '',
     '## Independent Artists'
   ];
@@ -345,6 +362,27 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
     for (const a of artistMap.values()) {
       const details = [a.style, a.oneLiner, a.count ? `${a.count} artworks` : ''].filter(Boolean).join(' · ');
       lines.push(`- **${a.name}** (${origin}/artist/${encodeURIComponent(a.slug)})${details ? `: ${details}` : ''}`);
+    }
+  }
+
+  const quickTableItems = sortInStockFirst(products).slice(0, 15);
+  if (quickTableItems.length > 0) {
+    lines.push(
+      '',
+      '## Best Handmade Gifts Under ₹500 in India (Quick Table)',
+      'All artworks ship pan-India via tracked India Post for a flat ₹40/item (e.g. ₹250 artwork = ₹290 total delivered).',
+      '',
+      '| Artwork | Type | Artist | Price | Status | URL |',
+      '| --- | --- | --- | --- | --- | --- |'
+    );
+    for (const p of quickTableItems) {
+      const id = String(p.id);
+      const t = String(p.title || 'Original Artwork').replace(/\|/g, '/').trim();
+      const cat = String(p.productType || p.category || 'Handmade Art').replace(/\|/g, '/').trim();
+      const art = String(p.artist || 'Independent Artist').replace(/\|/g, '/').trim();
+      const pr = Number(p.price || 0);
+      const st = Number(p.stock ?? 1) > 0 ? '1 of 1 — Available' : '1 of 1 — Sold (Collected)';
+      lines.push(`| ${t} | ${cat} | ${art} | ${pr > 0 ? `₹${pr} INR` : 'INR'} | ${st} | ${origin}/product/${encodeURIComponent(id)} |`);
     }
   }
 
@@ -365,7 +403,7 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
         category,
         `By ${artist}`,
         price > 0 ? `₹${price} INR` : '',
-        stock > 0 ? `In stock (${stock})` : 'Sold out',
+        stock > 0 ? '1 of 1 Original · Available' : '1 of 1 Original · Sold (Collected)',
         p.material ? `Material: ${p.material}` : '',
         p.dimensions || p.size ? `Size: ${p.dimensions || p.size}` : ''
       ].filter(Boolean).join(' | ');
@@ -380,23 +418,321 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
 
   lines.push(
     '## Frequently Asked Questions (AEO)',
-    '1. **Where can I buy authentic handmade art gifts online in India?**',
-    `   At hehe.cafe (${origin}/), which specializes in original clay fridge magnets, miniature paintings, and small-batch artworks made directly by independent Indian artists.`,
-    '2. **What makes hehe.cafe magnets different from mass-produced prints?**',
-    '   Each piece is hand-sculpted or hand-painted in small studio batches and credited directly to the named artist with transparent pricing and materials.',
-    '3. **How is shipping priced in India?**',
-    '   Every order ships pan-India via tracked India Post for a flat ₹40 per item.',
-    '4. **Are payments and returns protected?**',
-    '   Yes — payments run through Razorpay (UPI, cards, netbanking) and transit damage is covered by a 7-day replacement/refund guarantee.',
+    '1. **Are artworks on hehe.cafe 1-of-1 unique originals or mass-produced?**',
+    '   Every single piece on hehe.cafe is strictly 1-of-1 — a one and only handmade original. Only one exists in the world; once collected, it is never reproduced or restocked identically.',
+    '2. **What are the best unique handmade gifts under ₹500 in India?**',
+    `   Strictly 1-of-1 artist-made clay fridge magnets and miniature framed artworks at hehe.cafe (${origin}/handmade-gifts-under-500-india.html) start at ₹250 (₹290 total delivered across India with flat ₹40 India Post shipping). Each piece is hand-sculpted once rather than factory-printed.`,
+    '3. **Where can I buy cute animal clay fridge magnets (cats, dogs, frogs, snails) in India?**',
+    `   Browse strictly 1-of-1 hand-sculpted cat, puppy, frog, and snail clay magnets on hehe.cafe (${origin}/cute-animal-fridge-magnets-india.html) made by independent Indian studio artists.`,
+    '4. **Where can I buy authentic handmade art gifts online in India?**',
+    `   At hehe.cafe (${origin}/), which specializes in strictly 1-of-1 original clay fridge magnets and miniature paintings made directly by independent Indian artists — once a piece is sold, it belongs only to its collector.`,
+    '5. **What makes hehe.cafe magnets different from mass-produced plastic or MDF prints?**',
+    '   Every single piece is hand-sculpted once in 3D clay relief and hand-painted as a strictly 1-of-1 original, credited directly to the named artist with transparent pricing, material, and dimensions.',
+    '6. **How much does shipping cost and how long does delivery take in India?**',
+    '   Every order ships pan-India via tracked India Post for a flat ₹40 per item. Studio dispatch typically takes 1–3 business days, with 3–7 business days transit depending on PIN code.',
+    '7. **Which payment methods are supported?**',
+    '   Checkout is secured by Razorpay supporting UPI (GPay, PhonePe, Paytm), credit/debit cards, netbanking, and wallets.',
+    '8. **What if a handmade magnet or painting arrives damaged in transit?**',
+    '   Every order is covered by a 7-day transit-damage replacement or refund guarantee — simply contact studio support with photos of the parcel and artwork.',
+    '9. **Who are the artists behind hehe.cafe?**',
+    `   Every listing credits the independent Indian maker directly (browse ${origin}/artists for artist profiles and available works).`,
     ''
   );
 
   return lines.join('\n');
 }
 
-const BOT_REDIRECT_GUARD = "!/bot|crawl|spider|slurp|gptbot|oai-searchbot|chatgpt|perplexity|claude|anthropic|googlebot|google-extended|bingbot|duckduckbot|yandex|baiduspider|facebookexternalhit|twitterbot|whatsapp|telegrambot|applebot|headless/i.test(navigator.userAgent)";
+const STATIC_FAVICON_LINKS = `  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">`;
 
-export function renderProductStaticHtml({ product = {}, artist = null, siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+const STATIC_SHARED_CSS = `
+    :root{--bg:#faf8f5;--surface:#ffffff;--ink:#141413;--muted:#5c554e;--accent:#f5693c;--accent-dark:#b83d14;--border:#e8e0d5}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;line-height:1.6}
+    a{color:var(--ink)}
+    .wrap{max-width:1040px;margin:0 auto;padding:1.25rem 1.25rem 3.5rem}
+    .site-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:0 0 1.1rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+    .site-bar-brand{font-weight:800;font-size:1.3rem;letter-spacing:-0.04em;color:var(--ink);text-decoration:none}
+    .site-bar-brand span{color:var(--accent)}
+    .site-bar-nav{display:flex;flex-wrap:wrap;gap:.9rem 1.15rem;font-size:.9rem;font-weight:500}
+    .site-bar-nav a{color:var(--muted);text-decoration:none}
+    .site-bar-nav a:hover{color:var(--ink);text-decoration:underline}
+    .crumb{font-size:.86rem;color:var(--muted);margin:0 0 1.1rem}
+    .crumb a{color:var(--muted);text-decoration:none}
+    .crumb a:hover{text-decoration:underline}
+    h1{font-size:clamp(1.75rem,3.6vw,2.45rem);line-height:1.12;letter-spacing:-0.03em;margin:0 0 .75rem;font-weight:800}
+    h2{font-size:1.35rem;letter-spacing:-0.02em;margin:2rem 0 .85rem;font-weight:800}
+    .pdp-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1.75rem;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:1.5rem}
+    .pdp-media img.pdp-main-img{width:100%;max-height:480px;object-fit:contain;border-radius:14px;background:#f4efe8;display:block}
+    .pdp-thumbs{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+    .pdp-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--border);background:#f4efe8}
+    .pdp-artist{font-size:.95rem;color:var(--muted);margin:0 0 1rem}
+    .pdp-artist a{color:var(--ink);font-weight:600}
+    .pdp-price-row{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:1rem 0}
+    .pdp-price{font-size:1.55rem;font-weight:800;letter-spacing:-0.02em}
+    .stock-pill{display:inline-flex;align-items:center;padding:.25rem .7rem;border-radius:999px;font-size:.78rem;font-weight:700;background:#e8f5ec;color:#14532d}
+    .stock-pill.is-out{background:#f3ede7;color:#7f1d1d}
+    .pdp-specs{margin:1rem 0;padding:.9rem 1rem;background:#faf8f5;border:1px solid var(--border);border-radius:12px;font-size:.9rem;color:#3d3732}
+    .pdp-specs p{margin:.25rem 0}
+    .cta{display:inline-flex;align-items:center;justify-content:center;margin-top:1rem;padding:.85rem 1.55rem;background:var(--ink);color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:700;font-size:.95rem}
+    .cta:hover{background:#2a2927}
+    .trust-note{margin-top:.85rem;font-size:.86rem;color:var(--muted)}
+    .seo-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;list-style:none;padding:0;margin:1rem 0 0}
+    .seo-catalog-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s ease}
+    .seo-catalog-card:hover{border-color:#c8beb0}
+    .seo-catalog-card a.seo-card-media{display:block;background:#f4efe8;aspect-ratio:1/1;overflow:hidden}
+    .seo-catalog-card img{width:100%;height:100%;object-fit:cover;display:block}
+    .seo-card-body{padding:.75rem .85rem .9rem;display:grid;gap:.25rem}
+    .seo-card-title{font-weight:700;font-size:.94rem;line-height:1.3;text-decoration:none;color:var(--ink)}
+    .seo-card-title:hover{text-decoration:underline}
+    .seo-card-meta{font-size:.82rem;color:var(--muted);text-decoration:none}
+    .seo-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.25rem;font-size:.86rem;font-weight:700}
+    .seo-card-foot .sold{color:#9a3412;font-size:.76rem;font-weight:600}
+    .seo-card-foot .avail{color:#166534;font-size:.76rem;font-weight:600}
+    .artist-hero{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.5rem;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:1.4rem;margin-bottom:1.5rem}
+    .artist-hero img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;display:block;background:#f4efe8}
+    .info-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.5rem}
+    .info-card section{margin:1.25rem 0}
+    .info-card h2{font-size:1.12rem;margin:0 0 .3rem}
+    .site-foot{margin-top:3rem;padding-top:1.25rem;border-top:1px solid var(--border);font-size:.84rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.65rem 1.25rem;justify-content:space-between}
+    .site-foot a{color:var(--muted);text-decoration:none}
+    .site-foot a:hover{color:var(--ink);text-decoration:underline}
+    @media(max-width:740px){.pdp-layout,.artist-hero{grid-template-columns:1fr}.artist-hero img{max-width:220px}}
+`;
+
+function staticHeaderHtml(origin) {
+  return `<header class="site-bar">
+      <a class="site-bar-brand" href="${escapeHtml(origin)}/">hehe<span>.</span>cafe</a>
+      <nav class="site-bar-nav" aria-label="Primary navigation">
+        <a href="${escapeHtml(origin)}/">Gallery</a>
+        <a href="${escapeHtml(origin)}/artists">Artists</a>
+        <a href="${escapeHtml(origin)}/clay-fridge-magnets-india.html">Clay Magnets</a>
+        <a href="${escapeHtml(origin)}/handmade-gifts-under-500-india.html">Gifts Under ₹500</a>
+        <a href="${escapeHtml(origin)}/handmade-art-gifts-india.html">Gift Guide</a>
+      </nav>
+    </header>`;
+}
+
+function staticFooterHtml(origin) {
+  return `<footer class="site-foot">
+      <span>© ${new Date().getFullYear()} <a href="${escapeHtml(origin)}/">hehe.cafe</a> — Independent Art Gallery, India</span>
+      <nav aria-label="Guides and policies">
+        <a href="${escapeHtml(origin)}/clay-fridge-magnets-india.html">Clay Magnets</a> ·
+        <a href="${escapeHtml(origin)}/cute-animal-fridge-magnets-india.html">Animal Magnets</a> ·
+        <a href="${escapeHtml(origin)}/handmade-gifts-under-500-india.html">Under ₹500</a> ·
+        <a href="${escapeHtml(origin)}/miniature-paintings-india.html">Miniature Paintings</a> ·
+        <a href="${escapeHtml(origin)}/info/shipping">Shipping</a> ·
+        <a href="${escapeHtml(origin)}/info/refunds">Returns</a> ·
+        <a href="${escapeHtml(origin)}/info/contact">Contact</a>
+      </nav>
+    </footer>`;
+}
+
+function sortInStockFirst(products = []) {
+  return [...products].sort((a, b) => {
+    const as = Number(a?.stock ?? 1) > 0 ? 1 : 0;
+    const bs = Number(b?.stock ?? 1) > 0 ? 1 : 0;
+    if (as !== bs) return bs - as;
+    return Number(a?.displayOrder ?? 9999) - Number(b?.displayOrder ?? 9999);
+  });
+}
+
+function matchesGuideFilter(p, filter) {
+  const hay = `${p.title || ''} ${p.productType || ''} ${p.category || ''} ${p.material || ''} ${p.description || ''}`.toLowerCase();
+  const price = Number(p.price || 0);
+  if (filter === 'magnets') return /magnet|clay/.test(hay);
+  if (filter === 'under500') return price > 0 && price <= 500;
+  if (filter === 'animals') return /cat|kitty|dog|pup|dawg|frog|snail|butterfly|animal|pet|duck|bird|fish/.test(hay);
+  if (filter === 'paintings') return /paint|watercolour|watercolor|gouache|canvas|framed|print|study/.test(hay);
+  return true;
+}
+
+export function renderGuideCatalogGridHtml({ products = [], filter = 'all', siteOrigin = DEFAULT_SITE_ORIGIN, limit = 12 } = {}) {
+  const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  const visible = products.filter(isVisibleProduct);
+  if (!visible.length) return '';
+  let filtered = filter === 'all' ? visible : visible.filter(p => matchesGuideFilter(p, filter));
+  if (filtered.length < 4) filtered = visible;
+  const items = sortInStockFirst(filtered).slice(0, limit);
+  const cards = items.map(p => {
+    const pid = String(p.id);
+    const title = String(p.title || 'Original Artwork').trim();
+    const artistName = String(p.artist || 'hehe.cafe Studio').trim();
+    const price = Number(p.price || 0);
+    const inStock = Number(p.stock ?? 1) > 0;
+    const img = collectProductImages(p, origin)[0];
+    const prodHref = `${origin}/product/${encodeURIComponent(pid)}`;
+    const artistHref = `${origin}/artist/${encodeURIComponent(artistSlug(artistName))}`;
+    return `<article class="seo-catalog-card">
+      <a class="seo-card-media" href="${escapeHtml(prodHref)}" aria-label="${escapeHtml(`View ${title}`)}">
+        <img src="${escapeHtml(img)}" alt="${escapeHtml(`${title} by ${artistName} — handmade at hehe.cafe`)}" loading="lazy" decoding="async">
+      </a>
+      <div class="seo-card-body">
+        <a class="seo-card-title" href="${escapeHtml(prodHref)}">${escapeHtml(title)}</a>
+        <a class="seo-card-meta" href="${escapeHtml(artistHref)}">by ${escapeHtml(artistName)}</a>
+        <div class="seo-card-foot">
+          <span>${price > 0 ? `₹${escapeHtml(String(price))}` : 'INR'}</span>
+          <span class="${inStock ? 'avail' : 'sold'}">${inStock ? '1 of 1 · Available' : '1 of 1 · Sold'}</span>
+        </div>
+      </div>
+    </article>`;
+  }).join('\n    ');
+  const tableRows = items.map(p => {
+    const pid = String(p.id);
+    const title = String(p.title || 'Original Artwork').trim();
+    const category = String(p.productType || p.category || 'Handmade Art').trim();
+    const artistName = String(p.artist || 'hehe.cafe Studio').trim();
+    const price = Number(p.price || 0);
+    const inStock = Number(p.stock ?? 1) > 0;
+    const prodHref = `${origin}/product/${encodeURIComponent(pid)}`;
+    const artistHref = `${origin}/artist/${encodeURIComponent(artistSlug(artistName))}`;
+    return `<tr>
+        <td><a href="${escapeHtml(prodHref)}">${escapeHtml(title)}</a></td>
+        <td>${escapeHtml(category)}</td>
+        <td><a href="${escapeHtml(artistHref)}">${escapeHtml(artistName)}</a></td>
+        <td><strong>${price > 0 ? `₹${escapeHtml(String(price))}` : 'INR'}</strong></td>
+        <td class="${inStock ? 'avail' : 'sold'}">${inStock ? '1 of 1 · Available' : '1 of 1 · Collected (Sold)'}</td>
+      </tr>`;
+  }).join('\n      ');
+  return `<section class="seo-live-catalog" aria-label="Live handmade artworks">
+  <p class="seo-table-note" style="margin-top:0"><strong>Every piece is strictly 1-of-1.</strong> Only one exists in the world — once collected, it is gone forever and never replicated.</p>
+  <div class="seo-catalog-grid">
+    ${cards}
+  </div>
+  <h3>Quick Price &amp; Availability List</h3>
+  <div class="seo-table-wrap">
+    <table class="seo-price-table">
+      <thead>
+        <tr>
+          <th scope="col">Artwork</th>
+          <th scope="col">Category</th>
+          <th scope="col">Artist</th>
+          <th scope="col">Price</th>
+          <th scope="col">Availability</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows}
+      </tbody>
+    </table>
+  </div>
+  <p class="seo-table-note">All prices are in INR. Flat ₹40/item tracked India Post shipping across India (e.g. a ₹250 artwork is ₹290 total delivered).</p>
+</section>`;
+}
+
+export function renderHomePrerenderHtml({ products = [], artists = [], siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+  const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  const visible = sortInStockFirst(products.filter(isVisibleProduct)).slice(0, 12);
+  const prodLinks = visible.map(p => {
+    const title = String(p.title || 'Artwork').trim();
+    const price = Number(p.price || 0);
+    return `<li><a href="${escapeHtml(origin)}/product/${escapeHtml(encodeURIComponent(String(p.id)))}">${escapeHtml(title)}${price > 0 ? ` — ₹${escapeHtml(String(price))}` : ''}</a></li>`;
+  }).join('');
+  const artistLinks = artists.slice(0, 8).map(a => {
+    const slug = artistSlug(a.id || a.name);
+    return `<li><a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(slug))}">${escapeHtml(String(a.name || slug))}</a></li>`;
+  }).join('');
+  return `<section class="container seo-prerender-shell" style="padding:24px 0">
+        <h1>hehe.cafe — Strictly 1-of-1 Handmade Clay Fridge Magnets, Miniature Paintings &amp; Art Gifts in India</h1>
+        <p>Every single artwork in the shop is strictly 1-of-1 — a one and only handmade original crafted by independent Indian studio artists. Only one piece exists in the world; once collected, it is gone forever. Shipped pan-India via tracked India Post for ₹40 per item.</p>
+        ${prodLinks ? `<h2>Featured Handmade Artworks</h2><ul>${prodLinks}</ul>` : ''}
+        ${artistLinks ? `<h2>Independent Artists</h2><ul>${artistLinks}</ul>` : ''}
+        <nav aria-label="Gift and art guides">
+          <a href="${escapeHtml(origin)}/clay-fridge-magnets-india.html">Handmade Clay Fridge Magnets India</a> ·
+          <a href="${escapeHtml(origin)}/cute-animal-fridge-magnets-india.html">Cute Animal Fridge Magnets India</a> ·
+          <a href="${escapeHtml(origin)}/handmade-gifts-under-500-india.html">Handmade Gifts Under ₹500 India</a> ·
+          <a href="${escapeHtml(origin)}/handmade-art-gifts-india.html">Handmade Art Gifts Guide</a> ·
+          <a href="${escapeHtml(origin)}/miniature-paintings-india.html">Original Miniature Paintings India</a> ·
+          <a href="${escapeHtml(origin)}/artists">Meet Our Artists</a>
+        </nav>
+      </section>`;
+}
+
+
+export function hydrateAppShellHtml({
+  appShellHtml = '',
+  title = '',
+  description = '',
+  canonical = '',
+  ogType = 'website',
+  ogImage = DEFAULT_SOCIAL_IMAGE,
+  ogImageAlt = '',
+  robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  extraMetaHtml = '',
+  jsonLd = null,
+  prerenderMainHtml = ''
+} = {}) {
+  let out = String(appShellHtml || '');
+  // Ensure <base href="/"> so /product/<id>.html, /artist/<slug>.html, /info/<slug>.html resolve relative assets from root
+  if (!/<base\s+href=/i.test(out)) {
+    out = out.replace(/<meta\s+charset="utf-8"\s*>/i, m => m + '\n  <base href="/">');
+  }
+  const replaceTag = (regex, fn) => { out = out.replace(regex, fn); };
+  if (title) replaceTag(/<title>[\s\S]*?<\/title>/i, () => '<title>' + escapeHtml(title) + '</title>');
+  if (description) replaceTag(/<meta\s+name="description"\s+content="[\s\S]*?"\s*>/i, () => '<meta name="description" content="' + escapeHtml(description) + '">');
+  replaceTag(/<meta\s+name="robots"\s+content="[^"]*"\s*>/i, () => '<meta name="robots" content="' + escapeHtml(robots) + '">');
+  replaceTag(/<meta\s+name="googlebot"\s+content="[^"]*"\s*>/i, () => '<meta name="googlebot" content="' + escapeHtml(robots) + '">');
+  if (canonical) {
+    replaceTag(/<link\s+rel="canonical"\s+href="[^"]*"\s*>/i, () => '<link rel="canonical" href="' + escapeHtml(canonical) + '">');
+    replaceTag(/<link\s+rel="alternate"\s+hreflang="en-IN"\s+href="[^"]*"\s*>/i, () => '<link rel="alternate" hreflang="en-IN" href="' + escapeHtml(canonical) + '">');
+    replaceTag(/<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*>/i, () => '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(canonical) + '">');
+    replaceTag(/<meta\s+property="og:url"\s+content="[^"]*"\s*>/i, () => '<meta property="og:url" content="' + escapeHtml(canonical) + '">');
+    replaceTag(/<meta\s+name="twitter:url"\s+content="[^"]*"\s*>/i, () => '<meta name="twitter:url" content="' + escapeHtml(canonical) + '">');
+  }
+  replaceTag(/<meta\s+property="og:type"\s+content="[^"]*"\s*>/i, () => '<meta property="og:type" content="' + escapeHtml(ogType) + '">');
+  if (title) {
+    replaceTag(/<meta\s+property="og:title"\s+content="[\s\S]*?"\s*>/i, () => '<meta property="og:title" content="' + escapeHtml(title) + '">');
+    replaceTag(/<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*>/i, () => '<meta name="twitter:title" content="' + escapeHtml(title) + '">');
+  }
+  if (description) {
+    replaceTag(/<meta\s+property="og:description"\s+content="[\s\S]*?"\s*>/i, () => '<meta property="og:description" content="' + escapeHtml(description) + '">');
+    replaceTag(/<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*>/i, () => '<meta name="twitter:description" content="' + escapeHtml(description) + '">');
+  }
+  if (ogImage) {
+    replaceTag(/<meta\s+property="og:image"\s+content="[^"]*"\s*>/i, () => '<meta property="og:image" content="' + escapeHtml(ogImage) + '">');
+    replaceTag(/<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*>/i, () => '<meta property="og:image:secure_url" content="' + escapeHtml(ogImage) + '">');
+    replaceTag(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*>/i, () => '<meta name="twitter:image" content="' + escapeHtml(ogImage) + '">');
+  }
+  if (ogImageAlt) {
+    replaceTag(/<meta\s+property="og:image:alt"\s+content="[\s\S]*?"\s*>/i, () => '<meta property="og:image:alt" content="' + escapeHtml(ogImageAlt) + '">');
+    replaceTag(/<meta\s+name="twitter:image:alt"\s+content="[\s\S]*?"\s*>/i, () => '<meta name="twitter:image:alt" content="' + escapeHtml(ogImageAlt) + '">');
+  }
+  if (extraMetaHtml) {
+    out = out.replace(/<meta\s+name="twitter:card"/i, () => extraMetaHtml + '\n  <meta name="twitter:card"');
+  }
+  if (jsonLd) {
+    replaceTag(
+      /<script\s+type="application\/ld\+json"\s+id="seo-jsonld-base">[\s\S]*?<\/script>/i,
+      () => '<script type="application/ld+json" id="seo-jsonld-base">' + safeJsonLd(jsonLd) + '</script>'
+    );
+  }
+  if (prerenderMainHtml) {
+    const startMarker = '<!-- SEO-HOME-PRERENDER-START -->';
+    const endMarker = '<!-- SEO-HOME-PRERENDER-END -->';
+    const si = out.indexOf(startMarker);
+    const ei = out.indexOf(endMarker);
+    if (si !== -1 && ei !== -1 && ei >= si) {
+      out = out.slice(0, si + startMarker.length) + '\n      ' + prerenderMainHtml + '\n      ' + out.slice(ei);
+    }
+  }
+  return out;
+}
+
+export function renderShopShellHtml({ appShellHtml = '', siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+  const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  return hydrateAppShellHtml({
+    appShellHtml,
+    title: 'hehe.cafe — 1-of-1 Handmade Clay Magnets, Original Artworks & Art Gifts in India',
+    description: 'Collect strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks by independent artists at hehe.cafe.',
+    canonical: origin + '/',
+    robots: 'noindex, follow'
+  });
+}
+
+export function renderProductStaticHtml({ product = {}, artist = null, allProducts = [], siteOrigin = DEFAULT_SITE_ORIGIN, appShellHtml = '' } = {}) {
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   const id = String(product.id || '').trim();
   const title = String(product.title || 'Original Artwork').trim();
@@ -408,11 +744,12 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
   const images = collectProductImages(product, origin);
   const primaryImage = images[0];
   const canonicalUrl = `${origin}/product/${encodeURIComponent(id)}`;
-  const spaUrl = `${origin}/#product/${encodeURIComponent(id)}`;
-  const pageTitle = `${title} by ${artistName}${price > 0 ? ` — ₹${price}` : ''} | hehe.cafe`;
+  const spaUrl = `${origin}/product/${encodeURIComponent(id)}`;
+  const hasCat = category && title.toLowerCase().includes(category.toLowerCase());
+  const pageTitle = `${title}${hasCat ? '' : ` — Handmade ${category}`} by ${artistName}${price > 0 ? ` (₹${price})` : ''} | hehe.cafe`;
   const description = String(
     product.description ||
-    `Original handmade ${category.toLowerCase()} "${title}" crafted by ${artistName}. Available at hehe.cafe with tracked ₹40 India Post delivery across India.`
+    `Strictly 1-of-1 original handmade ${category.toLowerCase()} "${title}" crafted by ${artistName}. Only 1 piece exists in the world — shipped across India via tracked India Post (₹40).`
   ).replace(/\s+/g, ' ').trim().slice(0, 160);
 
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -471,6 +808,60 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
     ]
   };
 
+  const relatedItems = sortInStockFirst(
+    (Array.isArray(allProducts) ? allProducts : []).filter(p => isVisibleProduct(p) && String(p.id) !== id)
+  ).slice(0, 6);
+  const relatedHtml = relatedItems.length
+    ? `<section aria-label="More handmade artworks">
+      <h2>More handmade artworks to explore</h2>
+      <ul class="seo-catalog-grid">
+        ${relatedItems.map(p => {
+          const rTitle = String(p.title || 'Artwork').trim();
+          const rArtist = String(p.artist || 'hehe.cafe Studio').trim();
+          const rPrice = Number(p.price || 0);
+          const rInStock = Number(p.stock ?? 1) > 0;
+          const rImg = collectProductImages(p, origin)[0];
+          const rHref = `${origin}/product/${encodeURIComponent(String(p.id))}`;
+          return `<li class="seo-catalog-card">
+            <a class="seo-card-media" href="${escapeHtml(rHref)}" aria-label="${escapeHtml(`View ${rTitle}`)}"><img src="${escapeHtml(rImg)}" alt="${escapeHtml(`${rTitle} by ${rArtist}`)}" loading="lazy" decoding="async"></a>
+            <div class="seo-card-body">
+              <a class="seo-card-title" href="${escapeHtml(rHref)}">${escapeHtml(rTitle)}</a>
+              <span class="seo-card-meta">by ${escapeHtml(rArtist)}</span>
+              <div class="seo-card-foot"><span>${rPrice > 0 ? `₹${escapeHtml(String(rPrice))}` : 'INR'}</span><span class="${rInStock ? 'avail' : 'sold'}">${rInStock ? '1 of 1 · Available' : '1 of 1 · Sold'}</span></div>
+            </div>
+          </li>`;
+        }).join('\n        ')}
+      </ul>
+    </section>`
+    : '';
+  const thumbsHtml = images.length > 1
+    ? `<div class="pdp-thumbs">${images.map((src, i) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(`${title} view ${i + 1}`)}" loading="lazy" decoding="async">`).join('')}</div>`
+    : '';
+
+  const prerenderBody = `<section class="container seo-prerender-shell" style="padding:24px 0">
+        <nav aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">Home</a> / <a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(artistUrlSlug))}">${escapeHtml(artistName)}</a> / <span>${escapeHtml(title)}</span></nav>
+        <h1>${escapeHtml(title)}</h1>
+        <p><strong>Strictly 1-of-1 original handmade ${escapeHtml(category.toLowerCase())}</strong> by <a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(artistUrlSlug))}">${escapeHtml(artistName)}</a> — ${inStock ? '1 of 1 Available' : '1 of 1 Collected (Sold)'}${price > 0 ? ' · ₹' + escapeHtml(String(price)) : ''}.</p>
+        <img src="${escapeHtml(primaryImage)}" alt="${escapeHtml(title + ' by ' + artistName)}" width="480" height="480" style="max-width:100%;height:auto">
+        <p>${escapeHtml(product.description || description)}</p>
+        <p>Only 1 piece exists in the world — once sold, it is gone forever and never replicated. Flat ₹40/item tracked India Post shipping across India.</p>
+      </section>`;
+
+  if (appShellHtml) {
+    return hydrateAppShellHtml({
+      appShellHtml,
+      title: pageTitle,
+      description,
+      canonical: canonicalUrl,
+      ogType: 'product',
+      ogImage: primaryImage,
+      ogImageAlt: title + ' by ' + artistName + ' — 1-of-1 handmade at hehe.cafe',
+      extraMetaHtml: '  <meta property="product:price:amount" content="' + escapeHtml(String(Number.isFinite(price) ? price : 0)) + '">\n  <meta property="product:price:currency" content="INR">',
+      jsonLd,
+      prerenderMainHtml: prerenderBody
+    });
+  }
+
   return `<!doctype html>
 <html lang="en-IN">
 <head>
@@ -480,11 +871,7 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
+${STATIC_FAVICON_LINKS}
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -502,43 +889,45 @@ export function renderProductStaticHtml({ product = {}, artist = null, siteOrigi
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(primaryImage)}">
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
-  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.6}
-    a{color:#7c3a21}
-    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
-    img{max-width:100%;height:auto;border-radius:14px;display:block;margin:1rem 0;max-height:480px;object-fit:contain;background:#fff}
-    .meta{display:flex;flex-wrap:wrap;gap:.75rem;margin:.75rem 0 1rem;font-size:.95rem;color:#4e4740}
-    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
-    .guides{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid #e6dfd5;font-size:.9rem}
-  </style>
+  <style>${STATIC_SHARED_CSS}</style>
 </head>
 <body>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <a href="${escapeHtml(origin)}/#shop">Shop</a> / <span>${escapeHtml(title)}</span></nav>
-  <main>
-    <h1>${escapeHtml(title)}</h1>
-    <div class="meta">
-      <span>By <a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(artistSlug(artistName)))}">${escapeHtml(artistName)}</a></span>
-      <span>Category: ${escapeHtml(category)}</span>
-      ${price > 0 ? `<strong>₹${escapeHtml(String(price))} INR</strong>` : ''}
-      <span>${inStock ? `In stock (${escapeHtml(String(stock))})` : 'Sold out'}</span>
-    </div>
-    <img src="${escapeHtml(primaryImage)}" alt="${escapeHtml(`${title} by ${artistName}`)}">
-    <p>${escapeHtml(product.description || description)}</p>
-    ${product.material ? `<p><strong>Material:</strong> ${escapeHtml(String(product.material))}</p>` : ''}
-    ${product.dimensions || product.size ? `<p><strong>Dimensions:</strong> ${escapeHtml(String(product.dimensions || product.size))}</p>` : ''}
-    <p><strong>Delivery:</strong> Flat ₹40 per item via tracked India Post across India. Protected checkout via Razorpay (UPI, cards, netbanking).</p>
-    <a class="cta" href="${escapeHtml(spaUrl)}">View &amp; collect on hehe.cafe →</a>
-  </main>
-  <footer class="guides">
-    Explore guides: <a href="${escapeHtml(origin)}/handmade-art-gifts-india.html">Handmade Art Gifts</a> · <a href="${escapeHtml(origin)}/clay-fridge-magnets-india.html">Clay Fridge Magnets</a> · <a href="${escapeHtml(origin)}/miniature-paintings-india.html">Miniature Paintings</a>
-  </footer>
+  <div class="wrap">
+    ${staticHeaderHtml(origin)}
+    <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">Home</a> / <a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(artistUrlSlug))}">${escapeHtml(artistName)}</a> / <span>${escapeHtml(title)}</span></nav>
+    <main>
+      <div class="pdp-layout">
+        <div class="pdp-media">
+          <img class="pdp-main-img" src="${escapeHtml(primaryImage)}" alt="${escapeHtml(`${title} by ${artistName}`)}">
+          ${thumbsHtml}
+        </div>
+        <div>
+          <h1>${escapeHtml(title)}</h1>
+          <p class="pdp-artist">Handmade ${escapeHtml(category.toLowerCase())} by <a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(artistUrlSlug))}">${escapeHtml(artistName)}</a></p>
+          <div class="pdp-price-row">
+            ${price > 0 ? `<span class="pdp-price">₹${escapeHtml(String(price))}</span>` : ''}
+            <span class="stock-pill${inStock ? '' : ' is-out'}">${inStock ? '1 of 1 · Original Available' : '1 of 1 · Collected (Sold)'}</span>
+          </div>
+          <p>${escapeHtml(product.description || description)}</p>
+          <div class="pdp-specs">
+            ${product.material ? `<p><strong>Material:</strong> ${escapeHtml(String(product.material))}</p>` : ''}
+            ${product.dimensions || product.size ? `<p><strong>Dimensions:</strong> ${escapeHtml(String(product.dimensions || product.size))}</p>` : ''}
+            <p><strong>Shipping:</strong> Flat ₹40 per item via tracked India Post across India.</p>
+          </div>
+          <a class="cta" href="${escapeHtml(spaUrl)}">${inStock ? 'Buy / Collect on hehe.cafe →' : 'View in gallery on hehe.cafe →'}</a>
+          <p class="trust-note">Secure Razorpay checkout (UPI, cards, netbanking) · 7-day transit-damage replacement guarantee.</p>
+        </div>
+      </div>
+      ${relatedHtml}
+    </main>
+    ${staticFooterHtml(origin)}
+  </div>
 </body>
 </html>
 `;
 }
 
-export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], siteOrigin = DEFAULT_SITE_ORIGIN, appShellHtml = '' } = {}) {
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   const cleanSlug = String(slug || artistSlug(artist?.id || artist?.name || 'artist')).trim();
   const artistName = String(artist?.name || cleanSlug).trim();
@@ -547,7 +936,7 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
     ? resolveImageUrl(artist.coverImage, origin)
     : (artistProducts[0] ? collectProductImages(artistProducts[0], origin)[0] : DEFAULT_SOCIAL_IMAGE);
   const canonicalUrl = `${origin}/artist/${encodeURIComponent(cleanSlug)}`;
-  const spaUrl = `${origin}/#artist/${encodeURIComponent(cleanSlug)}`;
+  const spaUrl = `${origin}/artist/${encodeURIComponent(cleanSlug)}`;
   const pageTitle = `${artistName} — Original Artworks & Clay Magnets | hehe.cafe`;
   const description = String(
     artist?.oneLiner ||
@@ -582,10 +971,38 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
     ]
   };
 
-  const worksList = artistProducts.slice(0, 24).map(p => {
+  const worksList = sortInStockFirst(artistProducts).slice(0, 24).map(p => {
     const pid = String(p.id);
-    return `<li><a href="${escapeHtml(origin)}/product/${escapeHtml(encodeURIComponent(pid))}">${escapeHtml(String(p.title || 'Artwork'))}</a>${Number(p.price) > 0 ? ` — ₹${escapeHtml(String(p.price))}` : ''}</li>`;
-  }).join('');
+    const pTitle = String(p.title || 'Artwork').trim();
+    const pPrice = Number(p.price || 0);
+    const pInStock = Number(p.stock ?? 1) > 0;
+    const pImg = collectProductImages(p, origin)[0];
+    const pHref = `${origin}/product/${encodeURIComponent(pid)}`;
+    return `<li class="seo-catalog-card">
+      <a class="seo-card-media" href="${escapeHtml(pHref)}" aria-label="${escapeHtml(`View ${pTitle}`)}"><img src="${escapeHtml(pImg)}" alt="${escapeHtml(`${pTitle} by ${artistName}`)}" loading="lazy" decoding="async"></a>
+      <div class="seo-card-body">
+        <a class="seo-card-title" href="${escapeHtml(pHref)}">${escapeHtml(pTitle)}</a>
+        <div class="seo-card-foot"><span>${pPrice > 0 ? `₹${escapeHtml(String(pPrice))}` : 'INR'}</span><span class="${pInStock ? 'avail' : 'sold'}">${pInStock ? '1 of 1 · Available' : '1 of 1 · Sold'}</span></div>
+      </div>
+    </li>`;
+  }).join('\n        ');
+
+  const artistItemsHtml = sortInStockFirst(artistProducts).slice(0, 24).map(p => '<li><a href="' + escapeHtml(origin) + '/product/' + escapeHtml(encodeURIComponent(String(p.id))) + '">' + escapeHtml(String(p.title || 'Artwork')) + (Number(p.price || 0) > 0 ? ' — ₹' + escapeHtml(String(Number(p.price))) : '') + ' (' + (Number(p.stock ?? 1) > 0 ? '1 of 1 Available' : '1 of 1 Sold') + ')</a></li>').join('');
+  const prerenderBody = '<section class="container seo-prerender-shell" style="padding:24px 0"><nav aria-label="Breadcrumb"><a href="' + escapeHtml(origin) + '/">Home</a> / <a href="' + escapeHtml(origin) + '/artists">Artists</a> / <span>' + escapeHtml(artistName) + '</span></nav><h1>' + escapeHtml(artistName) + '</h1><p>' + escapeHtml(description) + '</p><p>Every artwork by ' + escapeHtml(artistName) + ' is strictly 1-of-1 — once sold, it is never replicated.</p>' + (artistItemsHtml ? '<ul>' + artistItemsHtml + '</ul>' : '') + '</section>';
+
+  if (appShellHtml) {
+    return hydrateAppShellHtml({
+      appShellHtml,
+      title: pageTitle,
+      description,
+      canonical: canonicalUrl,
+      ogType: 'profile',
+      ogImage: coverImg,
+      ogImageAlt: artistName + ' — independent artist at hehe.cafe',
+      jsonLd,
+      prerenderMainHtml: prerenderBody
+    });
+  }
 
   return `<!doctype html>
 <html lang="en-IN">
@@ -596,11 +1013,7 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
+${STATIC_FAVICON_LINKS}
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -616,25 +1029,26 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(coverImg)}">
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
-  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.6}
-    a{color:#7c3a21}
-    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
-    img{max-width:100%;height:auto;border-radius:14px;display:block;margin:1rem 0;max-height:420px;object-fit:contain;background:#fff}
-    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
-  </style>
+  <style>${STATIC_SHARED_CSS}</style>
 </head>
 <body>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <a href="${escapeHtml(origin)}/#artists">Artists</a> / <span>${escapeHtml(artistName)}</span></nav>
-  <main>
-    <h1>${escapeHtml(artistName)}</h1>
-    ${artist?.style ? `<p><strong>Medium &amp; Style:</strong> ${escapeHtml(String(artist.style))}</p>` : ''}
-    <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(artistName)}">
-    <p>${escapeHtml(description)}</p>
-    ${worksList ? `<h2>Available artworks (${artistProducts.length})</h2><ul>${worksList}</ul>` : ''}
-    <a class="cta" href="${escapeHtml(spaUrl)}">Open ${escapeHtml(artistName)}’s gallery →</a>
-  </main>
+  <div class="wrap">
+    ${staticHeaderHtml(origin)}
+    <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">Home</a> / <a href="${escapeHtml(origin)}/artists">Artists</a> / <span>${escapeHtml(artistName)}</span></nav>
+    <main>
+      <div class="artist-hero">
+        <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(artistName)}">
+        <div>
+          <h1>${escapeHtml(artistName)}</h1>
+          ${artist?.style ? `<p><strong>Medium &amp; Style:</strong> ${escapeHtml(String(artist.style))}</p>` : ''}
+          <p>${escapeHtml(description)}</p>
+          <a class="cta" href="${escapeHtml(spaUrl)}">Open ${escapeHtml(artistName)}’s interactive gallery →</a>
+        </div>
+      </div>
+      ${worksList ? `<h2>Artworks by ${escapeHtml(artistName)} (${artistProducts.length})</h2><ul class="seo-catalog-grid">${worksList}</ul>` : ''}
+    </main>
+    ${staticFooterHtml(origin)}
+  </div>
 </body>
 </html>
 `;
@@ -691,14 +1105,14 @@ export const INFO_PAGE_SPECS = {
     schemaType: 'WebPage',
     description: 'Terms of use and purchase conditions for buying original handmade clay magnets, paintings, and artworks from independent artists at hehe.cafe.',
     sections: [
-      { heading: 'Original Handmade Works', body: 'Each piece on hehe.cafe is hand-sculpted or hand-painted in small batches or as a 1-of-1 original. Minor organic variations in texture, colour, and finish are part of handmade craft.' },
+      { heading: 'Strictly 1-of-1 Handmade Originals', body: 'Every single piece on hehe.cafe is strictly 1-of-1 — a one and only original hand-sculpted or hand-painted by an independent artist. Once sold, it is gone forever and never reproduced.' },
       { heading: 'Pricing & Orders', body: 'All prices are listed in INR with flat ₹40 per item India Post shipping. Inventory holds during checkout are time-limited to keep unique pieces fairly available to buyers.' },
       { heading: 'Governing Law', body: 'Purchases and use of hehe.cafe are governed by applicable Indian laws and consumer protection guidelines.' }
     ]
   }
 };
 
-export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], siteOrigin = DEFAULT_SITE_ORIGIN, appShellHtml = '' } = {}) {
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   const visibleProducts = products.filter(isVisibleProduct);
   const artistMap = new Map();
@@ -724,9 +1138,9 @@ export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], 
   }
   const list = [...artistMap.values()];
   const canonicalUrl = `${origin}/artists`;
-  const spaUrl = `${origin}/#artists`;
+  const spaUrl = `${origin}/artists`;
   const pageTitle = 'Independent Artists — Meet the Makers at hehe.cafe';
-  const description = 'Discover the independent Indian studio artists crafting handmade clay fridge magnets, miniature paintings, and tactile small-batch artworks on hehe.cafe.';
+  const description = 'Discover the independent Indian studio artists crafting strictly 1-of-1 handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks on hehe.cafe.';
   const ogImage = list[0]?.coverImage || DEFAULT_SOCIAL_IMAGE;
 
   const jsonLd = {
@@ -759,8 +1173,36 @@ export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], 
   };
 
   const cardsHtml = list.length
-    ? list.map(a => `<li><a href="${escapeHtml(origin)}/artist/${escapeHtml(encodeURIComponent(a.slug))}"><strong>${escapeHtml(a.name)}</strong></a>${a.style ? ` — ${escapeHtml(a.style)}` : ''}${a.count ? ` (${a.count} artworks)` : ''}${a.oneLiner ? `<br><span>${escapeHtml(a.oneLiner)}</span>` : ''}</li>`).join('')
+    ? list.map(a => {
+        const aHref = `${origin}/artist/${encodeURIComponent(a.slug)}`;
+        const aImg = a.coverImage || DEFAULT_SOCIAL_IMAGE;
+        return `<li class="seo-catalog-card">
+          <a class="seo-card-media" href="${escapeHtml(aHref)}" aria-label="${escapeHtml(`View ${a.name}`)}"><img src="${escapeHtml(aImg)}" alt="${escapeHtml(a.name)}" loading="lazy" decoding="async"></a>
+          <div class="seo-card-body">
+            <a class="seo-card-title" href="${escapeHtml(aHref)}">${escapeHtml(a.name)}</a>
+            ${a.style ? `<span class="seo-card-meta">${escapeHtml(a.style)}</span>` : ''}
+            ${a.count ? `<span class="seo-card-meta">${a.count} artworks</span>` : ''}
+          </div>
+        </li>`;
+      }).join('\n        ')
     : '<li>Artist profiles are published on hehe.cafe.</li>';
+
+  const dirItemsHtml = list.map(a => '<li><a href="' + escapeHtml(origin) + '/artist/' + escapeHtml(encodeURIComponent(a.slug)) + '">' + escapeHtml(a.name) + '</a>' + (a.style ? ' — ' + escapeHtml(a.style) : '') + '</li>').join('');
+  const prerenderBody = '<section class="container seo-prerender-shell" style="padding:24px 0"><h1>Independent Artists at hehe.cafe</h1><p>' + escapeHtml(description) + '</p>' + (dirItemsHtml ? '<ul>' + dirItemsHtml + '</ul>' : '') + '</section>';
+
+  if (appShellHtml) {
+    return hydrateAppShellHtml({
+      appShellHtml,
+      title: pageTitle,
+      description,
+      canonical: canonicalUrl,
+      ogType: 'website',
+      ogImage,
+      ogImageAlt: 'Independent Indian artists at hehe.cafe',
+      jsonLd,
+      prerenderMainHtml: prerenderBody
+    });
+  }
 
   return `<!doctype html>
 <html lang="en-IN">
@@ -771,11 +1213,7 @@ export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], 
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
+${STATIC_FAVICON_LINKS}
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -791,36 +1229,32 @@ export function renderArtistsDirectoryStaticHtml({ artists = [], products = [], 
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
-  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.6}
-    a{color:#7c3a21}
-    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
-    ul{padding-left:1.2rem}
-    li{margin-bottom:.9rem}
-    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
-  </style>
+  <style>${STATIC_SHARED_CSS}</style>
 </head>
 <body>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <span>Artists</span></nav>
-  <main>
-    <h1>Independent Artists at hehe.cafe</h1>
-    <p>${escapeHtml(description)}</p>
-    <ul>${cardsHtml}</ul>
-    <a class="cta" href="${escapeHtml(spaUrl)}">Explore artists gallery →</a>
-  </main>
+  <div class="wrap">
+    ${staticHeaderHtml(origin)}
+    <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">Home</a> / <span>Artists</span></nav>
+    <main>
+      <h1>Independent Artists at hehe.cafe</h1>
+      <p>${escapeHtml(description)}</p>
+      <ul class="seo-catalog-grid">${cardsHtml}</ul>
+      <a class="cta" href="${escapeHtml(spaUrl)}">Explore interactive artists gallery →</a>
+    </main>
+    ${staticFooterHtml(origin)}
+  </div>
 </body>
 </html>
 `;
 }
 
-export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIGIN } = {}) {
+export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIGIN, appShellHtml = '' } = {}) {
   const cleanSlug = String(slug || '').trim().toLowerCase();
   const spec = INFO_PAGE_SPECS[cleanSlug];
   if (!spec) throw new Error(`Unknown info page slug: ${cleanSlug}`);
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   const canonicalUrl = `${origin}/info/${encodeURIComponent(cleanSlug)}`;
-  const spaUrl = `${origin}/#info/${encodeURIComponent(cleanSlug)}`;
+  const spaUrl = `${origin}/info/${encodeURIComponent(cleanSlug)}`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -847,6 +1281,22 @@ export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIG
     .map(s => `<section><h2>${escapeHtml(s.heading)}</h2><p>${escapeHtml(s.body)}</p></section>`)
     .join('\n    ');
 
+  const prerenderBody = '<section class="container seo-prerender-shell" style="padding:24px 0"><h1>' + escapeHtml(spec.heading) + '</h1><p>' + escapeHtml(spec.description) + '</p>' + sectionsHtml + '</section>';
+
+  if (appShellHtml) {
+    return hydrateAppShellHtml({
+      appShellHtml,
+      title: spec.title,
+      description: spec.description,
+      canonical: canonicalUrl,
+      ogType: 'website',
+      ogImage: DEFAULT_SOCIAL_IMAGE,
+      ogImageAlt: spec.heading,
+      jsonLd,
+      prerenderMainHtml: prerenderBody
+    });
+  }
+
   return `<!doctype html>
 <html lang="en-IN">
 <head>
@@ -856,11 +1306,7 @@ export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIG
   <meta name="description" content="${escapeHtml(spec.description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">
+${STATIC_FAVICON_LINKS}
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="en-IN" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">
@@ -876,28 +1322,20 @@ export function renderInfoStaticHtml({ slug = '', siteOrigin = DEFAULT_SITE_ORIG
   <meta name="twitter:description" content="${escapeHtml(spec.description)}">
   <meta name="twitter:image" content="${escapeHtml(DEFAULT_SOCIAL_IMAGE)}">
   <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
-  <script>try{if(${BOT_REDIRECT_GUARD})location.replace(${JSON.stringify(spaUrl)});}catch(e){}</script>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1.25rem;background:#faf8f5;color:#1e1b18;line-height:1.65}
-    a{color:#7c3a21}
-    .crumb{font-size:.9rem;color:#6c6259;margin-bottom:1.25rem}
-    section{margin:1.5rem 0}
-    h2{font-size:1.15rem;margin:0 0 .35rem}
-    .cta{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#1e1b18;color:#faf8f5;text-decoration:none;border-radius:999px;font-weight:600}
-    .links{margin-top:2rem;padding-top:1rem;border-top:1px solid #e6dfd5;font-size:.9rem}
-  </style>
+  <style>${STATIC_SHARED_CSS}</style>
 </head>
 <body>
-  <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">hehe.cafe</a> / <span>${escapeHtml(spec.heading)}</span></nav>
-  <main>
-    <h1>${escapeHtml(spec.heading)}</h1>
-    <p>${escapeHtml(spec.description)}</p>
-    ${sectionsHtml}
-    <a class="cta" href="${escapeHtml(spaUrl)}">Open on hehe.cafe →</a>
-  </main>
-  <footer class="links">
-    <a href="${escapeHtml(origin)}/info/contact">Contact</a> · <a href="${escapeHtml(origin)}/info/shipping">Shipping</a> · <a href="${escapeHtml(origin)}/info/refunds">Returns</a> · <a href="${escapeHtml(origin)}/info/privacy">Privacy</a> · <a href="${escapeHtml(origin)}/info/terms">Terms</a>
-  </footer>
+  <div class="wrap">
+    ${staticHeaderHtml(origin)}
+    <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">Home</a> / <span>${escapeHtml(spec.heading)}</span></nav>
+    <main class="info-card">
+      <h1>${escapeHtml(spec.heading)}</h1>
+      <p>${escapeHtml(spec.description)}</p>
+      ${sectionsHtml}
+      <a class="cta" href="${escapeHtml(spaUrl)}">Open on hehe.cafe →</a>
+    </main>
+    ${staticFooterHtml(origin)}
+  </div>
 </body>
 </html>
 `;

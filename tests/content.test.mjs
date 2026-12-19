@@ -44,7 +44,9 @@ test('sign-in mascot is editable, can be hidden, and legacy policy copy becomes 
  assert.match(DEFAULT_CONTENT.pages.contactBody,/Vagamon/);
  assert.match(DEFAULT_CONTENT.pages.contactBody,/8073 263 514/);
  assert.match(DEFAULT_CONTENT.pages.shippingBody,/40 per item/);
- assert.match(DEFAULT_CONTENT.pages.shippingBody,/central warehouse/);
+ assert.doesNotMatch(DEFAULT_CONTENT.pages.shippingBody,/central warehouse/i);
+ assert.doesNotMatch(DEFAULT_CONTENT.pages.shippingBody,/Artist-Direct Dispatch/i);
+ assert.equal(normalizeContent({pages:{shippingBody:'Intro\n\nArtist-Direct Dispatch (No Central Warehouse)\nhehe.cafe does not maintain a central warehouse or physical fulfillment hub.\n\nFooter'}}).pages.shippingBody,'Intro\n\nFooter');
  assert.match(DEFAULT_CONTENT.pages.privacyBody,/DPDP Act/);
  assert.match(DEFAULT_CONTENT.pages.termsBody,/Idukki District, Kerala/);
  assert.equal(normalizeContent({pages:{contactBody:LEGACY_POLICY_DEFAULTS.contactBody.replace(/(?:hello|orders)@hehe\.cafe/gi,'abhishekreddy2499@gmail.com')}}).pages.contactBody,DEFAULT_CONTENT.pages.contactBody);
