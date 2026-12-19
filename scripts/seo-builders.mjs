@@ -725,7 +725,7 @@ export function renderShopShellHtml({ appShellHtml = '', siteOrigin = DEFAULT_SI
   const origin = String(siteOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
   return hydrateAppShellHtml({
     appShellHtml,
-    title: 'hehe.cafe — 1-of-1 Handmade Clay Magnets, Original Artworks & Art Gifts in India',
+    title: 'hehe.cafe — 1-of-1 Clay Magnets & Handmade Art Gifts India',
     description: 'Collect strictly 1-of-1 original handmade clay fridge magnets, miniature paintings, and unique one-of-a-kind artworks by independent artists at hehe.cafe.',
     canonical: origin + '/',
     robots: 'noindex, follow'
@@ -746,7 +746,14 @@ export function renderProductStaticHtml({ product = {}, artist = null, allProduc
   const canonicalUrl = `${origin}/product/${encodeURIComponent(id)}`;
   const spaUrl = `${origin}/product/${encodeURIComponent(id)}`;
   const hasCat = category && title.toLowerCase().includes(category.toLowerCase());
-  const pageTitle = `${title}${hasCat ? '' : ` — Handmade ${category}`} by ${artistName}${price > 0 ? ` (₹${price})` : ''} | hehe.cafe`;
+  const priceTag = price > 0 ? ` (₹${price})` : '';
+  const suffix = ' | hehe.cafe';
+  let pageTitle = `${title}${hasCat ? '' : ` — ${category}`}${priceTag}${suffix}`;
+  if (pageTitle.length > 60) pageTitle = `${title}${priceTag}${suffix}`;
+  if (pageTitle.length > 60) {
+    const budget = Math.max(8, 60 - priceTag.length - suffix.length - 1);
+    pageTitle = `${title.slice(0, budget).trimEnd()}…${priceTag}${suffix}`;
+  }
   const description = String(
     product.description ||
     `Strictly 1-of-1 original handmade ${category.toLowerCase()} "${title}" crafted by ${artistName}. Only 1 piece exists in the world — shipped across India via tracked India Post (₹40).`
@@ -937,7 +944,8 @@ export function renderArtistStaticHtml({ artist = {}, slug = '', products = [], 
     : (artistProducts[0] ? collectProductImages(artistProducts[0], origin)[0] : DEFAULT_SOCIAL_IMAGE);
   const canonicalUrl = `${origin}/artist/${encodeURIComponent(cleanSlug)}`;
   const spaUrl = `${origin}/artist/${encodeURIComponent(cleanSlug)}`;
-  const pageTitle = `${artistName} — Original Artworks & Clay Magnets | hehe.cafe`;
+  let pageTitle = `${artistName} — 1-of-1 Clay Magnets & Art | hehe.cafe`;
+  if (pageTitle.length > 60) pageTitle = `${artistName} — Original Art | hehe.cafe`;
   const description = String(
     artist?.oneLiner ||
     artist?.bio ||
