@@ -70,8 +70,8 @@ export const INLINE_CONTENT_TARGETS = [
   T('brand.name', '.brand-wordmark', null, { required: true }),
   T('brand.logo', '.site-header .brand', null, { type: 'pick' }),
   T('brand.mascot', '.story-symbol > img', ['home', 'about'], { type: 'pick' }),
-  T('navigation.home', '.desktop-nav > a[href="#home"]', null, { required: true }),
-  T('navigation.shop', '.desktop-nav > a[href="#shop"]', null, { required: true }),
+  T('navigation.home', '.desktop-nav > a[href="/"], .desktop-nav > a[href="#home"]', null, { required: true }),
+  T('navigation.shop', '.desktop-nav > a[href="/shop"], .desktop-nav > a[href="#shop"]', null, { required: true }),
   T('navigation.story', '.desktop-nav > a[data-about-link], .desktop-nav > a[href="#about"]', null, { required: true }),
   T('account.eyebrow', '.account-welcome [data-account-field="eyebrow"]', ['account']),
   T('account.signInHeading', '.account-welcome [data-account-field="heading"]', ['account'], { required: true }),
@@ -81,7 +81,7 @@ export const INLINE_CONTENT_TARGETS = [
   T('account.googleButtonLabel', '.account-welcome [data-account-field="googleButtonLabel"]', ['account'], { required: true }),
   T('account.privacyNote', '.account-welcome [data-account-field="privacyNote"]', ['account'], { multiline: true }),
   T('account.backLinkLabel', '.account-welcome [data-account-field="backLinkLabel"]', ['account'], { required: true }),
-  T('artists.navLabel', '.desktop-nav > a[href="#artists"]', null, { required: true }),
+  T('artists.navLabel', '.desktop-nav > a[href="/artists"], .desktop-nav > a[href="#artists"]', null, { required: true }),
   T('home.eyebrow', '.home-intro .eyebrow', ['home']),
   T('home.heading', '.home-intro h1, .home-intro h2', ['home'], { required: true }),
   T('home.shopTitle', '.page-head h1', ['shop'], { required: true }),
@@ -109,9 +109,9 @@ export const INLINE_CONTENT_TARGETS = [
   T('footer.heading1', '#footer .footer-top > div:nth-of-type(2) h3', null, { required: true }),
   T('footer.heading2', '#footer .footer-top > div:nth-of-type(3) h3', null, { required: true }),
   ...Array.from({ length: 8 }, (_, i) => T(`footer.link${i + 1}Label`, footerLinkSelector(i + 1), null, { required: true })),
-  T('footer.privacyLabel', '#footer .footer-bottom a[href="#info/privacy"]', null, { required: true }),
-  T('footer.termsLabel', '#footer .footer-bottom a[href="#info/terms"]', null, { required: true }),
-  T('pages.refundsTitle', '#footer .footer-bottom a[href="#info/refunds"]', null, { required: true }),
+  T('footer.privacyLabel', '#footer .footer-bottom a[href="/info/privacy"], #footer .footer-bottom a[href="#info/privacy"]', null, { required: true }),
+  T('footer.termsLabel', '#footer .footer-bottom a[href="/info/terms"], #footer .footer-bottom a[href="#info/terms"]', null, { required: true }),
+  T('pages.refundsTitle', '#footer .footer-bottom a[href="/info/refunds"], #footer .footer-bottom a[href="#info/refunds"]', null, { required: true }),
   T('footer.locale', '#footer .footer-bottom > div > span'),
   T('footer.copyright', '#footer .footer-bottom > span', null, { type: 'pick' })
 ];
@@ -144,7 +144,7 @@ const HIGHLIGHT_EXTRAS = {
   'account.signUpHeading': { page: 'account', selector: '.account-welcome [data-account-field="heading"]' },
   'account.showGoogleLogin': { page: 'account', selector: '.account-welcome [data-auth-google-block]' },
   'account.showEmailLogin': { page: 'account', selector: '.account-welcome [data-auth-email-block]' },
-  'navigation.account': { page: null, selector: '.header-actions > a[href="#account"]' },
+  'navigation.account': { page: null, selector: '.header-actions > a[href="/account"], .header-actions > a[href="#account"]' },
   'story.button': { page: 'home', selector: '.story-copy > a' },
   'story.destination': { page: 'home', selector: '.story-copy > a' },
   'collections.paintingsImage': { page: 'home', selector: '.home-artworks-section' },
@@ -216,13 +216,13 @@ export function editorPreview(content,page,products,settings,header,artists=[]) 
   const bpCss=mobileGridBreakpointCss(settings?.mobileBreakpoint);
   const pageTexMode=settings?.pageTextureMode==='none'?'none':'texture';
   const navTexMode=['frosty','texture','none'].includes(settings?.navbarTextureMode)?settings.navbarTextureMode:'frosty';
-  const resolvePreviewAsset=src=>{const clean=String(src||'').trim();if(!clean||/^https?:|^data:/i.test(clean))return clean;try{if(typeof document==='object'&&document.baseURI)return new URL(clean,document.baseURI).href;}catch{}return clean;};
+  const resolvePreviewAsset=src=>{const clean=String(src||'').trim();if(!clean||/^https?:|^data:/i.test(clean))return clean;try{if(typeof document==='object'&&document.baseURI)return new URL(clean,new URL('/',document.baseURI)).href;}catch{}return clean;};
   const pageTexImg=resolvePreviewAsset(safeImage(settings?.pageTextureImage,'assets/bg-wall-texture.webp'));
   const navTexImg=resolvePreviewAsset(safeImage(settings?.navbarTextureImage,'assets/bg-wall-texture.webp'));
   const rawHeheColor=String(settings?.heheColor||'').trim();
   const heheColor=/^#[0-9a-f]{6}$/i.test(rawHeheColor)?rawHeheColor.toLowerCase():'';
   const texVarsCss=`:root{--page-texture-url:url("${String(pageTexImg).replace(/"/g,'\\"')}");--nav-texture-url:url("${String(navTexImg).replace(/"/g,'\\"')}");${heheColor?`--hehe-brand-color:${heheColor};`:''}}`;
-  const doc=new DOMParser().parseFromString(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${e(new URL('./',document.baseURI).href)}"><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">${['shop.css','brand.css','features.css','dashboard.css','animations.css','animation-integration.css','reveal-animations.css','studio-updates.css'].map(css=>`<link rel="stylesheet" href="styles/${css}">`).join('')}<style id="preview-surface-textures">${texVarsCss}</style><style id="preview-mobile-breakpoint">${bpCss}</style><style>a,button,input,select{pointer-events:none}body{overflow-x:hidden}.site-header{position:relative}.story-copy>p{white-space:pre-line}.hehe-static-accent{color:var(--hehe-brand-color,inherit)}[data-edit-highlight="true"]{outline:3px solid #d96b43!important;outline-offset:4px!important;box-shadow:0 0 0 5px rgba(217,107,67,.28),0 0 0 2px rgba(255,255,255,.88)!important;animation:edit-pulse 1.5s ease-in-out infinite;scroll-margin-block:80px}@keyframes edit-pulse{0%,100%{box-shadow:0 0 0 4px rgba(217,107,67,.22),0 0 0 2px rgba(255,255,255,.85)}50%{box-shadow:0 0 0 9px rgba(217,107,67,.38),0 0 0 2px rgba(255,255,255,.95)}}</style></head><body data-page="${kind}" data-page-texture="${e(pageTexMode)}" data-nav-texture="${e(navTexMode)}">${settings.announcementVisible?`<div class="announcement">${e(settings.announcementText)}</div>`:''}${header}<main>${main}</main><footer id="footer" class="site-footer">${footerMarkup(c)}</footer></body></html>`,'text/html');
+  const doc=new DOMParser().parseFromString(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${e(new URL('/',document.baseURI).href)}"><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">${['shop.css','brand.css','features.css','dashboard.css','animations.css','animation-integration.css','reveal-animations.css','studio-updates.css','studio-editorial.css'].map(css=>`<link rel="stylesheet" href="styles/${css}">`).join('')}<style id="preview-surface-textures">${texVarsCss}</style><style id="preview-mobile-breakpoint">${bpCss}</style><style>a,button,input,select{pointer-events:none}body{overflow-x:hidden}.site-header{position:relative}.story-copy>p{white-space:pre-line}.hehe-static-accent{color:var(--hehe-brand-color,inherit)}[data-edit-highlight="true"]{outline:3px solid #d96b43!important;outline-offset:4px!important;box-shadow:0 0 0 5px rgba(217,107,67,.28),0 0 0 2px rgba(255,255,255,.88)!important;animation:edit-pulse 1.5s ease-in-out infinite;scroll-margin-block:80px}@keyframes edit-pulse{0%,100%{box-shadow:0 0 0 4px rgba(217,107,67,.22),0 0 0 2px rgba(255,255,255,.85)}50%{box-shadow:0 0 0 9px rgba(217,107,67,.38),0 0 0 2px rgba(255,255,255,.95)}}</style></head><body data-page="${kind}" data-page-texture="${e(pageTexMode)}" data-nav-texture="${e(navTexMode)}">${settings.announcementVisible?`<div class="announcement">${e(settings.announcementText)}</div>`:''}${header}<main>${main}</main><footer id="footer" class="site-footer">${footerMarkup(c)}</footer></body></html>`,'text/html');
   applyStoreContent(c,kind,doc);
   if(heheColor){
     doc.querySelectorAll('.site-header .brand-wordmark, #footer .brand-wordmark, #footer .footer-brand-link').forEach(el=>{

@@ -438,7 +438,7 @@ function resolveCssAssetUrl(src = '') {
   const clean = String(src || '').trim();
   if (!clean || /^https?:|^data:/i.test(clean)) return clean;
   try {
-    if (typeof document === 'object' && document.baseURI) return new URL(clean, document.baseURI).href;
+    if (typeof document === 'object' && document.baseURI) return new URL(clean, new URL('/', document.baseURI)).href;
   } catch {}
   return clean;
 }

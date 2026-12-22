@@ -442,11 +442,12 @@ export function renderLlmsFullTxt({ publicStore = {}, siteOrigin = DEFAULT_SITE_
   return lines.join('\n');
 }
 
-const STATIC_FAVICON_LINKS = `  <link rel="icon" href="/favicon.ico?v=20261220a" sizes="48x48">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261220a">
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=20261220a">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261220a">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261220a">`;
+const STATIC_FAVICON_LINKS = `  <link rel="icon" type="image/png" sizes="96x96" href="/assets/hehe-favicon-96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/hehe-favicon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/hehe-icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/hehe-favicon.svg">
+  <link rel="shortcut icon" href="/assets/hehe-favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/hehe-apple-touch-icon.png">`;
 
 const STATIC_SHARED_CSS = `
     :root{--bg:#faf8f5;--surface:#ffffff;--ink:#141413;--muted:#5c554e;--accent:#f5693c;--accent-dark:#b83d14;--border:#e8e0d5}

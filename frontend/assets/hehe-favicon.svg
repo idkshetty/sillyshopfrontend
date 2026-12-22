@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="hehe.cafe">
+  <rect width="64" height="64" rx="14" fill="#141413"/>
+  <text x="32" y="30" text-anchor="middle" font-family="'Epilogue', 'DM Sans', system-ui, -apple-system, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.8" fill="#faf8f5">hehe</text>
+  <circle cx="15" cy="44" r="3" fill="#f5693c"/>
+  <text x="36" y="47" text-anchor="middle" font-family="'Epilogue', 'DM Sans', system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" letter-spacing="-0.4" fill="#faf8f5">cafe</text>
+</svg>
