@@ -137,13 +137,29 @@ export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 
 
   const beginLeave = () => {
     if (token !== leaveRafToken || !el.isConnected || el.hidden) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+      }
+      el.hidden = true;
+      el.classList.remove('is-leaving', 'is-entering', 'is-fast');
+      el.setAttribute('aria-hidden', 'true');
+      return;
+    }
     const wasEntering = el.classList.contains('is-entering');
     el.classList.remove('is-entering');
     if (wasEntering) void el.offsetWidth;
     el.classList.toggle('is-fast', Boolean(fast));
     el.classList.add('is-leaving');
 
+    const pathEl = el.querySelector('.hehe-scribble-screen__path');
+    let onEnd = null;
     const finishLeave = () => {
+      if (pathEl && onEnd) {
+        pathEl.removeEventListener('animationend', onEnd);
+        onEnd = null;
+      }
       if (token !== leaveRafToken) return;
       if (hideTimer) {
         clearTimeout(hideTimer);
@@ -154,11 +170,9 @@ export function dismissFullPageScribbleLoader({ immediate = false, durationMs = 
       el.setAttribute('aria-hidden', 'true');
     };
 
-    const pathEl = el.querySelector('.hehe-scribble-screen__path');
     if (pathEl) {
-      const onEnd = (ev) => {
+      onEnd = (ev) => {
         if (ev.target !== pathEl) return;
-        pathEl.removeEventListener('animationend', onEnd);
         finishLeave();
       };
       pathEl.addEventListener('animationend', onEnd);

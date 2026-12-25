@@ -34,12 +34,17 @@
 
 @keyframes heheScribbleDrawIn {
   0% {
-    stroke-dashoffset: 100;
-    stroke-width: 10%;
+    stroke-dashoffset: 104;
+    stroke-width: 340;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
-    stroke-width: 34%;
+    stroke-width: 1120;
+    opacity: 1;
   }
 }
 
@@ -56,39 +61,51 @@
 @keyframes heheScribbleUnDraw {
   0% {
     stroke-dashoffset: 0;
-    stroke-width: 34%;
+    stroke-width: 1120;
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
   }
   100% {
-    stroke-dashoffset: -100;
-    stroke-width: 10%;
+    stroke-dashoffset: -104;
+    stroke-width: 340;
+    opacity: 0;
   }
 }
 
 @keyframes heheScribbleLoop {
   0% {
-    stroke-dashoffset: 100;
-    stroke-width: 24%;
+    stroke-dashoffset: 104;
+    stroke-width: 760;
   }
   45% {
     stroke-dashoffset: 0;
-    stroke-width: 38%;
+    stroke-width: 1200;
   }
   55% {
     stroke-dashoffset: 0;
-    stroke-width: 38%;
+    stroke-width: 1200;
   }
   100% {
-    stroke-dashoffset: -100;
-    stroke-width: 24%;
+    stroke-dashoffset: -104;
+    stroke-width: 760;
   }
 }
 
 .hehe-scribble-screen {
   position: fixed;
-  inset: 0;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  height: calc(100dvh + 4px);
+  min-height: calc(100vh + 4px);
   z-index: 2800;
   overflow: hidden;
   pointer-events: all;
+  contain: layout paint style;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }
 
 .hehe-scribble-screen[hidden] {
@@ -98,26 +115,28 @@
 .hehe-scribble-screen__backdrop {
   position: absolute;
   inset: 0;
-  background: #000000;
-  opacity: 0.22;
-  transition: opacity 1.35s linear;
+  background: #4b69f0;
+  opacity: 1;
+  transition: opacity 0.24s ease 0.04s;
 }
 
 .hehe-scribble-screen__svg {
   position: absolute;
-  top: -8%;
-  left: -14%;
-  width: 128%;
-  height: 128%;
+  top: -10%;
+  left: -16%;
+  width: 132%;
+  height: 132%;
   color: #4b69f0;
   display: block;
+  shape-rendering: optimizeSpeed;
+  will-change: transform;
 }
 
 .hehe-scribble-screen__path {
   stroke: currentColor;
-  stroke-width: 34%;
+  stroke-width: 1120;
   stroke-linecap: round;
-  stroke-dasharray: 100;
+  stroke-dasharray: 104 108;
   stroke-dashoffset: 0;
 }
 
@@ -131,7 +150,9 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   pointer-events: none;
+  will-change: opacity;
   transition: opacity 0.22s ease 0.55s;
 }
 
@@ -160,6 +181,7 @@
   line-height: 1.1;
   color: inherit;
   -webkit-font-smoothing: antialiased;
+  will-change: transform;
   animation: heheScribbleWiggle 0.3s steps(2, end) infinite;
 }
 
@@ -195,6 +217,7 @@
 }
 
 .hehe-scribble-screen.is-entering .hehe-scribble-screen__backdrop {
+  background: #000000;
   animation: heheScribbleBackdropIn 0.38s linear both;
 }
 
@@ -224,7 +247,7 @@
 }
 
 .hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__backdrop {
-  transition-duration: 0.85s;
+  transition: opacity 0.18s ease 0.02s;
 }
 
 .hehe-scribble-screen.is-leaving.is-fast .hehe-scribble-screen__logo {
@@ -235,10 +258,12 @@
   animation-duration: 0.95s;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1180px), (orientation: portrait) {
   .hehe-scribble-screen__svg {
-    width: 140%;
-    left: -22%;
+    top: -14%;
+    left: -24%;
+    width: 148%;
+    height: 148%;
   }
 }
 
@@ -284,10 +309,10 @@
 
 .hehe-scribble-inline__path {
   stroke: currentColor;
-  stroke-width: 34%;
+  stroke-width: 1120;
   stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
+  stroke-dasharray: 104 108;
+  stroke-dashoffset: 104;
   animation: heheScribbleLoop 2.2s cubic-bezier(0.75, 0.15, 0.15, 1) infinite;
 }
 
@@ -358,7 +383,7 @@
   }
   .hehe-scribble-screen.is-entering .hehe-scribble-screen__path {
     stroke-dashoffset: 0;
-    stroke-width: 31%;
+    stroke-width: 1020;
   }
   .hehe-scribble-screen.is-leaving {
     opacity: 0;
